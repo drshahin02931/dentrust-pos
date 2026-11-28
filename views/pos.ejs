@@ -148,10 +148,10 @@
                 <span class="font-bold text-gray-800">رصيد النقاط:</span>
                 <span id="custPointsBalanceVal" class="font-black text-amber-700 bg-amber-100/80 px-2 py-0.5 rounded-lg">0 نقطة</span>
               </div>
-              <span id="custPointsVipBadge" class="hidden text-[10px] font-black bg-amber-400 text-amber-950 px-1.5 py-0.5 rounded-md">👑 VIP 5X</span>
+              <span id="custPointsVipBadge" class="hidden text-[10px] font-black bg-amber-400 text-amber-950 px-1.5 py-0.5 rounded-md">👑 VIP 2X</span>
             </div>
             <div class="flex items-center justify-between text-[11px] pt-1 border-t border-amber-200/60">
-              <span id="custExpectedPointsVal" class="text-emerald-700 font-semibold">+0 نقطة كاش متوقعة</span>
+              <span id="custExpectedPointsVal" class="text-emerald-700 font-semibold">+0 نقطة QR متوقعة</span>
               <button type="button" id="btnPosRedeemGift" onclick="openPosGiftRedeemModal()" class="text-[11px] bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-2 py-1 rounded-lg transition-all shadow-xs flex items-center gap-1 active:scale-95">
                 <span>🎁</span> استبدال هدية
               </button>
@@ -2580,18 +2580,34 @@ function updateExpectedPointsInPos() {
     return;
   }
 
-  const finalTotalEl = document.getElementById("finalTotal");
-  const total = parseFloat(finalTotalEl ? finalTotalEl.textContent : 0) || 0;
   const st = typeof computePosPaymentState === "function" ? computePosPaymentState() : { remDebt: 0 };
   if (paymentType === "credit" || st.remDebt > 0.01) {
     el.textContent = "الآجل لا يحسب نقاطاً (0 نقطة)";
     el.className = "text-gray-400 font-medium text-[11px]";
     return;
   }
+  if (_appliedPromo || cart.some(i => i.is_gift)) {
+    el.textContent = "لا تحتسب نقاط مع البروموكود أو الهدايا (0 نقطة)";
+    el.className = "text-gray-400 font-medium text-[11px]";
+    return;
+  }
+
+  const subtotal = cart.reduce((s, i) => s + (i.unit_price * i.quantity), 0);
+  const nonBulkSub = cart.reduce((s, i) => {
+    if (i.is_gift || i._wholesaleApplied) return s;
+    const wh = i.wholesale_price != null && parseFloat(i.wholesale_price) > 0;
+    const isBulkPriced = wh && parseFloat(i.unit_price) <= parseFloat(i.wholesale_price) + 0.001;
+    return isBulkPriced ? s : s + (i.unit_price * i.quantity);
+  }, 0);
+  const rawDisc = parseFloat(document.getElementById("discountInput")?.value || 0) || 0;
+  const discType = document.getElementById("discountType")?.value;
+  const manualDisc = discType === "percent" ? (subtotal * rawDisc / 100) : rawDisc;
+  const eligibleNet = Math.max(0, nonBulkSub - manualDisc);
+
   const isVip = !!cust.is_vip;
-  const multiplier = isVip ? 5 : 1;
-  const expPts = Math.floor(total / 100) * multiplier;
-  el.textContent = `+${expPts} نقطة كاش متوقعة`;
+  const multiplier = isVip ? 2 : 1;
+  const expPts = Math.floor(eligibleNet / 100) * multiplier;
+  el.textContent = `+${expPts} نقطة عبر QR الفاتورة (صالحة 30 يوم)`;
   el.className = "text-emerald-700 font-bold text-[11px]";
 }
 

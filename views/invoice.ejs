@@ -192,6 +192,21 @@ const _creditOrderRem = sale.payment_method === 'credit'
     <% } %>
   </div>
 
+  <% if (typeof qrDataUrl !== 'undefined' && qrDataUrl && parseInt(sale.points_earned || 0, 10) > 0 && !sale.points_claimed) { %>
+  <div class="balance-box center" style="margin-top:6px;padding:6px;border:1.5px solid #000;">
+    <div class="bold" style="font-size:11px;margin-bottom:3px;">🎁 نقاط مكافآت الفاتورة: <%= sale.points_earned %> نقطة</div>
+    <img src="<%- qrDataUrl %>" alt="QR Code" style="width:115px;height:115px;margin:4px auto;display:block;image-rendering:pixelated;" />
+    <div style="font-size:9.5px;line-height:1.45;font-weight:700;">
+      امسح الـ QR بكاميرا الموبايل لاستلام النقاط في حسابك على موقع أو تطبيق DenTrust واستبدالها بهدايا مجانية لعيادتك
+    </div>
+    <div style="font-size:9px;margin-top:3px;font-weight:900;">⏳ صلاحية النقاط والـ QR: 30 يوم فقط</div>
+  </div>
+  <% } else if (parseInt(sale.points_earned || 0, 10) > 0 && sale.points_claimed && sale.source !== 'online' && !sale.dentrust_order_id) { %>
+  <div class="balance-box center" style="margin-top:6px;padding:4px 6px;font-size:10px;font-weight:800;">
+    ✅ تم استلام نقاط هذه الفاتورة (<%= sale.points_earned %> نقطة)
+  </div>
+  <% } %>
+
   <hr class="divider"/>
 
   <div class="center inv-title">
@@ -199,6 +214,21 @@ const _creditOrderRem = sale.payment_method === 'credit'
     <% if (isBoth) { %> / <% } %>
     <% if (showEn) { %><%- invoiceTitleEn %><% } %>
   </div>
+
+  <% if (typeof qrDataUrl !== 'undefined' && qrDataUrl && parseInt(sale.points_earned || 0, 10) > 0 && !sale.points_claimed) { %>
+  <div class="balance-box center" style="margin-top:6px;padding:6px;border:1.5px solid #000;">
+    <div class="bold" style="font-size:11px;margin-bottom:3px;">🎁 نقاط مكافآت الفاتورة: <%= sale.points_earned %> نقطة</div>
+    <img src="<%- qrDataUrl %>" alt="QR Code" style="width:115px;height:115px;margin:4px auto;display:block;image-rendering:pixelated;" />
+    <div style="font-size:9.5px;line-height:1.45;font-weight:700;">
+      امسح الـ QR بكاميرا الموبايل لاستلام النقاط في حسابك على موقع أو تطبيق DenTrust واستبدالها بهدايا مجانية لعيادتك
+    </div>
+    <div style="font-size:9px;margin-top:3px;font-weight:900;">⏳ صلاحية النقاط والـ QR: 30 يوم فقط</div>
+  </div>
+  <% } else if (parseInt(sale.points_earned || 0, 10) > 0 && sale.points_claimed && sale.source !== 'online' && !sale.dentrust_order_id) { %>
+  <div class="balance-box center" style="margin-top:6px;padding:4px 6px;font-size:10px;font-weight:800;">
+    ✅ تم استلام نقاط هذه الفاتورة (<%= sale.points_earned %> نقطة)
+  </div>
+  <% } %>
 
   <hr class="divider"/>
 
@@ -250,6 +280,21 @@ const _creditOrderRem = sale.payment_method === 'credit'
     <div class="row"><span>Customer</span><span class="bold"><%- customer.name %></span></div>
     <% if (customer.phone) { %><div class="row"><span>Phone</span><span class="bold"><%= customer.phone %></span></div><% } %>
     <% } %>
+  </div>
+  <% } %>
+
+  <% if (typeof qrDataUrl !== 'undefined' && qrDataUrl && parseInt(sale.points_earned || 0, 10) > 0 && !sale.points_claimed) { %>
+  <div class="balance-box center" style="margin-top:6px;padding:6px;border:1.5px solid #000;">
+    <div class="bold" style="font-size:11px;margin-bottom:3px;">🎁 نقاط مكافآت الفاتورة: <%= sale.points_earned %> نقطة</div>
+    <img src="<%- qrDataUrl %>" alt="QR Code" style="width:115px;height:115px;margin:4px auto;display:block;image-rendering:pixelated;" />
+    <div style="font-size:9.5px;line-height:1.45;font-weight:700;">
+      امسح الـ QR بكاميرا الموبايل لاستلام النقاط في حسابك على موقع أو تطبيق DenTrust واستبدالها بهدايا مجانية لعيادتك
+    </div>
+    <div style="font-size:9px;margin-top:3px;font-weight:900;">⏳ صلاحية النقاط والـ QR: 30 يوم فقط</div>
+  </div>
+  <% } else if (parseInt(sale.points_earned || 0, 10) > 0 && sale.points_claimed && sale.source !== 'online' && !sale.dentrust_order_id) { %>
+  <div class="balance-box center" style="margin-top:6px;padding:4px 6px;font-size:10px;font-weight:800;">
+    ✅ تم استلام نقاط هذه الفاتورة (<%= sale.points_earned %> نقطة)
   </div>
   <% } %>
 
@@ -493,6 +538,21 @@ const _creditOrderRem = sale.payment_method === 'credit'
       </div>
     </div>
     <% } %>
+  <% } %>
+
+  <% if (typeof qrDataUrl !== 'undefined' && qrDataUrl && parseInt(sale.points_earned || 0, 10) > 0 && !sale.points_claimed) { %>
+  <div class="balance-box center" style="margin-top:6px;padding:6px;border:1.5px solid #000;">
+    <div class="bold" style="font-size:11px;margin-bottom:3px;">🎁 نقاط مكافآت الفاتورة: <%= sale.points_earned %> نقطة</div>
+    <img src="<%- qrDataUrl %>" alt="QR Code" style="width:115px;height:115px;margin:4px auto;display:block;image-rendering:pixelated;" />
+    <div style="font-size:9.5px;line-height:1.45;font-weight:700;">
+      امسح الـ QR بكاميرا الموبايل لاستلام النقاط في حسابك على موقع أو تطبيق DenTrust واستبدالها بهدايا مجانية لعيادتك
+    </div>
+    <div style="font-size:9px;margin-top:3px;font-weight:900;">⏳ صلاحية النقاط والـ QR: 30 يوم فقط</div>
+  </div>
+  <% } else if (parseInt(sale.points_earned || 0, 10) > 0 && sale.points_claimed && sale.source !== 'online' && !sale.dentrust_order_id) { %>
+  <div class="balance-box center" style="margin-top:6px;padding:4px 6px;font-size:10px;font-weight:800;">
+    ✅ تم استلام نقاط هذه الفاتورة (<%= sale.points_earned %> نقطة)
+  </div>
   <% } %>
 
   <hr class="divider"/>

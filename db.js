@@ -451,6 +451,13 @@ const MIGRATIONS = [
     discount_amount NUMERIC DEFAULT 0,
     used_at TIMESTAMPTZ DEFAULT NOW()
   )`,
+  "ALTER TABLE sales ADD COLUMN IF NOT EXISTS qr_claim_token TEXT",
+  "ALTER TABLE sales ADD COLUMN IF NOT EXISTS points_claimed BOOLEAN DEFAULT FALSE",
+  "ALTER TABLE sales ADD COLUMN IF NOT EXISTS points_claimed_at TIMESTAMPTZ",
+  "ALTER TABLE sales ADD COLUMN IF NOT EXISTS points_expires_at TIMESTAMPTZ",
+  "ALTER TABLE customers ADD COLUMN IF NOT EXISTS points_expires_at TIMESTAMPTZ",
+  "UPDATE sales SET points_claimed = TRUE WHERE COALESCE(points_earned, 0) > 0 AND qr_claim_token IS NULL",
+  "UPDATE customers SET points_expires_at = NOW() + INTERVAL '30 days' WHERE COALESCE(points_balance, 0) > 0 AND points_expires_at IS NULL",
   `UPDATE sales SET payment_method = 'pickup', delivery_type = 'pickup', delivery_amount = 0
    WHERE id = 310 OR delivery_type = 'store_pickup'`,
   `UPDATE sales s SET payment_method = 'pickup', delivery_type = 'pickup', delivery_amount = 0
@@ -467,6 +474,8 @@ const MIGRATIONS = [
 // Adds the "token" column used by syncCustomerToSupabase() to create website-login accounts.
 const PUBLIC_CUSTOMERS_MIGRATIONS = [
   "ALTER TABLE public.customers ADD COLUMN IF NOT EXISTS token TEXT",
+  "ALTER TABLE public.customers ADD COLUMN IF NOT EXISTS points_balance INTEGER DEFAULT 0",
+  "ALTER TABLE public.customers ADD COLUMN IF NOT EXISTS points_expires_at TIMESTAMPTZ",
 ];
 
 // Migrations that run on the PUBLIC schema (Supabase website DB).
