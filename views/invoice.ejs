@@ -66,6 +66,13 @@ function cleanAddr(addr) {
   if (s.includes('استلام من مقر الشركة') || s.includes('الفرع الرئيسي')) return '';
   return s;
 }
+function cleanOpt(opt, prodName) {
+  if (!opt) return '';
+  const cleaned = String(opt).replace(/^(?:size|color|option|type|variant|shade|pack)::/i, '').trim();
+  if (!cleaned) return '';
+  if (prodName && String(prodName).trim().toLowerCase().endsWith(cleaned.toLowerCase())) return '';
+  return cleaned;
+}
 const _validAddress = cleanAddr(sale.clinic_address) || cleanAddr(customer && customer.address);
 
 const _sp = (() => {
@@ -74,15 +81,27 @@ const _sp = (() => {
     return typeof sale.payment_split === 'string' ? JSON.parse(sale.payment_split) : sale.payment_split;
   } catch (_) { return {}; }
 })();
-const _vodaNet = parseFloat(_sp.vodafone || (sale.payment_method === 'vodafone' ? _netTotal : 0)) || 0;
-const _vodaFee = parseFloat(sale.vodafone_fee || _sp.vodafone_fee || (_vodaNet > 0 ? Math.round(_vodaNet * 0.01 * 100) / 100 : 0)) || 0;
-const _vodaGross = parseFloat(_sp.vodafone_gross || (_vodaNet > 0 ? (_vodaNet + _vodaFee) : 0)) || 0;
+const _vodaNet = sale.payment_method === 'vodafone'
+  ? _netTotal
+  : (parseFloat(_sp.vodafone) || 0);
+const _vodaFee = _vodaNet > 0
+  ? (sale.payment_method === 'vodafone'
+      ? Math.ceil(_vodaNet * 0.01)
+      : (parseFloat(sale.vodafone_fee || _sp.vodafone_fee) || Math.ceil(_vodaNet * 0.01)))
+  : 0;
+const _vodaGross = _vodaNet > 0 ? (_vodaNet + _vodaFee) : 0;
 const _instaAmt = parseFloat(_sp.instapay || (sale.payment_method === 'instapay' ? _netTotal : 0)) || 0;
 const _upfrontPaid = parseFloat(sale.amount_received || 0) || 0;
 const _laterPaid = parseFloat(sale.paid_amount || 0) || 0;
 const _creditOrderRem = sale.payment_method === 'credit'
   ? Math.max(0, _netTotal - _upfrontPaid - _laterPaid)
   : (sale.payment_method === 'split' ? Math.max(0, parseFloat(_sp.credit || 0) - _laterPaid) : 0);
+const _showReceivedRow = sale.payment_method !== 'credit' && sale.amount_received && (
+  !['vodafone', 'instapay'].includes(sale.payment_method) ||
+  parseFloat(sale.change_due || 0) > 0 ||
+  Math.abs(parseFloat(sale.amount_received) - _netTotal) < 0.01 ||
+  (sale.payment_method === 'vodafone' && Math.abs(parseFloat(sale.amount_received) - _vodaGross) < 0.01)
+);
 %>
 <html lang="<%= showAr ? 'ar' : 'en' %>" dir="<%= (showAr && !isBoth) ? 'rtl' : 'ltr' %>">
 <head>
@@ -192,21 +211,6 @@ const _creditOrderRem = sale.payment_method === 'credit'
     <% } %>
   </div>
 
-  <% if (typeof qrDataUrl !== 'undefined' && qrDataUrl && parseInt(sale.points_earned || 0, 10) > 0 && !sale.points_claimed) { %>
-  <div class="balance-box center" style="margin-top:6px;padding:6px;border:1.5px solid #000;">
-    <div class="bold" style="font-size:11px;margin-bottom:3px;">🎁 نقاط مكافآت الفاتورة: <%= sale.points_earned %> نقطة</div>
-    <img src="<%- qrDataUrl %>" alt="QR Code" style="width:115px;height:115px;margin:4px auto;display:block;image-rendering:pixelated;" />
-    <div style="font-size:9.5px;line-height:1.45;font-weight:700;">
-      امسح الـ QR بكاميرا الموبايل لاستلام النقاط في حسابك على موقع أو تطبيق DenTrust واستبدالها بهدايا مجانية لعيادتك
-    </div>
-    <div style="font-size:9px;margin-top:3px;font-weight:900;">⏳ صلاحية النقاط والـ QR: 30 يوم فقط</div>
-  </div>
-  <% } else if (parseInt(sale.points_earned || 0, 10) > 0 && sale.points_claimed && sale.source !== 'online' && !sale.dentrust_order_id) { %>
-  <div class="balance-box center" style="margin-top:6px;padding:4px 6px;font-size:10px;font-weight:800;">
-    ✅ تم استلام نقاط هذه الفاتورة (<%= sale.points_earned %> نقطة)
-  </div>
-  <% } %>
-
   <hr class="divider"/>
 
   <div class="center inv-title">
@@ -214,21 +218,6 @@ const _creditOrderRem = sale.payment_method === 'credit'
     <% if (isBoth) { %> / <% } %>
     <% if (showEn) { %><%- invoiceTitleEn %><% } %>
   </div>
-
-  <% if (typeof qrDataUrl !== 'undefined' && qrDataUrl && parseInt(sale.points_earned || 0, 10) > 0 && !sale.points_claimed) { %>
-  <div class="balance-box center" style="margin-top:6px;padding:6px;border:1.5px solid #000;">
-    <div class="bold" style="font-size:11px;margin-bottom:3px;">🎁 نقاط مكافآت الفاتورة: <%= sale.points_earned %> نقطة</div>
-    <img src="<%- qrDataUrl %>" alt="QR Code" style="width:115px;height:115px;margin:4px auto;display:block;image-rendering:pixelated;" />
-    <div style="font-size:9.5px;line-height:1.45;font-weight:700;">
-      امسح الـ QR بكاميرا الموبايل لاستلام النقاط في حسابك على موقع أو تطبيق DenTrust واستبدالها بهدايا مجانية لعيادتك
-    </div>
-    <div style="font-size:9px;margin-top:3px;font-weight:900;">⏳ صلاحية النقاط والـ QR: 30 يوم فقط</div>
-  </div>
-  <% } else if (parseInt(sale.points_earned || 0, 10) > 0 && sale.points_claimed && sale.source !== 'online' && !sale.dentrust_order_id) { %>
-  <div class="balance-box center" style="margin-top:6px;padding:4px 6px;font-size:10px;font-weight:800;">
-    ✅ تم استلام نقاط هذه الفاتورة (<%= sale.points_earned %> نقطة)
-  </div>
-  <% } %>
 
   <hr class="divider"/>
 
@@ -246,6 +235,12 @@ const _creditOrderRem = sale.payment_method === 'credit'
   <div class="row"><span>طريقة التسليم</span><span class="bold" style="color:#000;">🛵 توصيل للعيادة</span></div>
   <% if (_validAddress) { %>
   <div class="row"><span>عنوان التوصيل</span><span style="max-width:60%;text-align:left;word-break:break-word;"><%- _validAddress %></span></div>
+  <% } %>
+  <% if (sale.courier_name) { %>
+  <div class="row"><span>كابتن التوصيل</span><span class="bold">🛵 <%- sale.courier_name %> <%= sale.courier_phone ? ('(' + sale.courier_phone + ')') : '' %></span></div>
+  <% } %>
+  <% if (sale.tracking_token) { %>
+  <div class="row"><span>رابط التتبع</span><span style="font-size:9px;direction:ltr;">dentrust.site/track-order?token=<%= sale.tracking_token %></span></div>
   <% } %>
   <% } else if (_isPickupOrder) { %>
   <div class="row"><span>طريقة التسليم</span><span class="bold" style="color:#000;">🏪 استلام من الفرع / مقر الشركة</span></div>
@@ -283,21 +278,6 @@ const _creditOrderRem = sale.payment_method === 'credit'
   </div>
   <% } %>
 
-  <% if (typeof qrDataUrl !== 'undefined' && qrDataUrl && parseInt(sale.points_earned || 0, 10) > 0 && !sale.points_claimed) { %>
-  <div class="balance-box center" style="margin-top:6px;padding:6px;border:1.5px solid #000;">
-    <div class="bold" style="font-size:11px;margin-bottom:3px;">🎁 نقاط مكافآت الفاتورة: <%= sale.points_earned %> نقطة</div>
-    <img src="<%- qrDataUrl %>" alt="QR Code" style="width:115px;height:115px;margin:4px auto;display:block;image-rendering:pixelated;" />
-    <div style="font-size:9.5px;line-height:1.45;font-weight:700;">
-      امسح الـ QR بكاميرا الموبايل لاستلام النقاط في حسابك على موقع أو تطبيق DenTrust واستبدالها بهدايا مجانية لعيادتك
-    </div>
-    <div style="font-size:9px;margin-top:3px;font-weight:900;">⏳ صلاحية النقاط والـ QR: 30 يوم فقط</div>
-  </div>
-  <% } else if (parseInt(sale.points_earned || 0, 10) > 0 && sale.points_claimed && sale.source !== 'online' && !sale.dentrust_order_id) { %>
-  <div class="balance-box center" style="margin-top:6px;padding:4px 6px;font-size:10px;font-weight:800;">
-    ✅ تم استلام نقاط هذه الفاتورة (<%= sale.points_earned %> نقطة)
-  </div>
-  <% } %>
-
   <hr class="divider"/>
 
   <% if (showAr) { %>
@@ -315,8 +295,8 @@ const _creditOrderRem = sale.payment_method === 'credit'
       <tr>
         <td class="right" style="word-break:break-word;line-height:1.4;">
           <%- item.product_name %>
-          <% if (item.selected_option) { %>
-          <div style="font-size:9px;font-weight:700;color:#000;margin-top:1px;">◈ <%- item.selected_option %></div>
+          <% const _optAr = cleanOpt(item.selected_option, item.product_name); if (_optAr) { %>
+          <div style="font-size:9px;font-weight:700;color:#000;margin-top:1px;">◈ <%- _optAr %></div>
           <% } %>
           <% if (rq > 0) { %>
           <div style="font-size:9px;color:#000;font-weight:700;margin-top:1px;">مرتجع: <%= rq %></div>
@@ -346,8 +326,8 @@ const _creditOrderRem = sale.payment_method === 'credit'
       <tr>
         <td class="left" style="word-break:break-word;line-height:1.4;">
           <%- item.product_name %>
-          <% if (item.selected_option) { %>
-          <div style="font-size:9px;font-weight:700;color:#000;margin-top:1px;">◈ <%- item.selected_option %></div>
+          <% const _optAr = cleanOpt(item.selected_option, item.product_name); if (_optAr) { %>
+          <div style="font-size:9px;font-weight:700;color:#000;margin-top:1px;">◈ <%- _optAr %></div>
           <% } %>
           <% if (rq > 0) { %>
           <div style="font-size:9px;color:#000;font-weight:700;margin-top:1px;">Returned: <%= rq %></div>
@@ -458,7 +438,7 @@ const _creditOrderRem = sale.payment_method === 'credit'
     <% } %>
     <% } %>
     <% } %>
-    <% if (sale.payment_method !== 'credit' && sale.amount_received) { %>
+    <% if (_showReceivedRow) { %>
     <% if (showAr) { %>
     <div class="sub-row"><span>مستلم</span><span><%= fmt(sale.amount_received) %> <%= currencyLabel %></span></div>
     <% if (parseFloat(sale.change_due) > 0) { %>
@@ -509,14 +489,14 @@ const _creditOrderRem = sale.payment_method === 'credit'
   <% } %>
 
   <% if (_creditOrderRem > 0) { %>
-  <div class="balance-box" style="margin-top:6px;line-height:1.5;word-break:break-word;">
+  <div class="balance-box" dir="rtl" style="margin-top:6px;line-height:1.5;word-break:break-word;">
     <div class="bold" style="margin-bottom:3px;">💳 طرق سداد الآجل المتاحة:</div>
     <div style="font-size:10px;margin-bottom:4px;">
       <strong>⚡ InstaPay (<%= fmt(prevBal + _creditOrderRem) %> <%= currencyLabel %>):</strong><br/>
       <span><strong>ahlamanwar72@instapay</strong></span>
     </div>
     <div style="font-size:10px;border-top:1px dashed #000;padding-top:4px;">
-      <strong>📲 فودافون كاش (<%= fmt(Math.round((prevBal + _creditOrderRem) * 1.01 * 100) / 100) %> <%= currencyLabel %>):</strong><br/>
+      <strong>📲 فودافون كاش (<%= fmt(prevBal + _creditOrderRem + Math.ceil((prevBal + _creditOrderRem) * 0.01)) %> <%= currencyLabel %>):</strong><br/>
       <span>رقم المحفظة: <strong>01014067776</strong></span><br/>
       <span>باسم: أحلام أنور السيد</span><br/>
       <span style="font-size:9px;">(بنزود 1% رسوم على الفودافون كاش)</span>
@@ -524,14 +504,14 @@ const _creditOrderRem = sale.payment_method === 'credit'
   </div>
   <% } else { %>
     <% if (_vodaNet > 0) { %>
-    <div class="balance-box" style="margin-top:6px;line-height:1.5;word-break:break-word;">
+    <div class="balance-box" dir="rtl" style="margin-top:6px;line-height:1.5;word-break:break-word;">
       <div class="bold">📲 التحويل عبر فودافون كاش (شامل 1% رسوم): <%= fmt(_vodaGross) %> <%= currencyLabel %></div>
       <div style="font-size:10px;margin-top:2px;">رقم المحفظة: <strong>01014067776</strong></div>
       <div style="font-size:10px;">باسم: أحلام أنور السيد</div>
     </div>
     <% } %>
     <% if (_instaAmt > 0) { %>
-    <div class="balance-box" style="margin-top:6px;line-height:1.5;word-break:break-word;">
+    <div class="balance-box" dir="rtl" style="margin-top:6px;line-height:1.5;word-break:break-word;">
       <div class="bold">⚡ الدفع عبر InstaPay:</div>
       <div style="font-size:10px;margin-top:2px;">
         <span><strong>ahlamanwar72@instapay</strong></span>
@@ -541,7 +521,7 @@ const _creditOrderRem = sale.payment_method === 'credit'
   <% } %>
 
   <% if (typeof qrDataUrl !== 'undefined' && qrDataUrl && parseInt(sale.points_earned || 0, 10) > 0 && !sale.points_claimed) { %>
-  <div class="balance-box center" style="margin-top:6px;padding:6px;border:1.5px solid #000;">
+  <div class="balance-box center" dir="rtl" style="margin-top:6px;padding:6px;border:1.5px solid #000;">
     <div class="bold" style="font-size:11px;margin-bottom:3px;">🎁 نقاط مكافآت الفاتورة: <%= sale.points_earned %> نقطة</div>
     <img src="<%- qrDataUrl %>" alt="QR Code" style="width:115px;height:115px;margin:4px auto;display:block;image-rendering:pixelated;" />
     <div style="font-size:9.5px;line-height:1.45;font-weight:700;">
@@ -550,7 +530,7 @@ const _creditOrderRem = sale.payment_method === 'credit'
     <div style="font-size:9px;margin-top:3px;font-weight:900;">⏳ صلاحية النقاط والـ QR: 30 يوم فقط</div>
   </div>
   <% } else if (parseInt(sale.points_earned || 0, 10) > 0 && sale.points_claimed && sale.source !== 'online' && !sale.dentrust_order_id) { %>
-  <div class="balance-box center" style="margin-top:6px;padding:4px 6px;font-size:10px;font-weight:800;">
+  <div class="balance-box center" dir="rtl" style="margin-top:6px;padding:4px 6px;font-size:10px;font-weight:800;">
     ✅ تم استلام نقاط هذه الفاتورة (<%= sale.points_earned %> نقطة)
   </div>
   <% } %>
