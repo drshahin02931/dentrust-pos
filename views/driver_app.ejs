@@ -5,144 +5,130 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
   <title>تطبيق طيار DenTrust — بوابة التوصيل المباشر</title>
   <link rel="manifest" href="<%= base %>/driver/<%= slug || 'takey' %>/manifest.webmanifest"/>
-  <meta name="theme-color" content="#030816"/>
+  <meta name="theme-color" content="#020612"/>
   <meta name="mobile-web-app-capable" content="yes"/>
   <meta name="apple-mobile-web-app-capable" content="yes"/>
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
   <meta name="apple-mobile-web-app-title" content="DenTrust Rider"/>
   <link rel="apple-touch-icon" sizes="180x180" href="<%= base %>/static/icon-192.png"/>
-  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet"/>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet"/>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <style>
-    :root {
-      --ease-out-expo: cubic-bezier(0.22, 1, 0.36, 1);
-      --navy-bg: #030816;
-      --glass-bg: rgba(10, 22, 54, 0.58);
-      --glass-card: rgba(12, 27, 68, 0.64);
-      --glass-border: rgba(96, 165, 250, 0.22);
-      --glass-specular: rgba(191, 219, 254, 0.34);
-    }
+    :root { --dt-power3: cubic-bezier(0.215, 0.61, 0.355, 1); }
     *, *::before, *::after { box-sizing: border-box; }
     body {
-      font-family: 'Cairo', 'Segoe UI', Tahoma, Arial, sans-serif;
+      font-family: 'Cairo', 'Inter', 'Segoe UI', sans-serif;
       background:
-        radial-gradient(ellipse 80% 55% at 15% -5%, rgba(29, 78, 216, 0.38), transparent 60%),
-        radial-gradient(ellipse 70% 50% at 88% 12%, rgba(56, 189, 248, 0.20), transparent 58%),
-        radial-gradient(ellipse 75% 60% at 50% 105%, rgba(30, 58, 138, 0.42), transparent 65%),
-        linear-gradient(180deg, #030816 0%, #050d24 55%, #030816 100%);
+        radial-gradient(ellipse 68% 52% at 20% 0%, rgba(29, 78, 216, 0.30), transparent 62%),
+        radial-gradient(ellipse 55% 48% at 88% 18%, rgba(14, 165, 233, 0.14), transparent 58%),
+        radial-gradient(ellipse 60% 50% at 50% 100%, rgba(30, 58, 138, 0.25), transparent 65%),
+        #020612;
       color: #e2e8f0;
       min-height: 100vh;
       overflow-x: hidden;
       -webkit-tap-highlight-color: transparent;
+      -webkit-font-smoothing: antialiased;
     }
     .glass-surface {
-      background: var(--glass-bg);
-      backdrop-filter: blur(24px) saturate(165%);
-      -webkit-backdrop-filter: blur(24px) saturate(165%);
-      border: 1px solid var(--glass-border);
-      box-shadow:
-        0 18px 44px -12px rgba(2, 6, 23, 0.78),
-        inset 0 1px 0 var(--glass-specular),
-        inset 0 0 24px rgba(37, 99, 235, 0.08);
-      transition: transform 0.35s var(--ease-out-expo), box-shadow 0.35s var(--ease-out-expo), border-color 0.35s var(--ease-out-expo);
+      background: linear-gradient(180deg, rgba(14, 27, 63, 0.54) 0%, rgba(8, 17, 42, 0.62) 100%);
+      backdrop-filter: blur(22px) saturate(150%);
+      -webkit-backdrop-filter: blur(22px) saturate(150%);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      box-shadow: 0 18px 42px -14px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      transition: transform 0.35s var(--dt-power3), border-color 0.25s ease;
     }
-    .glass-surface:hover {
-      border-color: rgba(96, 165, 250, 0.36);
-    }
+    .glass-surface:hover { border-color: rgba(147, 197, 253, 0.22); }
     .glass-royal-card {
-      background: linear-gradient(145deg, rgba(29, 78, 216, 0.45) 0%, rgba(12, 31, 84, 0.80) 100%);
-      backdrop-filter: blur(24px) saturate(170%);
-      -webkit-backdrop-filter: blur(24px) saturate(170%);
-      border: 1px solid rgba(96, 165, 250, 0.36);
-      box-shadow:
-        0 16px 38px -10px rgba(29, 78, 216, 0.45),
-        inset 0 1px 0 rgba(191, 219, 254, 0.45);
-      transition: transform 0.35s var(--ease-out-expo);
+      background: linear-gradient(155deg, rgba(37, 99, 235, 0.28) 0%, rgba(10, 22, 54, 0.78) 100%);
+      backdrop-filter: blur(22px) saturate(150%);
+      -webkit-backdrop-filter: blur(22px) saturate(150%);
+      border: 1px solid rgba(147, 197, 253, 0.22);
+      box-shadow: 0 18px 42px -14px rgba(0, 0, 0, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+      transition: transform 0.35s var(--dt-power3);
     }
-    .glass-royal-card:active, .glass-surface:active { transform: scale(0.985); }
+    .glass-royal-card:active, .glass-surface:active { transform: scale(0.988); }
 
-    /* Floating Top Bar with animateTo Sliding Pill */
+    /* Stretchy Liquid-Glass Tab Bar (matches reference video animateTo) */
     .pill-nav {
       position: relative;
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 4px;
-      padding: 6px;
-      border-radius: 9999px;
-      background: rgba(7, 16, 42, 0.82);
-      backdrop-filter: blur(22px) saturate(165%);
-      -webkit-backdrop-filter: blur(22px) saturate(165%);
-      border: 1px solid rgba(96, 165, 250, 0.25);
-      box-shadow: 0 14px 36px -10px rgba(2, 6, 23, 0.85), inset 0 1px 0 rgba(191, 219, 254, 0.22);
+      padding: 5px;
+      border-radius: 14px;
+      background: rgba(15, 28, 63, 0.58);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
     }
     #tabSliderPill {
       position: absolute;
-      top: 6px;
-      left: 6px;
-      border-radius: 9999px;
-      background: linear-gradient(135deg, rgba(59, 130, 246, 0.92) 0%, rgba(37, 99, 235, 0.85) 100%);
-      border: 1px solid rgba(191, 219, 254, 0.55);
-      box-shadow: 0 8px 22px -4px rgba(37, 99, 235, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.45);
-      transition: left 0.42s var(--ease-out-expo), top 0.42s var(--ease-out-expo), width 0.42s var(--ease-out-expo), height 0.42s var(--ease-out-expo), opacity 0.25s;
+      border-radius: 10px;
+      background: linear-gradient(180deg, rgba(59, 130, 246, 0.30) 0%, rgba(37, 99, 235, 0.18) 100%);
+      border: 1px solid rgba(147, 197, 253, 0.32);
+      box-shadow: 0 4px 18px -2px rgba(37, 99, 235, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.2);
       pointer-events: none;
       z-index: 1;
+      opacity: 0;
     }
     .tab-pill {
       position: relative;
       z-index: 2;
-      padding: 9px 6px;
-      border-radius: 9999px;
+      padding: 8px 6px;
+      border-radius: 10px;
       font-size: 0.76rem;
-      font-weight: 800;
-      color: #94a3b8;
-      transition: color 0.3s var(--ease-out-expo), transform 0.25s var(--ease-out-expo);
+      font-weight: 700;
+      color: #8b9ec2;
+      transition: color 0.22s ease;
       cursor: pointer;
       user-select: none;
     }
-    .tab-pill.tab-active {
-      color: #ffffff;
-      text-shadow: 0 1px 2px rgba(2, 6, 23, 0.5);
-    }
+    .tab-pill.tab-active { color: #ffffff; }
+
     .glass-input {
-      background: rgba(5, 12, 34, 0.72);
-      border: 1px solid rgba(96, 165, 250, 0.25);
+      background: rgba(4, 10, 26, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.09);
       color: #f8fafc;
       transition: border-color 0.25s, box-shadow 0.25s;
     }
     .glass-input::placeholder { color: #64748b; }
     .glass-input:focus {
       outline: none;
-      border-color: rgba(96, 165, 250, 0.7);
-      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.22);
+      border-color: rgba(96, 165, 250, 0.55);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.20);
     }
     .btn-primary-glass {
-      background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 55%, #1e40af 100%);
-      border: 1px solid rgba(147, 197, 253, 0.45);
+      background: linear-gradient(135deg, rgba(59, 130, 246, 0.88) 0%, rgba(29, 78, 216, 0.92) 100%);
+      border: 1px solid rgba(147, 197, 253, 0.35);
       color: #ffffff;
-      box-shadow: 0 12px 28px -8px rgba(37, 99, 235, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.35);
-      transition: transform 0.25s var(--ease-out-expo), box-shadow 0.25s, filter 0.2s;
+      box-shadow: 0 12px 28px -8px rgba(37, 99, 235, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+      transition: transform 0.25s var(--dt-power3), filter 0.2s;
     }
     .btn-primary-glass:hover { filter: brightness(1.08); }
     .btn-primary-glass:active { transform: scale(0.96); }
 
+    /* Dark Midnight Radar Map */
     #driverMiniMap {
-      height: 240px;
-      border-radius: 1.35rem;
+      height: 250px;
+      border-radius: 1.15rem;
       z-index: 1;
-      border: 1.5px solid rgba(96, 165, 250, 0.35);
-      box-shadow: 0 14px 30px -10px rgba(2, 6, 23, 0.8);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      background: #03091a;
     }
+    .leaflet-tile-pane { filter: invert(93%) hue-rotate(195deg) brightness(86%) contrast(102%) saturate(135%); }
+
     @keyframes floatUp {
-      from { opacity: 0; transform: translateY(14px) scale(0.985); }
+      from { opacity: 0; transform: translateY(10px) scale(0.992); }
       to   { opacity: 1; transform: translateY(0) scale(1); }
     }
-    .stagger-item { animation: floatUp 0.48s var(--ease-out-expo) both; }
-    .stagger-1 { animation-delay: 0.04s; }
-    .stagger-2 { animation-delay: 0.09s; }
-    .stagger-3 { animation-delay: 0.14s; }
-    .stagger-4 { animation-delay: 0.19s; }
+    .stagger-item { animation: floatUp 0.44s var(--dt-power3) both; }
+    .stagger-1 { animation-delay: 0.03s; }
+    .stagger-2 { animation-delay: 0.07s; }
+    .stagger-3 { animation-delay: 0.11s; }
+    .stagger-4 { animation-delay: 0.15s; }
   </style>
 </head>
 <body class="min-h-screen pb-24 selection:bg-blue-500/40">
@@ -150,7 +136,7 @@
 const BASE = '<%= base || "" %>';
 const ROUTE_SLUG = '<%= slug || "" %>';
 
-/* ── Tactile Mechanical Bubble-Pop Audio Engine (matches reference video) ── */
+/* ── Warm Mechanical Thock Audio Engine (matches reference video click sound) ── */
 const DriverAudio = (() => {
   let ctx = null;
   function getCtx() {
@@ -162,42 +148,33 @@ const DriverAudio = (() => {
     return ctx;
   }
   function isMuted() { return localStorage.getItem('dt_driver_sound') === '0'; }
-  function playPop() {
+  function playThock(accent) {
     if (isMuted()) return;
     try {
-      const c = getCtx();
-      if (!c) return;
+      const c = getCtx(); if (!c) return;
       const now = c.currentTime;
-      const osc = c.createOscillator();
-      const gain = c.createGain();
+      const osc = c.createOscillator(), g = c.createGain(), lp = c.createBiquadFilter();
       osc.type = 'sine';
-      osc.frequency.setValueAtTime(540, now);
-      osc.frequency.exponentialRampToValueAtTime(220, now + 0.045);
-      gain.gain.setValueAtTime(0.09, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.048);
-      osc.connect(gain); gain.connect(c.destination);
-      osc.start(now); osc.stop(now + 0.05);
+      osc.frequency.setValueAtTime(accent ? 230 : 185, now);
+      osc.frequency.exponentialRampToValueAtTime(58, now + 0.036);
+      lp.type = 'lowpass'; lp.frequency.setValueAtTime(480, now);
+      g.gain.setValueAtTime(0.14, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.038);
+      osc.connect(lp); lp.connect(g); g.connect(c.destination);
+      osc.start(now); osc.stop(now + 0.042);
+
+      const buf = c.createBuffer(1, Math.floor(c.sampleRate * 0.012), c.sampleRate);
+      const ch = buf.getChannelData(0);
+      for (let i = 0; i < ch.length; i++) ch[i] = (Math.random() * 2 - 1) * Math.exp(-i / (ch.length * 0.35));
+      const src = c.createBufferSource(); src.buffer = buf;
+      const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.setValueAtTime(980, now); bp.Q.setValueAtTime(1.6, now);
+      const ng = c.createGain(); ng.gain.setValueAtTime(0.08, now);
+      ng.gain.exponentialRampToValueAtTime(0.001, now + 0.012);
+      src.connect(bp); bp.connect(ng); ng.connect(c.destination);
+      src.start(now);
     } catch (_) {}
   }
-  function playSuccess() {
-    if (isMuted()) return;
-    try {
-      const c = getCtx();
-      if (!c) return;
-      const now = c.currentTime;
-      [523.25, 659.25].forEach((freq, i) => {
-        const osc = c.createOscillator();
-        const gain = c.createGain();
-        osc.type = 'triangle';
-        osc.frequency.setValueAtTime(freq, now + i * 0.055);
-        gain.gain.setValueAtTime(0.08, now + i * 0.055);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.055 + 0.09);
-        osc.connect(gain); gain.connect(c.destination);
-        osc.start(now + i * 0.055); osc.stop(now + i * 0.055 + 0.1);
-      });
-    } catch (_) {}
-  }
-  return { playPop, playSuccess, isMuted };
+  return { playPop: () => playThock(false), playSuccess: () => playThock(true), isMuted };
 })();
 
 document.addEventListener('pointerdown', (e) => {
@@ -205,119 +182,116 @@ document.addEventListener('pointerdown', (e) => {
 }, { passive: true });
 </script>
 
-<!-- ══════════════ LOGIN SCREEN (Midnight Glassmorphic) ══════════════ -->
+<!-- ══════════════ LOGIN SCREEN ══════════════ -->
 <div id="loginView" class="min-h-screen flex items-center justify-center p-4 relative overflow-hidden">
-  <div class="fixed -top-28 -right-20 w-80 h-80 rounded-full bg-blue-600/20 blur-3xl pointer-events-none"></div>
-  <div class="fixed -bottom-28 -left-20 w-96 h-96 rounded-full bg-sky-500/15 blur-3xl pointer-events-none"></div>
-
   <div class="w-full max-w-md relative z-10 stagger-item space-y-4">
     <div class="text-center">
-      <div class="inline-flex items-center justify-center w-16 h-16 rounded-3xl glass-royal-card text-3xl mb-3">🛵</div>
-      <h1 class="text-2xl font-black text-white tracking-wide" dir="ltr">DenTrust <span class="text-sky-400 font-bold">Rider</span></h1>
-      <p class="text-slate-400 text-xs font-bold mt-1">بوابة الطيار المستقلة • التتبع المباشر والمستحقات</p>
+      <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl glass-royal-card text-sky-300 mb-3">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>
+      </div>
+      <h1 class="text-2xl font-black text-white tracking-tight" dir="ltr">DenTrust <span class="text-sky-400">Rider</span></h1>
+      <p class="text-slate-400 text-xs font-semibold mt-1">بوابة الطيار المستقلة • التتبع المباشر والمستحقات</p>
     </div>
 
-    <div class="glass-surface rounded-[2rem] p-6 sm:p-7 space-y-5">
+    <div class="glass-surface rounded-3xl p-6 space-y-4">
       <div class="text-center">
-        <h2 class="text-base font-black text-white">تسجيل دخول الكابتن</h2>
-        <p class="text-xs text-slate-400 mt-0.5">أدخل اسم المستخدم وكلمة المرور لتفعيل التتبع والـ GPS</p>
+        <h2 class="text-sm font-black text-white">تسجيل دخول الكابتن</h2>
+        <p class="text-[11px] text-slate-400 mt-0.5">أدخل اسم المستخدم وكلمة المرور لتفعيل التتبع</p>
       </div>
 
       <div class="space-y-3">
         <div>
-          <label class="text-xs font-bold text-slate-300 block mb-1.5">👤 اسم المستخدم (Username)</label>
+          <label class="text-[11px] font-bold text-slate-300 block mb-1.5">اسم المستخدم</label>
           <input id="userInput" type="text" value="<%= slug || '' %>" placeholder="takey" dir="ltr"
-            class="w-full glass-input rounded-2xl px-4 py-3 text-center text-base font-mono font-bold"/>
+            class="w-full glass-input rounded-xl px-4 py-2.5 text-center text-sm font-mono font-bold"/>
         </div>
         <div>
-          <label class="text-xs font-bold text-slate-300 block mb-1.5">🔒 كلمة المرور (Password)</label>
+          <label class="text-[11px] font-bold text-slate-300 block mb-1.5">كلمة المرور</label>
           <input id="passInput" type="password" placeholder="••••" dir="ltr"
             onkeydown="if(event.key==='Enter')loginDriver()"
-            class="w-full glass-input rounded-2xl px-4 py-3 text-center text-base font-mono font-bold text-sky-300"/>
+            class="w-full glass-input rounded-xl px-4 py-2.5 text-center text-sm font-mono font-bold text-sky-300"/>
         </div>
         <button onclick="loginDriver()" id="loginBtn"
-          class="w-full btn-primary-glass font-black py-3.5 rounded-2xl text-sm">
-          🔓 دخول وتفعيل الـ GPS
+          class="w-full btn-primary-glass font-black py-3 rounded-xl text-xs">
+          دخول وتفعيل الـ GPS
         </button>
-        <div id="loginErr" class="hidden text-xs text-rose-200 bg-rose-950/70 border border-rose-500/40 rounded-xl p-2.5 text-center font-bold"></div>
+        <div id="loginErr" class="hidden text-xs text-rose-200 bg-rose-950/70 border border-rose-500/35 rounded-xl p-2.5 text-center font-bold"></div>
       </div>
 
-      <!-- Isolated Driver App Install Card -->
-      <div class="border-t border-blue-400/20 pt-4 space-y-2">
+      <div class="border-t border-white/[0.07] pt-3.5 space-y-2">
         <button type="button" id="installPwaLoginBtn" onclick="triggerInstallPwa()"
-          class="w-full bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/40 text-emerald-200 font-black py-3 rounded-2xl text-xs flex items-center justify-center gap-2 transition">
+          class="w-full bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/30 text-emerald-200 font-bold py-2.5 rounded-xl text-xs flex items-center justify-center gap-2 transition">
           <span>📲 تثبيت التطبيق على الشاشة الرئيسية</span>
         </button>
-        <p class="text-[10px] text-slate-400 text-center">تطبيق مستقل للطيار فقط — يعمل من شاشة الموبايل مباشرة بلمسة واحدة</p>
+        <p class="text-[10px] text-slate-500 text-center">تطبيق مستقل للطيار فقط — بدون أي صلاحية أو دخول لنظام الكاشير</p>
       </div>
     </div>
   </div>
 </div>
 
-<!-- ══════════════ MAIN DRIVER APP (Dark Glass + animateTo Sliding Pill) ══════════════ -->
+<!-- ══════════════ MAIN DRIVER APP ══════════════ -->
 <div id="appView" class="hidden max-w-md mx-auto pt-3 px-3.5 space-y-3.5">
-  <!-- Floating Glass Header -->
-  <header class="sticky top-2.5 z-30 glass-surface rounded-[1.5rem] px-3.5 py-2.5 flex items-center justify-between stagger-item stagger-1">
+  <!-- Floating Header -->
+  <header class="sticky top-2.5 z-30 glass-surface rounded-2xl px-3.5 py-2.5 flex items-center justify-between stagger-item stagger-1">
     <div class="flex items-center gap-2.5 min-w-0">
-      <div class="w-10 h-10 rounded-2xl glass-royal-card flex items-center justify-center text-lg shrink-0">🛵</div>
+      <div class="w-9 h-9 rounded-xl glass-royal-card flex items-center justify-center text-sky-300 shrink-0">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>
+      </div>
       <div class="min-w-0">
         <div class="flex items-center gap-1.5">
-          <span class="text-[10px] font-black tracking-wider bg-blue-500/25 border border-blue-400/40 text-sky-200 px-2 py-0.5 rounded-full shrink-0" dir="ltr">Rider</span>
-          <span id="drvName" class="text-sm font-black text-white leading-tight truncate">—</span>
+          <span id="drvName" class="text-xs font-black text-white leading-tight truncate">—</span>
         </div>
-        <div class="flex items-center gap-1.5 text-[11px] mt-0.5">
-          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0"></span>
-          <span id="gpsStatusText" class="text-slate-300 font-bold truncate">GPS نشط لايف</span>
+        <div class="flex items-center gap-1.5 text-[10px] mt-0.5">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse shrink-0"></span>
+          <span id="gpsStatusText" class="text-slate-400 font-semibold truncate">GPS نشط لايف</span>
         </div>
       </div>
     </div>
     <div class="flex items-center gap-1.5 shrink-0">
-      <button onclick="triggerInstallPwa()" id="installPwaTopBtn" class="px-2.5 h-9 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-200 text-[11px] font-black transition" title="تثبيت التطبيق على الشاشة">📲 تثبيت</button>
-      <button onclick="toggleSoundBtn()" id="drvSoundBtn" class="w-9 h-9 rounded-xl bg-blue-500/15 hover:bg-blue-500/25 border border-blue-400/25 flex items-center justify-center text-sm transition" title="الأصوات">🔊</button>
-      <button onclick="refreshDriverState()" class="w-9 h-9 rounded-xl bg-blue-500/15 hover:bg-blue-500/25 border border-blue-400/25 flex items-center justify-center text-sm transition" title="تحديث">🔄</button>
-      <button onclick="logoutDriver()" class="px-2.5 h-9 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 text-rose-200 border border-rose-400/30 text-xs font-bold transition">خروج</button>
+      <button onclick="triggerInstallPwa()" id="installPwaTopBtn" class="px-2.5 h-8 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/30 text-emerald-200 text-[11px] font-bold transition">📲 تثبيت</button>
+      <button onclick="toggleSoundBtn()" id="drvSoundBtn" class="w-8 h-8 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.08] flex items-center justify-center text-xs transition" title="الأصوات">🔊</button>
+      <button onclick="refreshDriverState()" class="w-8 h-8 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.08] flex items-center justify-center text-xs transition" title="تحديث">↻</button>
+      <button onclick="logoutDriver()" class="px-2.5 h-8 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-200 border border-rose-400/25 text-[11px] font-bold transition">خروج</button>
     </div>
   </header>
 
-  <!-- Permanent Monthly Earnings & Custody Glass Strip -->
+  <!-- Monthly Earnings & Custody KPIs -->
   <div class="grid grid-cols-2 gap-2.5 stagger-item stagger-2">
-    <div onclick="switchTab('wallet')" class="cursor-pointer glass-royal-card rounded-[1.5rem] p-3.5 text-white flex items-center justify-between">
+    <div onclick="switchTab('wallet')" class="cursor-pointer glass-royal-card rounded-2xl p-3.5 text-white flex items-center justify-between">
       <div>
-        <div class="text-[11px] text-sky-200 font-bold">📅 مستحقات الشهر</div>
+        <div class="text-[11px] text-sky-200 font-semibold">مستحقات الشهر</div>
         <div id="top-month-earn" class="text-xl font-black text-white mt-0.5 leading-tight">0 ج</div>
-        <div id="top-month-cnt" class="text-[10px] text-emerald-300 font-bold mt-0.5">0 أوردر محسوب</div>
+        <div id="top-month-cnt" class="text-[10px] text-emerald-300 font-bold mt-0.5">0 أوردر</div>
       </div>
-      <span class="text-2xl opacity-90">💼</span>
     </div>
-    <div onclick="switchTab('wallet')" class="cursor-pointer glass-surface rounded-[1.5rem] p-3.5 flex items-center justify-between">
+    <div onclick="switchTab('wallet')" class="cursor-pointer glass-surface rounded-2xl p-3.5 flex items-center justify-between">
       <div>
-        <div class="text-[11px] text-slate-300 font-bold">💵 عهدة الكاش الآن</div>
+        <div class="text-[11px] text-slate-400 font-semibold">عهدة الكاش الآن</div>
         <div id="top-cash-hand" class="text-xl font-black text-emerald-400 mt-0.5 leading-tight">0 ج</div>
         <div id="top-today-earn" class="text-[10px] text-sky-300 font-bold mt-0.5">أجر اليوم: 0 ج</div>
       </div>
-      <span class="text-2xl">🪙</span>
     </div>
   </div>
 
-  <!-- Floating Pill Switcher with animateTo Sliding Highlight -->
+  <!-- Stretchy Pill Tab Switcher (exact animateTo leading/trailing physics) -->
   <div id="driverTabBar" class="pill-nav stagger-item stagger-3">
     <div id="tabSliderPill"></div>
     <button onclick="switchTab('orders')" id="tab-orders" class="tab-pill tab-active">
-      📦 الأوردرات (<span id="activeCountBadge">0</span>)
+      الأوردرات (<span id="activeCountBadge">0</span>)
     </button>
     <button onclick="switchTab('map')" id="tab-map" class="tab-pill">
-      🗺️ الخريطة والـ GPS
+      الخريطة Radar
     </button>
     <button onclick="switchTab('wallet')" id="tab-wallet" class="tab-pill">
-      💰 مستحقاتي
+      مستحقات الشهر
     </button>
   </div>
 
   <!-- TAB 1: ORDERS -->
   <section id="panel-orders" class="space-y-3 stagger-item stagger-4">
-    <div id="pickupAllBar" class="hidden glass-surface rounded-2xl p-3 border-amber-400/40 bg-amber-500/10 flex items-center justify-between gap-2">
-      <div class="text-xs text-amber-200 font-bold">📦 معاك طلبات في انتظار تأكيد استلامها من المحل</div>
-      <button onclick="pickupOrder(null)" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black px-3.5 py-2 rounded-full shrink-0 shadow-md">
+    <div id="pickupAllBar" class="hidden glass-surface rounded-2xl p-3 border-amber-400/30 bg-amber-500/10 flex items-center justify-between gap-2">
+      <div class="text-xs text-amber-200 font-bold">طلبات في انتظار استلامك من المحل</div>
+      <button onclick="pickupOrder(null)" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black px-3 py-1.5 rounded-xl shrink-0">
         استلمت الكل ✓
       </button>
     </div>
@@ -325,16 +299,16 @@ document.addEventListener('pointerdown', (e) => {
     <div id="ordersContainer" class="space-y-3"></div>
   </section>
 
-  <!-- TAB 2: LIVE MAP & GPS -->
+  <!-- TAB 2: LIVE MAP -->
   <section id="panel-map" class="hidden space-y-3">
-    <div class="glass-surface rounded-[1.75rem] p-3.5 space-y-2.5 stagger-item">
+    <div class="glass-surface rounded-2xl p-3.5 space-y-2.5 stagger-item">
       <div class="flex items-center justify-between">
-        <h3 class="text-xs font-black text-white">🗺️ موقعي الحالي ومحطات التوصيل</h3>
-        <span id="coordBadge" class="text-[10px] font-mono text-sky-200 bg-blue-500/20 border border-blue-400/35 px-2.5 py-0.5 rounded-full font-bold">—</span>
+        <h3 class="text-xs font-black text-white">موقعي الحالي ومحطات التوصيل</h3>
+        <span id="coordBadge" class="text-[10px] font-mono text-sky-200 bg-blue-500/15 border border-blue-400/25 px-2.5 py-0.5 rounded-full font-bold">—</span>
       </div>
       <div id="driverMiniMap"></div>
-      <button onclick="requestRealGps()" class="w-full btn-primary-glass rounded-2xl py-2.5 text-xs font-black">
-        📡 تحديث موقعي الآن عبر الـ GPS
+      <button onclick="requestRealGps()" class="w-full btn-primary-glass rounded-xl py-2.5 text-xs font-black">
+        تحديث موقعي الآن عبر الـ GPS
       </button>
     </div>
   </section>
@@ -342,31 +316,31 @@ document.addEventListener('pointerdown', (e) => {
   <!-- TAB 3: WALLET & MONTHLY SETTLEMENT -->
   <section id="panel-wallet" class="hidden space-y-3">
     <div class="grid grid-cols-2 gap-2.5 stagger-item">
-      <div class="glass-surface rounded-[1.5rem] p-3.5 text-center">
-        <div class="text-[11px] text-slate-300 font-bold">💵 عهدة الكاش (في إيدك)</div>
-        <div id="w-cash-hand" class="text-2xl font-black text-emerald-400 mt-1">0 ج</div>
-        <div class="text-[10px] text-slate-400 mt-0.5">تسلم للكاشير</div>
+      <div class="glass-surface rounded-2xl p-3.5 text-center">
+        <div class="text-[11px] text-slate-400 font-semibold">عهدة الكاش</div>
+        <div id="w-cash-hand" class="text-xl font-black text-emerald-400 mt-1">0 ج</div>
+        <div class="text-[10px] text-slate-500 mt-0.5">تسلم للكاشير</div>
       </div>
-      <div class="glass-surface rounded-[1.5rem] p-3.5 text-center">
-        <div class="text-[11px] text-slate-300 font-bold">⚡ تحويلات اليوم للدكتور</div>
+      <div class="glass-surface rounded-2xl p-3.5 text-center">
+        <div class="text-[11px] text-slate-400 font-semibold">تحويلات اليوم</div>
         <div id="w-transfers" class="text-xl font-black text-sky-300 mt-1">0 ج</div>
-        <div class="text-[10px] text-slate-400 mt-0.5">InstaPay + فودافون كاش</div>
+        <div class="text-[10px] text-slate-500 mt-0.5">InstaPay + فودافون</div>
       </div>
-      <div class="glass-surface rounded-[1.5rem] p-3.5 text-center">
-        <div class="text-[11px] text-slate-300 font-bold">🛵 مستحقات اليوم</div>
-        <div id="w-today-earn" class="text-2xl font-black text-amber-300 mt-1">0 ج</div>
-        <div id="w-rate-label" class="text-[10px] text-slate-400 mt-0.5">35 ج / أوردر</div>
+      <div class="glass-surface rounded-2xl p-3.5 text-center">
+        <div class="text-[11px] text-slate-400 font-semibold">مستحقات اليوم</div>
+        <div id="w-today-earn" class="text-xl font-black text-amber-300 mt-1">0 ج</div>
+        <div id="w-rate-label" class="text-[10px] text-slate-500 mt-0.5">35 ج / أوردر</div>
       </div>
-      <div class="glass-royal-card rounded-[1.5rem] p-3.5 text-center text-white">
-        <div class="text-[11px] text-sky-200 font-bold">📅 مستحقات الشهر</div>
-        <div id="w-month-earn" class="text-2xl font-black text-white mt-1">0 ج</div>
+      <div class="glass-royal-card rounded-2xl p-3.5 text-center text-white">
+        <div class="text-[11px] text-sky-200 font-semibold">مستحقات الشهر</div>
+        <div id="w-month-earn" class="text-xl font-black text-white mt-1">0 ج</div>
         <div id="w-month-cnt" class="text-[10px] text-emerald-300 mt-0.5">0 أوردر</div>
       </div>
     </div>
 
-    <div class="glass-surface rounded-[1.75rem] p-4 space-y-2.5 stagger-item stagger-2">
+    <div class="glass-surface rounded-2xl p-4 space-y-2.5 stagger-item stagger-2">
       <div class="flex items-center justify-between">
-        <h3 class="text-xs font-black text-white">📜 كشف أوردرات الشهر والمستحقات</h3>
+        <h3 class="text-xs font-black text-white">كشف أوردرات الشهر والمستحقات</h3>
         <span id="w-month-formula" class="text-[10px] text-sky-300 font-bold"></span>
       </div>
       <div id="completedOrdersList" class="space-y-2 text-xs"></div>
@@ -374,64 +348,64 @@ document.addEventListener('pointerdown', (e) => {
   </section>
 </div>
 
-<!-- ══════════════ COLLECTION MODAL (Dark Glass Sheet) ══════════════ -->
-<div id="collectModal" class="hidden fixed inset-0 bg-slate-950/75 backdrop-blur-md z-50 flex items-end sm:items-center justify-center p-3">
-  <div class="w-full max-w-md glass-surface rounded-[2rem] p-5 space-y-4 shadow-2xl stagger-item">
-    <div class="flex items-center justify-between border-b border-blue-400/20 pb-3">
+<!-- Collection Modal -->
+<div id="collectModal" class="hidden fixed inset-0 bg-black/75 backdrop-blur-md z-50 flex items-end sm:items-center justify-center p-3">
+  <div class="w-full max-w-md glass-surface rounded-3xl p-5 space-y-4 shadow-2xl stagger-item">
+    <div class="flex items-center justify-between border-b border-white/[0.08] pb-3">
       <div>
-        <h3 class="text-base font-black text-white">💰 تسجيل التحصيل من الدكتور</h3>
-        <div id="colOrderTitle" class="text-xs text-slate-300 mt-0.5">—</div>
+        <h3 class="text-sm font-black text-white">تسجيل التحصيل من الدكتور</h3>
+        <div id="colOrderTitle" class="text-xs text-slate-400 mt-0.5">—</div>
       </div>
-      <button onclick="closeCollectModal()" class="w-8 h-8 rounded-full bg-blue-500/20 hover:bg-blue-500/35 text-slate-200 font-bold flex items-center justify-center">×</button>
+      <button onclick="closeCollectModal()" class="w-8 h-8 rounded-full bg-white/[0.06] hover:bg-white/[0.12] text-slate-300 font-bold flex items-center justify-center">×</button>
     </div>
 
-    <div class="bg-blue-950/60 border border-blue-400/25 rounded-2xl p-3 flex items-center justify-between text-xs">
-      <span class="text-slate-300 font-bold">المطلوب تحصيله من الفاتورة:</span>
+    <div class="bg-white/[0.04] border border-white/[0.07] rounded-xl p-3 flex items-center justify-between text-xs">
+      <span class="text-slate-300 font-bold">المطلوب تحصيله:</span>
       <span id="colExpectedTotal" class="text-base font-black text-sky-300">0 ج</span>
     </div>
 
     <div class="grid grid-cols-2 gap-2">
-      <button type="button" onclick="fillAllCash()" class="bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-200 rounded-2xl py-2.5 text-xs font-bold transition">💵 استلمت كله كاش</button>
-      <button type="button" onclick="fillAllInsta()" class="bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/40 text-sky-200 rounded-2xl py-2.5 text-xs font-bold transition">⚡ الدكتور حوّل InstaPay</button>
+      <button type="button" onclick="fillAllCash()" class="bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/30 text-emerald-200 rounded-xl py-2.5 text-xs font-bold transition">استلمت كله كاش</button>
+      <button type="button" onclick="fillAllInsta()" class="bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/30 text-sky-200 rounded-xl py-2.5 text-xs font-bold transition">حوّل InstaPay</button>
     </div>
 
-    <div class="space-y-2.5">
+    <div class="space-y-2.5 text-xs">
       <div>
-        <label class="text-xs font-bold text-emerald-300 block mb-1">💵 الكاش المستلم في إيدك (عهدة)</label>
-        <input id="colCashInput" type="number" min="0" step="0.01" class="w-full glass-input rounded-2xl px-3 py-2.5 text-sm font-mono font-bold"/>
+        <label class="font-bold text-emerald-300 block mb-1">الكاش المستلم في إيدك</label>
+        <input id="colCashInput" type="number" min="0" step="0.01" class="w-full glass-input rounded-xl px-3 py-2 text-sm font-mono font-bold"/>
       </div>
       <div class="grid grid-cols-2 gap-2">
         <div>
-          <label class="text-xs font-bold text-sky-300 block mb-1">⚡ تحويل InstaPay</label>
-          <input id="colInstaInput" type="number" min="0" step="0.01" class="w-full glass-input rounded-2xl px-3 py-2.5 text-sm font-mono font-bold"/>
+          <label class="font-bold text-sky-300 block mb-1">تحويل InstaPay</label>
+          <input id="colInstaInput" type="number" min="0" step="0.01" class="w-full glass-input rounded-xl px-3 py-2 text-sm font-mono font-bold"/>
         </div>
         <div>
-          <label class="text-xs font-bold text-rose-300 block mb-1">📲 فودافون كاش</label>
-          <input id="colVodaInput" type="number" min="0" step="0.01" class="w-full glass-input rounded-2xl px-3 py-2.5 text-sm font-mono font-bold"/>
+          <label class="font-bold text-rose-300 block mb-1">فودافون كاش</label>
+          <input id="colVodaInput" type="number" min="0" step="0.01" class="w-full glass-input rounded-xl px-3 py-2 text-sm font-mono font-bold"/>
         </div>
       </div>
       <div>
-        <label class="text-xs font-bold text-slate-300 block mb-1">📝 ملاحظات التحصيل (اختياري)</label>
-        <input id="colNotesInput" type="text" placeholder="مثال: الدكتور حوّل إنستاباي عند الباب..." class="w-full glass-input rounded-2xl px-3 py-2 text-xs"/>
+        <label class="font-bold text-slate-300 block mb-1">ملاحظات (اختياري)</label>
+        <input id="colNotesInput" type="text" placeholder="مثال: الدكتور حوّل إنستاباي..." class="w-full glass-input rounded-xl px-3 py-2 text-xs"/>
       </div>
     </div>
 
-    <button onclick="submitCollection()" id="colSaveBtn" class="w-full btn-primary-glass font-black py-3.5 rounded-2xl text-sm">
-      ✅ حفظ التحصيل في العهدة
+    <button onclick="submitCollection()" id="colSaveBtn" class="w-full btn-primary-glass font-black py-3 rounded-xl text-xs">
+      حفظ التحصيل في العهدة
     </button>
   </div>
 </div>
 
-<!-- ══════════════ iOS / Manual PWA Install Instructions Modal ══════════════ -->
-<div id="iosInstallModal" class="hidden fixed inset-0 bg-slate-950/80 backdrop-blur-md z-50 flex items-center justify-center p-4">
-  <div class="w-full max-w-sm glass-surface rounded-[2rem] p-5 space-y-3 text-center stagger-item">
-    <div class="text-3xl">📲</div>
-    <h3 class="text-base font-black text-white">تثبيت تطبيق الطيار على الشاشة الرئيسية</h3>
-    <div class="text-xs text-slate-300 leading-relaxed space-y-2 text-right bg-blue-950/50 border border-blue-400/20 rounded-2xl p-3">
-      <div>• <b>على أندرويد (Chrome):</b> اضغط القائمة ⋮ بالأعلى ثم <b>«إضافة إلى الشاشة الرئيسية / Install App»</b>.</div>
-      <div>• <b>على آيفون (Safari):</b> اضغط زر المشاركة ⬆️ بالأسفل ثم اختر <b>«إضافة إلى الشاشة الرئيسية»</b>.</div>
+<!-- Install Instructions Modal -->
+<div id="iosInstallModal" class="hidden fixed inset-0 bg-black/80 backdrop-blur-md z-50 flex items-center justify-center p-4">
+  <div class="w-full max-w-sm glass-surface rounded-3xl p-5 space-y-3 text-center stagger-item">
+    <div class="text-2xl">📲</div>
+    <h3 class="text-sm font-black text-white">تثبيت تطبيق الطيار على الشاشة الرئيسية</h3>
+    <div class="text-xs text-slate-300 leading-relaxed space-y-2 text-right bg-white/[0.04] border border-white/[0.07] rounded-xl p-3">
+      <div>• <b>أندرويد (Chrome):</b> اضغط القائمة ⋮ ثم <b>«إضافة إلى الشاشة الرئيسية / Install App»</b>.</div>
+      <div>• <b>آيفون (Safari):</b> اضغط زر المشاركة ⬆️ ثم <b>«إضافة إلى الشاشة الرئيسية»</b>.</div>
     </div>
-    <button onclick="document.getElementById('iosInstallModal').classList.add('hidden')" class="w-full btn-primary-glass py-2.5 rounded-2xl text-xs font-black">فهمت ✓</button>
+    <button onclick="document.getElementById('iosInstallModal').classList.add('hidden')" class="w-full btn-primary-glass py-2.5 rounded-xl text-xs font-black">فهمت</button>
   </div>
 </div>
 
@@ -449,7 +423,6 @@ let _deferredInstallPrompt = null;
 
 function fmt(n) { return parseFloat(n || 0).toLocaleString('ar-EG', { maximumFractionDigits: 2 }); }
 
-/* ── PWA Service Worker (Strictly scoped to /driver/) & Install Prompt ── */
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register(`${BASE}/driver/sw.js`, { scope: `${BASE}/driver/` }).catch(() => {});
 }
@@ -479,14 +452,32 @@ function toggleSoundBtn() {
   if (el) el.textContent = DriverAudio.isMuted() ? '🔇' : '🔊';
 })();
 
-/* ── Exact animateTo Sliding Highlight Logic (from reference video) ── */
-function animateTo(pillEl, targetEl) {
-  if (!pillEl || !targetEl || !targetEl.offsetParent) return;
-  pillEl.style.width  = targetEl.offsetWidth + 'px';
-  pillEl.style.height = targetEl.offsetHeight + 'px';
-  pillEl.style.left   = targetEl.offsetLeft + 'px';
-  pillEl.style.top    = targetEl.offsetTop + 'px';
-  pillEl.style.opacity = '1';
+/* ── Exact Stretchy animateTo() from reference video (leading edge 0s, trailing edge +0.08s, power3.out) ── */
+function animateTo(pill, target, immediate) {
+  if (!pill || !target || !pill.parentElement) return;
+  const bar = pill.parentElement;
+  const bw = bar.offsetWidth, bh = bar.offsetHeight;
+  const s = target.offsetLeft;
+  const e = bw - (target.offsetLeft + target.offsetWidth);
+  const prev = pill._pt || { s, e };
+  pill._pt = { s, e };
+  const fwd = s >= prev.s;
+  const lead = fwd ? 'e' : 's';
+  const trail = fwd ? 's' : 'e';
+  const a = 'left', b = 'right';
+  pill.style.top = '5px';
+  pill.style.bottom = '5px';
+  pill.style.width = 'auto';
+  pill.style.height = 'auto';
+  const dur = immediate ? '0s' : '0.36s';
+  const del = immediate ? '0s' : '0.08s';
+  const ease = 'cubic-bezier(0.215, 0.61, 0.355, 1)';
+  pill.style.transition =
+    `${lead === 's' ? a : b} ${dur} ${ease} 0s, ` +
+    `${trail === 's' ? a : b} ${dur} ${ease} ${del}, opacity 0.2s ease`;
+  pill.style[a] = s + 'px';
+  pill.style[b] = e + 'px';
+  pill.style.opacity = '1';
 }
 
 async function loginDriver() {
@@ -525,7 +516,7 @@ function showApp() {
   document.getElementById('loginView').classList.add('hidden');
   document.getElementById('appView').classList.remove('hidden');
   renderDriverState();
-  requestAnimationFrame(() => animateTo(document.getElementById('tabSliderPill'), document.getElementById(`tab-${_activeTab}`)));
+  requestAnimationFrame(() => animateTo(document.getElementById('tabSliderPill'), document.getElementById(`tab-${_activeTab}`), true));
   startGpsBackground();
   if (pollTimer) clearInterval(pollTimer);
   pollTimer = setInterval(refreshDriverState, 10000);
@@ -537,13 +528,13 @@ function switchTab(tab) {
     document.getElementById(`panel-${t}`).classList.toggle('hidden', t !== tab);
     document.getElementById(`tab-${t}`).classList.toggle('tab-active', t === tab);
   });
-  animateTo(document.getElementById('tabSliderPill'), document.getElementById(`tab-${tab}`));
+  animateTo(document.getElementById('tabSliderPill'), document.getElementById(`tab-${tab}`), false);
   if (tab === 'map') {
     setTimeout(() => { initOrUpdateMap(); if (driverMap) driverMap.invalidateSize(); }, 100);
   }
 }
 window.addEventListener('resize', () => {
-  animateTo(document.getElementById('tabSliderPill'), document.getElementById(`tab-${_activeTab}`));
+  animateTo(document.getElementById('tabSliderPill'), document.getElementById(`tab-${_activeTab}`), true);
 });
 
 async function refreshDriverState() {
@@ -594,80 +585,75 @@ function renderDriverState() {
   const container = document.getElementById('ordersContainer');
   if (orders.length === 0) {
     container.innerHTML = `
-      <div class="glass-surface rounded-[1.75rem] p-8 text-center space-y-2 stagger-item">
-        <div class="text-4xl">🛵✨</div>
-        <div class="text-sm font-black text-white">مفيش أوردرات نشطة معاك دلوقتي</div>
+      <div class="glass-surface rounded-2xl p-8 text-center space-y-2 stagger-item">
+        <div class="text-sm font-black text-white">لا توجد أوردرات نشطة الآن</div>
         <div class="text-xs text-slate-400">أول ما الإدارة تخصصلك طلبية توصيل هتظهرلك هنا فوراً</div>
       </div>`;
   } else {
     container.innerHTML = orders.map((o, idx) => {
       const isPicked = o.delivery_status === 'picked_up';
       const statusBadge = isPicked
-        ? '<span class="px-2.5 py-1 rounded-full text-[11px] font-black bg-emerald-500/20 text-emerald-300 border border-emerald-400/40">🟢✅ في الطريق للدكتور</span>'
-        : '<span class="px-2.5 py-1 rounded-full text-[11px] font-black bg-rose-500/20 text-rose-300 border border-rose-400/40">🔴 في انتظار الاستلام</span>';
+        ? '<span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-400/25">في الطريق</span>'
+        : '<span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-300 border border-amber-400/25">بانتظار الاستلام</span>';
       const hasCollected = (parseFloat(o.driver_collected_cash || 0) + parseFloat(o.driver_collected_instapay || 0) + parseFloat(o.driver_collected_vodafone || 0)) > 0;
       const gmapsUrl = `https://www.google.com/maps/dir/?api=1&destination=${o.clinic_lat},${o.clinic_lng}`;
       const totalDue = parseFloat(o.total_amount || 0);
       const fee = o.driver_fee != null ? o.driver_fee : (o.delivery_amount || 0);
       const safeCustName = (o.customer_name || 'دكتور').replace(/'/g, "\\'");
       return `
-      <div class="glass-surface rounded-[1.75rem] p-4 space-y-3 stagger-item" style="animation-delay:${idx * 0.06}s;">
+      <div class="glass-surface rounded-2xl p-4 space-y-3 stagger-item" style="animation-delay:${idx * 0.05}s;">
         <div class="flex items-start justify-between gap-2">
           <div>
-            <div class="text-xs text-sky-300 font-bold">فاتورة #${o.id} • ${o.area_label || 'توصيل'}</div>
-            <div class="text-base font-black text-white mt-0.5">د. ${o.customer_name}</div>
+            <div class="text-[11px] text-sky-300 font-bold">#${o.id} • ${o.area_label || 'توصيل'}</div>
+            <div class="text-sm font-black text-white mt-0.5">د. ${o.customer_name}</div>
           </div>
           ${statusBadge}
         </div>
 
-        <div class="bg-blue-950/55 border border-blue-400/20 rounded-2xl p-3 space-y-1.5 text-xs">
-          <div class="text-slate-200">📍 <span class="font-bold text-white">${o.clinic_address || o.area_label || 'عيادة الدكتور'}</span></div>
-          <div class="flex items-center justify-between pt-1.5 border-t border-blue-400/15">
-            <span class="text-slate-300">💵 الإجمالي: <b class="text-white">${fmt(totalDue)} ج</b></span>
-            <span class="text-emerald-300 font-black">🛵 عمولتك: ${fmt(fee)} ج</span>
+        <div class="bg-white/[0.03] border border-white/[0.06] rounded-xl p-3 space-y-1.5 text-xs">
+          <div class="text-slate-200 font-semibold">${o.clinic_address || o.area_label || 'عيادة الدكتور'}</div>
+          <div class="flex items-center justify-between pt-1.5 border-t border-white/[0.06]">
+            <span class="text-slate-400">الإجمالي: <b class="text-white">${fmt(totalDue)} ج</b></span>
+            <span class="text-emerald-400 font-black">عمولتك: ${fmt(fee)} ج</span>
           </div>
-          ${o.eta_min ? `<div class="text-[11px] text-sky-300 font-bold">⏱️ المسافة التقريبية: ${o.distance_km} كم (~${o.eta_min} دقيقة)</div>` : ''}
         </div>
 
         ${hasCollected ? `
-        <div class="bg-emerald-500/15 border border-emerald-400/35 rounded-2xl px-3 py-2 text-[11px] text-emerald-200 font-bold">
-          ✅ تم تسجيل التحصيل: كاش ${fmt(o.driver_collected_cash)} ج | InstaPay ${fmt(o.driver_collected_instapay)} ج | فودافون ${fmt(o.driver_collected_vodafone)} ج
+        <div class="bg-emerald-500/10 border border-emerald-400/25 rounded-xl px-3 py-2 text-[11px] text-emerald-200 font-bold">
+          تم التحصيل: كاش ${fmt(o.driver_collected_cash)} ج | InstaPay ${fmt(o.driver_collected_instapay)} ج | فودافون ${fmt(o.driver_collected_vodafone)} ج
         </div>` : ''}
 
         <div class="grid grid-cols-2 gap-2">
-          ${o.customer_phone ? `<a href="tel:${o.customer_phone}" class="bg-blue-500/15 hover:bg-blue-500/25 border border-blue-400/25 text-white py-2.5 rounded-2xl text-xs font-bold text-center transition">📞 اتصال بالدكتور</a>` : '<span></span>'}
-          <a href="${gmapsUrl}" target="_blank" class="bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/35 text-sky-200 py-2.5 rounded-2xl text-xs font-bold text-center transition">🗺️ اتجاهات Maps</a>
+          ${o.customer_phone ? `<a href="tel:${o.customer_phone}" class="bg-white/[0.05] hover:bg-white/[0.10] border border-white/[0.08] text-white py-2 rounded-xl text-xs font-bold text-center transition">اتصال بالدكتور</a>` : '<span></span>'}
+          <a href="${gmapsUrl}" target="_blank" class="bg-blue-600/20 hover:bg-blue-600/30 border border-blue-400/30 text-sky-200 py-2 rounded-xl text-xs font-bold text-center transition">اتجاهات Maps</a>
         </div>
 
-        <div class="space-y-2 pt-1">
+        <div class="space-y-2 pt-0.5">
           ${!isPicked ? `
-          <button onclick="pickupOrder(${o.id})" class="w-full btn-primary-glass font-black py-3 rounded-2xl text-sm">
-            📦 استلمت الأوردر من المحل (تحويل للأخضر 🟢✓)
+          <button onclick="pickupOrder(${o.id})" class="w-full btn-primary-glass font-black py-2.5 rounded-xl text-xs">
+            استلمت الأوردر من المحل ✓
           </button>` : `
           <button onclick="openCollectModal(${o.id}, '${safeCustName}', ${totalDue}, ${o.driver_collected_cash || 0}, ${o.driver_collected_instapay || 0}, ${o.driver_collected_vodafone || 0}, '${(o.driver_collection_notes || '').replace(/'/g, "\\'")}')"
-            class="w-full bg-amber-500 hover:bg-amber-400 text-slate-950 font-black py-3 rounded-2xl text-sm shadow-lg active:scale-95 transition">
-            💰 تسجيل التحصيل (كاش / InstaPay / فودافون)
+            class="w-full bg-amber-500 hover:bg-amber-400 text-slate-950 font-black py-2.5 rounded-xl text-xs transition">
+            تسجيل التحصيل (كاش / InstaPay / فودافون)
           </button>`}
-          <div class="text-center text-[10px] text-slate-400 bg-blue-950/40 border border-blue-400/15 rounded-xl py-1.5">
-            🔒 إغلاق التسليم النهائي يتم من موبايل الدكتور بعد الاستلام
-          </div>
         </div>
       </div>`;
     }).join('');
   }
 
   document.getElementById('completedOrdersList').innerHTML = completed.length === 0
-    ? '<div class="text-slate-400 text-center py-4">لا توجد أوردرات مكتملة هذا الشهر</div>'
+    ? '<div class="text-slate-500 text-center py-4">لا توجد أوردرات مكتملة هذا الشهر</div>'
     : completed.map(o => {
       const fee = o.driver_fee != null ? o.driver_fee : (o.delivery_amount || 0);
       const isEx = !!o.courier_fee_excluded;
       return `
-      <div class="bg-blue-950/50 rounded-2xl p-2.5 flex items-center justify-between border ${isEx ? 'border-slate-600/40 opacity-75' : 'border-blue-400/20'}">
+      <div class="bg-white/[0.03] rounded-xl p-2.5 flex items-center justify-between border ${isEx ? 'border-white/[0.04] opacity-65' : 'border-white/[0.08]'}">
         <div>
-          <div class="font-bold text-white">#${o.id} — د. ${o.customer_name} <span class="text-[10px] text-slate-400">(${o.area_label || ''})</span></div>
-          <div class="text-[10px] text-slate-400">كاش محصل: ${fmt(o.driver_collected_cash)} ج ${o.custody_settled ? '✅ متصفية' : '⏳ عهدة'}</div>
+          <div class="font-bold text-white">#${o.id} — د. ${o.customer_name}</div>
+          <div class="text-[10px] text-slate-400">${String(o.delivered_at || o.date || '').slice(0, 10)} • ${o.area_label || ''}</div>
         </div>
-        <div class="text-left font-black ${isEx ? 'text-slate-400' : 'text-emerald-400'}">
+        <div class="text-left font-black ${isEx ? 'text-slate-500' : 'text-emerald-400'}">
           ${isEx ? 'مستثنى (0 ج)' : '+' + fmt(fee) + ' ج'}
         </div>
       </div>`;
@@ -767,7 +753,7 @@ async function sendPing(lat, lng) {
 function requestRealGps() {
   if (!navigator.geolocation) { alert('المتصفح لا يدعم GPS'); return; }
   navigator.geolocation.getCurrentPosition(pos => {
-    document.getElementById('gpsStatusText').textContent = '📡 GPS حقيقي نشط';
+    document.getElementById('gpsStatusText').textContent = 'GPS حقيقي نشط';
     DriverAudio.playSuccess();
     sendPing(pos.coords.latitude, pos.coords.longitude);
   }, err => alert('تعذر الوصول للـ GPS: ' + err.message), { enableHighAccuracy: true });
@@ -794,16 +780,16 @@ function initOrUpdateMap() {
   }
   driverMarkersLayer.clearLayers();
   L.marker([store.lat, store.lng], {
-    icon: L.divIcon({ html: '<div style="background:#030816;color:#fff;padding:3px 8px;border-radius:999px;border:2px solid #60a5fa;font-size:11px;font-weight:900;white-space:nowrap">🏪 DenTrust HQ</div>', className: '' })
+    icon: L.divIcon({ html: '<div style="background:#020612;color:#fff;padding:3px 8px;border-radius:999px;border:1.5px solid #60a5fa;font-size:11px;font-weight:800;white-space:nowrap">🏪 DenTrust HQ</div>', className: '' })
   }).addTo(driverMarkersLayer).bindPopup(`<b>مقر DenTrust</b><br>${store.label}`);
 
   L.marker([c.current_lat, c.current_lng], {
-    icon: L.divIcon({ html: '<div style="background:#2563eb;border:3px solid #fff;border-radius:999px;width:30px;height:30px;display:flex;align-items:center;justify-content:center;font-size:15px;box-shadow:0 2px 10px rgba(37,99,235,.7)">🛵</div>', className: '', iconSize: [30, 30] })
+    icon: L.divIcon({ html: '<div style="background:#2563eb;border:2.5px solid #fff;border-radius:999px;width:28px;height:28px;display:flex;align-items:center;justify-content:center;font-size:14px">🛵</div>', className: '', iconSize: [28, 28] })
   }).addTo(driverMarkersLayer).bindPopup(`<b>موقعك الحالي</b>`);
 
   (driverState.active_orders || []).forEach(o => {
     L.marker([o.clinic_lat, o.clinic_lng], {
-      icon: L.divIcon({ html: '<div style="background:#0284c7;color:#fff;padding:2px 7px;border-radius:999px;border:2px solid #fff;font-size:11px;font-weight:900;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.45)">🏥 د. ' + o.customer_name + '</div>', className: '' })
+      icon: L.divIcon({ html: '<div style="background:#0ea5e9;color:#fff;padding:2px 7px;border-radius:999px;font-size:11px;font-weight:800;white-space:nowrap">🏥 د. ' + o.customer_name + '</div>', className: '' })
     }).addTo(driverMarkersLayer).bindPopup(`<b>د. ${o.customer_name}</b><br>${o.clinic_address}`);
   });
 }
