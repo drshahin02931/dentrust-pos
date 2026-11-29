@@ -1,0 +1,826 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
+  <title>تطبيق طيار DenTrust — بوابة التوصيل المباشر</title>
+  <link rel="manifest" href="<%= base %>/driver/<%= slug || 'takey' %>/manifest.webmanifest"/>
+  <meta name="theme-color" content="#030816"/>
+  <meta name="mobile-web-app-capable" content="yes"/>
+  <meta name="apple-mobile-web-app-capable" content="yes"/>
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+  <meta name="apple-mobile-web-app-title" content="DenTrust Rider"/>
+  <link rel="apple-touch-icon" sizes="180x180" href="<%= base %>/static/icon-192.png"/>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet"/>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <style>
+    :root {
+      --ease-out-expo: cubic-bezier(0.22, 1, 0.36, 1);
+      --navy-bg: #030816;
+      --glass-bg: rgba(10, 22, 54, 0.58);
+      --glass-card: rgba(12, 27, 68, 0.64);
+      --glass-border: rgba(96, 165, 250, 0.22);
+      --glass-specular: rgba(191, 219, 254, 0.34);
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      font-family: 'Cairo', 'Segoe UI', Tahoma, Arial, sans-serif;
+      background:
+        radial-gradient(ellipse 80% 55% at 15% -5%, rgba(29, 78, 216, 0.38), transparent 60%),
+        radial-gradient(ellipse 70% 50% at 88% 12%, rgba(56, 189, 248, 0.20), transparent 58%),
+        radial-gradient(ellipse 75% 60% at 50% 105%, rgba(30, 58, 138, 0.42), transparent 65%),
+        linear-gradient(180deg, #030816 0%, #050d24 55%, #030816 100%);
+      color: #e2e8f0;
+      min-height: 100vh;
+      overflow-x: hidden;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .glass-surface {
+      background: var(--glass-bg);
+      backdrop-filter: blur(24px) saturate(165%);
+      -webkit-backdrop-filter: blur(24px) saturate(165%);
+      border: 1px solid var(--glass-border);
+      box-shadow:
+        0 18px 44px -12px rgba(2, 6, 23, 0.78),
+        inset 0 1px 0 var(--glass-specular),
+        inset 0 0 24px rgba(37, 99, 235, 0.08);
+      transition: transform 0.35s var(--ease-out-expo), box-shadow 0.35s var(--ease-out-expo), border-color 0.35s var(--ease-out-expo);
+    }
+    .glass-surface:hover {
+      border-color: rgba(96, 165, 250, 0.36);
+    }
+    .glass-royal-card {
+      background: linear-gradient(145deg, rgba(29, 78, 216, 0.45) 0%, rgba(12, 31, 84, 0.80) 100%);
+      backdrop-filter: blur(24px) saturate(170%);
+      -webkit-backdrop-filter: blur(24px) saturate(170%);
+      border: 1px solid rgba(96, 165, 250, 0.36);
+      box-shadow:
+        0 16px 38px -10px rgba(29, 78, 216, 0.45),
+        inset 0 1px 0 rgba(191, 219, 254, 0.45);
+      transition: transform 0.35s var(--ease-out-expo);
+    }
+    .glass-royal-card:active, .glass-surface:active { transform: scale(0.985); }
+
+    /* Floating Top Bar with animateTo Sliding Pill */
+    .pill-nav {
+      position: relative;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 4px;
+      padding: 6px;
+      border-radius: 9999px;
+      background: rgba(7, 16, 42, 0.82);
+      backdrop-filter: blur(22px) saturate(165%);
+      -webkit-backdrop-filter: blur(22px) saturate(165%);
+      border: 1px solid rgba(96, 165, 250, 0.25);
+      box-shadow: 0 14px 36px -10px rgba(2, 6, 23, 0.85), inset 0 1px 0 rgba(191, 219, 254, 0.22);
+    }
+    #tabSliderPill {
+      position: absolute;
+      top: 6px;
+      left: 6px;
+      border-radius: 9999px;
+      background: linear-gradient(135deg, rgba(59, 130, 246, 0.92) 0%, rgba(37, 99, 235, 0.85) 100%);
+      border: 1px solid rgba(191, 219, 254, 0.55);
+      box-shadow: 0 8px 22px -4px rgba(37, 99, 235, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+      transition: left 0.42s var(--ease-out-expo), top 0.42s var(--ease-out-expo), width 0.42s var(--ease-out-expo), height 0.42s var(--ease-out-expo), opacity 0.25s;
+      pointer-events: none;
+      z-index: 1;
+    }
+    .tab-pill {
+      position: relative;
+      z-index: 2;
+      padding: 9px 6px;
+      border-radius: 9999px;
+      font-size: 0.76rem;
+      font-weight: 800;
+      color: #94a3b8;
+      transition: color 0.3s var(--ease-out-expo), transform 0.25s var(--ease-out-expo);
+      cursor: pointer;
+      user-select: none;
+    }
+    .tab-pill.tab-active {
+      color: #ffffff;
+      text-shadow: 0 1px 2px rgba(2, 6, 23, 0.5);
+    }
+    .glass-input {
+      background: rgba(5, 12, 34, 0.72);
+      border: 1px solid rgba(96, 165, 250, 0.25);
+      color: #f8fafc;
+      transition: border-color 0.25s, box-shadow 0.25s;
+    }
+    .glass-input::placeholder { color: #64748b; }
+    .glass-input:focus {
+      outline: none;
+      border-color: rgba(96, 165, 250, 0.7);
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.22);
+    }
+    .btn-primary-glass {
+      background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 55%, #1e40af 100%);
+      border: 1px solid rgba(147, 197, 253, 0.45);
+      color: #ffffff;
+      box-shadow: 0 12px 28px -8px rgba(37, 99, 235, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+      transition: transform 0.25s var(--ease-out-expo), box-shadow 0.25s, filter 0.2s;
+    }
+    .btn-primary-glass:hover { filter: brightness(1.08); }
+    .btn-primary-glass:active { transform: scale(0.96); }
+
+    #driverMiniMap {
+      height: 240px;
+      border-radius: 1.35rem;
+      z-index: 1;
+      border: 1.5px solid rgba(96, 165, 250, 0.35);
+      box-shadow: 0 14px 30px -10px rgba(2, 6, 23, 0.8);
+    }
+    @keyframes floatUp {
+      from { opacity: 0; transform: translateY(14px) scale(0.985); }
+      to   { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .stagger-item { animation: floatUp 0.48s var(--ease-out-expo) both; }
+    .stagger-1 { animation-delay: 0.04s; }
+    .stagger-2 { animation-delay: 0.09s; }
+    .stagger-3 { animation-delay: 0.14s; }
+    .stagger-4 { animation-delay: 0.19s; }
+  </style>
+</head>
+<body class="min-h-screen pb-24 selection:bg-blue-500/40">
+<script>
+const BASE = '<%= base || "" %>';
+const ROUTE_SLUG = '<%= slug || "" %>';
+
+/* ── Tactile Mechanical Bubble-Pop Audio Engine (matches reference video) ── */
+const DriverAudio = (() => {
+  let ctx = null;
+  function getCtx() {
+    if (!ctx && (window.AudioContext || window.webkitAudioContext)) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      ctx = new AC();
+    }
+    if (ctx && ctx.state === 'suspended') ctx.resume().catch(() => {});
+    return ctx;
+  }
+  function isMuted() { return localStorage.getItem('dt_driver_sound') === '0'; }
+  function playPop() {
+    if (isMuted()) return;
+    try {
+      const c = getCtx();
+      if (!c) return;
+      const now = c.currentTime;
+      const osc = c.createOscillator();
+      const gain = c.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(540, now);
+      osc.frequency.exponentialRampToValueAtTime(220, now + 0.045);
+      gain.gain.setValueAtTime(0.09, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.048);
+      osc.connect(gain); gain.connect(c.destination);
+      osc.start(now); osc.stop(now + 0.05);
+    } catch (_) {}
+  }
+  function playSuccess() {
+    if (isMuted()) return;
+    try {
+      const c = getCtx();
+      if (!c) return;
+      const now = c.currentTime;
+      [523.25, 659.25].forEach((freq, i) => {
+        const osc = c.createOscillator();
+        const gain = c.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq, now + i * 0.055);
+        gain.gain.setValueAtTime(0.08, now + i * 0.055);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.055 + 0.09);
+        osc.connect(gain); gain.connect(c.destination);
+        osc.start(now + i * 0.055); osc.stop(now + i * 0.055 + 0.1);
+      });
+    } catch (_) {}
+  }
+  return { playPop, playSuccess, isMuted };
+})();
+
+document.addEventListener('pointerdown', (e) => {
+  if (e.target.closest('button, a, [role="button"]')) DriverAudio.playPop();
+}, { passive: true });
+</script>
+
+<!-- ══════════════ LOGIN SCREEN (Midnight Glassmorphic) ══════════════ -->
+<div id="loginView" class="min-h-screen flex items-center justify-center p-4 relative overflow-hidden">
+  <div class="fixed -top-28 -right-20 w-80 h-80 rounded-full bg-blue-600/20 blur-3xl pointer-events-none"></div>
+  <div class="fixed -bottom-28 -left-20 w-96 h-96 rounded-full bg-sky-500/15 blur-3xl pointer-events-none"></div>
+
+  <div class="w-full max-w-md relative z-10 stagger-item space-y-4">
+    <div class="text-center">
+      <div class="inline-flex items-center justify-center w-16 h-16 rounded-3xl glass-royal-card text-3xl mb-3">🛵</div>
+      <h1 class="text-2xl font-black text-white tracking-wide" dir="ltr">DenTrust <span class="text-sky-400 font-bold">Rider</span></h1>
+      <p class="text-slate-400 text-xs font-bold mt-1">بوابة الطيار المستقلة • التتبع المباشر والمستحقات</p>
+    </div>
+
+    <div class="glass-surface rounded-[2rem] p-6 sm:p-7 space-y-5">
+      <div class="text-center">
+        <h2 class="text-base font-black text-white">تسجيل دخول الكابتن</h2>
+        <p class="text-xs text-slate-400 mt-0.5">أدخل اسم المستخدم وكلمة المرور لتفعيل التتبع والـ GPS</p>
+      </div>
+
+      <div class="space-y-3">
+        <div>
+          <label class="text-xs font-bold text-slate-300 block mb-1.5">👤 اسم المستخدم (Username)</label>
+          <input id="userInput" type="text" value="<%= slug || '' %>" placeholder="takey" dir="ltr"
+            class="w-full glass-input rounded-2xl px-4 py-3 text-center text-base font-mono font-bold"/>
+        </div>
+        <div>
+          <label class="text-xs font-bold text-slate-300 block mb-1.5">🔒 كلمة المرور (Password)</label>
+          <input id="passInput" type="password" placeholder="••••" dir="ltr"
+            onkeydown="if(event.key==='Enter')loginDriver()"
+            class="w-full glass-input rounded-2xl px-4 py-3 text-center text-base font-mono font-bold text-sky-300"/>
+        </div>
+        <button onclick="loginDriver()" id="loginBtn"
+          class="w-full btn-primary-glass font-black py-3.5 rounded-2xl text-sm">
+          🔓 دخول وتفعيل الـ GPS
+        </button>
+        <div id="loginErr" class="hidden text-xs text-rose-200 bg-rose-950/70 border border-rose-500/40 rounded-xl p-2.5 text-center font-bold"></div>
+      </div>
+
+      <!-- Isolated Driver App Install Card -->
+      <div class="border-t border-blue-400/20 pt-4 space-y-2">
+        <button type="button" id="installPwaLoginBtn" onclick="triggerInstallPwa()"
+          class="w-full bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/40 text-emerald-200 font-black py-3 rounded-2xl text-xs flex items-center justify-center gap-2 transition">
+          <span>📲 تثبيت التطبيق على الشاشة الرئيسية</span>
+        </button>
+        <p class="text-[10px] text-slate-400 text-center">تطبيق مستقل للطيار فقط — يعمل من شاشة الموبايل مباشرة بلمسة واحدة</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════ MAIN DRIVER APP (Dark Glass + animateTo Sliding Pill) ══════════════ -->
+<div id="appView" class="hidden max-w-md mx-auto pt-3 px-3.5 space-y-3.5">
+  <!-- Floating Glass Header -->
+  <header class="sticky top-2.5 z-30 glass-surface rounded-[1.5rem] px-3.5 py-2.5 flex items-center justify-between stagger-item stagger-1">
+    <div class="flex items-center gap-2.5 min-w-0">
+      <div class="w-10 h-10 rounded-2xl glass-royal-card flex items-center justify-center text-lg shrink-0">🛵</div>
+      <div class="min-w-0">
+        <div class="flex items-center gap-1.5">
+          <span class="text-[10px] font-black tracking-wider bg-blue-500/25 border border-blue-400/40 text-sky-200 px-2 py-0.5 rounded-full shrink-0" dir="ltr">Rider</span>
+          <span id="drvName" class="text-sm font-black text-white leading-tight truncate">—</span>
+        </div>
+        <div class="flex items-center gap-1.5 text-[11px] mt-0.5">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0"></span>
+          <span id="gpsStatusText" class="text-slate-300 font-bold truncate">GPS نشط لايف</span>
+        </div>
+      </div>
+    </div>
+    <div class="flex items-center gap-1.5 shrink-0">
+      <button onclick="triggerInstallPwa()" id="installPwaTopBtn" class="px-2.5 h-9 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-200 text-[11px] font-black transition" title="تثبيت التطبيق على الشاشة">📲 تثبيت</button>
+      <button onclick="toggleSoundBtn()" id="drvSoundBtn" class="w-9 h-9 rounded-xl bg-blue-500/15 hover:bg-blue-500/25 border border-blue-400/25 flex items-center justify-center text-sm transition" title="الأصوات">🔊</button>
+      <button onclick="refreshDriverState()" class="w-9 h-9 rounded-xl bg-blue-500/15 hover:bg-blue-500/25 border border-blue-400/25 flex items-center justify-center text-sm transition" title="تحديث">🔄</button>
+      <button onclick="logoutDriver()" class="px-2.5 h-9 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 text-rose-200 border border-rose-400/30 text-xs font-bold transition">خروج</button>
+    </div>
+  </header>
+
+  <!-- Permanent Monthly Earnings & Custody Glass Strip -->
+  <div class="grid grid-cols-2 gap-2.5 stagger-item stagger-2">
+    <div onclick="switchTab('wallet')" class="cursor-pointer glass-royal-card rounded-[1.5rem] p-3.5 text-white flex items-center justify-between">
+      <div>
+        <div class="text-[11px] text-sky-200 font-bold">📅 مستحقات الشهر</div>
+        <div id="top-month-earn" class="text-xl font-black text-white mt-0.5 leading-tight">0 ج</div>
+        <div id="top-month-cnt" class="text-[10px] text-emerald-300 font-bold mt-0.5">0 أوردر محسوب</div>
+      </div>
+      <span class="text-2xl opacity-90">💼</span>
+    </div>
+    <div onclick="switchTab('wallet')" class="cursor-pointer glass-surface rounded-[1.5rem] p-3.5 flex items-center justify-between">
+      <div>
+        <div class="text-[11px] text-slate-300 font-bold">💵 عهدة الكاش الآن</div>
+        <div id="top-cash-hand" class="text-xl font-black text-emerald-400 mt-0.5 leading-tight">0 ج</div>
+        <div id="top-today-earn" class="text-[10px] text-sky-300 font-bold mt-0.5">أجر اليوم: 0 ج</div>
+      </div>
+      <span class="text-2xl">🪙</span>
+    </div>
+  </div>
+
+  <!-- Floating Pill Switcher with animateTo Sliding Highlight -->
+  <div id="driverTabBar" class="pill-nav stagger-item stagger-3">
+    <div id="tabSliderPill"></div>
+    <button onclick="switchTab('orders')" id="tab-orders" class="tab-pill tab-active">
+      📦 الأوردرات (<span id="activeCountBadge">0</span>)
+    </button>
+    <button onclick="switchTab('map')" id="tab-map" class="tab-pill">
+      🗺️ الخريطة والـ GPS
+    </button>
+    <button onclick="switchTab('wallet')" id="tab-wallet" class="tab-pill">
+      💰 مستحقاتي
+    </button>
+  </div>
+
+  <!-- TAB 1: ORDERS -->
+  <section id="panel-orders" class="space-y-3 stagger-item stagger-4">
+    <div id="pickupAllBar" class="hidden glass-surface rounded-2xl p-3 border-amber-400/40 bg-amber-500/10 flex items-center justify-between gap-2">
+      <div class="text-xs text-amber-200 font-bold">📦 معاك طلبات في انتظار تأكيد استلامها من المحل</div>
+      <button onclick="pickupOrder(null)" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black px-3.5 py-2 rounded-full shrink-0 shadow-md">
+        استلمت الكل ✓
+      </button>
+    </div>
+
+    <div id="ordersContainer" class="space-y-3"></div>
+  </section>
+
+  <!-- TAB 2: LIVE MAP & GPS -->
+  <section id="panel-map" class="hidden space-y-3">
+    <div class="glass-surface rounded-[1.75rem] p-3.5 space-y-2.5 stagger-item">
+      <div class="flex items-center justify-between">
+        <h3 class="text-xs font-black text-white">🗺️ موقعي الحالي ومحطات التوصيل</h3>
+        <span id="coordBadge" class="text-[10px] font-mono text-sky-200 bg-blue-500/20 border border-blue-400/35 px-2.5 py-0.5 rounded-full font-bold">—</span>
+      </div>
+      <div id="driverMiniMap"></div>
+      <button onclick="requestRealGps()" class="w-full btn-primary-glass rounded-2xl py-2.5 text-xs font-black">
+        📡 تحديث موقعي الآن عبر الـ GPS
+      </button>
+    </div>
+  </section>
+
+  <!-- TAB 3: WALLET & MONTHLY SETTLEMENT -->
+  <section id="panel-wallet" class="hidden space-y-3">
+    <div class="grid grid-cols-2 gap-2.5 stagger-item">
+      <div class="glass-surface rounded-[1.5rem] p-3.5 text-center">
+        <div class="text-[11px] text-slate-300 font-bold">💵 عهدة الكاش (في إيدك)</div>
+        <div id="w-cash-hand" class="text-2xl font-black text-emerald-400 mt-1">0 ج</div>
+        <div class="text-[10px] text-slate-400 mt-0.5">تسلم للكاشير</div>
+      </div>
+      <div class="glass-surface rounded-[1.5rem] p-3.5 text-center">
+        <div class="text-[11px] text-slate-300 font-bold">⚡ تحويلات اليوم للدكتور</div>
+        <div id="w-transfers" class="text-xl font-black text-sky-300 mt-1">0 ج</div>
+        <div class="text-[10px] text-slate-400 mt-0.5">InstaPay + فودافون كاش</div>
+      </div>
+      <div class="glass-surface rounded-[1.5rem] p-3.5 text-center">
+        <div class="text-[11px] text-slate-300 font-bold">🛵 مستحقات اليوم</div>
+        <div id="w-today-earn" class="text-2xl font-black text-amber-300 mt-1">0 ج</div>
+        <div id="w-rate-label" class="text-[10px] text-slate-400 mt-0.5">35 ج / أوردر</div>
+      </div>
+      <div class="glass-royal-card rounded-[1.5rem] p-3.5 text-center text-white">
+        <div class="text-[11px] text-sky-200 font-bold">📅 مستحقات الشهر</div>
+        <div id="w-month-earn" class="text-2xl font-black text-white mt-1">0 ج</div>
+        <div id="w-month-cnt" class="text-[10px] text-emerald-300 mt-0.5">0 أوردر</div>
+      </div>
+    </div>
+
+    <div class="glass-surface rounded-[1.75rem] p-4 space-y-2.5 stagger-item stagger-2">
+      <div class="flex items-center justify-between">
+        <h3 class="text-xs font-black text-white">📜 كشف أوردرات الشهر والمستحقات</h3>
+        <span id="w-month-formula" class="text-[10px] text-sky-300 font-bold"></span>
+      </div>
+      <div id="completedOrdersList" class="space-y-2 text-xs"></div>
+    </div>
+  </section>
+</div>
+
+<!-- ══════════════ COLLECTION MODAL (Dark Glass Sheet) ══════════════ -->
+<div id="collectModal" class="hidden fixed inset-0 bg-slate-950/75 backdrop-blur-md z-50 flex items-end sm:items-center justify-center p-3">
+  <div class="w-full max-w-md glass-surface rounded-[2rem] p-5 space-y-4 shadow-2xl stagger-item">
+    <div class="flex items-center justify-between border-b border-blue-400/20 pb-3">
+      <div>
+        <h3 class="text-base font-black text-white">💰 تسجيل التحصيل من الدكتور</h3>
+        <div id="colOrderTitle" class="text-xs text-slate-300 mt-0.5">—</div>
+      </div>
+      <button onclick="closeCollectModal()" class="w-8 h-8 rounded-full bg-blue-500/20 hover:bg-blue-500/35 text-slate-200 font-bold flex items-center justify-center">×</button>
+    </div>
+
+    <div class="bg-blue-950/60 border border-blue-400/25 rounded-2xl p-3 flex items-center justify-between text-xs">
+      <span class="text-slate-300 font-bold">المطلوب تحصيله من الفاتورة:</span>
+      <span id="colExpectedTotal" class="text-base font-black text-sky-300">0 ج</span>
+    </div>
+
+    <div class="grid grid-cols-2 gap-2">
+      <button type="button" onclick="fillAllCash()" class="bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-200 rounded-2xl py-2.5 text-xs font-bold transition">💵 استلمت كله كاش</button>
+      <button type="button" onclick="fillAllInsta()" class="bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/40 text-sky-200 rounded-2xl py-2.5 text-xs font-bold transition">⚡ الدكتور حوّل InstaPay</button>
+    </div>
+
+    <div class="space-y-2.5">
+      <div>
+        <label class="text-xs font-bold text-emerald-300 block mb-1">💵 الكاش المستلم في إيدك (عهدة)</label>
+        <input id="colCashInput" type="number" min="0" step="0.01" class="w-full glass-input rounded-2xl px-3 py-2.5 text-sm font-mono font-bold"/>
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <div>
+          <label class="text-xs font-bold text-sky-300 block mb-1">⚡ تحويل InstaPay</label>
+          <input id="colInstaInput" type="number" min="0" step="0.01" class="w-full glass-input rounded-2xl px-3 py-2.5 text-sm font-mono font-bold"/>
+        </div>
+        <div>
+          <label class="text-xs font-bold text-rose-300 block mb-1">📲 فودافون كاش</label>
+          <input id="colVodaInput" type="number" min="0" step="0.01" class="w-full glass-input rounded-2xl px-3 py-2.5 text-sm font-mono font-bold"/>
+        </div>
+      </div>
+      <div>
+        <label class="text-xs font-bold text-slate-300 block mb-1">📝 ملاحظات التحصيل (اختياري)</label>
+        <input id="colNotesInput" type="text" placeholder="مثال: الدكتور حوّل إنستاباي عند الباب..." class="w-full glass-input rounded-2xl px-3 py-2 text-xs"/>
+      </div>
+    </div>
+
+    <button onclick="submitCollection()" id="colSaveBtn" class="w-full btn-primary-glass font-black py-3.5 rounded-2xl text-sm">
+      ✅ حفظ التحصيل في العهدة
+    </button>
+  </div>
+</div>
+
+<!-- ══════════════ iOS / Manual PWA Install Instructions Modal ══════════════ -->
+<div id="iosInstallModal" class="hidden fixed inset-0 bg-slate-950/80 backdrop-blur-md z-50 flex items-center justify-center p-4">
+  <div class="w-full max-w-sm glass-surface rounded-[2rem] p-5 space-y-3 text-center stagger-item">
+    <div class="text-3xl">📲</div>
+    <h3 class="text-base font-black text-white">تثبيت تطبيق الطيار على الشاشة الرئيسية</h3>
+    <div class="text-xs text-slate-300 leading-relaxed space-y-2 text-right bg-blue-950/50 border border-blue-400/20 rounded-2xl p-3">
+      <div>• <b>على أندرويد (Chrome):</b> اضغط القائمة ⋮ بالأعلى ثم <b>«إضافة إلى الشاشة الرئيسية / Install App»</b>.</div>
+      <div>• <b>على آيفون (Safari):</b> اضغط زر المشاركة ⬆️ بالأسفل ثم اختر <b>«إضافة إلى الشاشة الرئيسية»</b>.</div>
+    </div>
+    <button onclick="document.getElementById('iosInstallModal').classList.add('hidden')" class="w-full btn-primary-glass py-2.5 rounded-2xl text-xs font-black">فهمت ✓</button>
+  </div>
+</div>
+
+<script>
+const STORAGE_KEY = 'dentrust_driver_id';
+let driverState = null;
+let driverMap = null;
+let driverMarkersLayer = null;
+let gpsWatchId = null;
+let pollTimer = null;
+let _colSaleId = null;
+let _colExpected = 0;
+let _activeTab = 'orders';
+let _deferredInstallPrompt = null;
+
+function fmt(n) { return parseFloat(n || 0).toLocaleString('ar-EG', { maximumFractionDigits: 2 }); }
+
+/* ── PWA Service Worker (Strictly scoped to /driver/) & Install Prompt ── */
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register(`${BASE}/driver/sw.js`, { scope: `${BASE}/driver/` }).catch(() => {});
+}
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  _deferredInstallPrompt = e;
+});
+async function triggerInstallPwa() {
+  if (_deferredInstallPrompt) {
+    _deferredInstallPrompt.prompt();
+    try { await _deferredInstallPrompt.userChoice; } catch (_) {}
+    _deferredInstallPrompt = null;
+    DriverAudio.playSuccess();
+    return;
+  }
+  document.getElementById('iosInstallModal').classList.remove('hidden');
+}
+
+function toggleSoundBtn() {
+  const muted = DriverAudio.isMuted();
+  localStorage.setItem('dt_driver_sound', muted ? '1' : '0');
+  document.getElementById('drvSoundBtn').textContent = muted ? '🔊' : '🔇';
+  if (muted) DriverAudio.playSuccess();
+}
+(function syncSoundIcon() {
+  const el = document.getElementById('drvSoundBtn');
+  if (el) el.textContent = DriverAudio.isMuted() ? '🔇' : '🔊';
+})();
+
+/* ── Exact animateTo Sliding Highlight Logic (from reference video) ── */
+function animateTo(pillEl, targetEl) {
+  if (!pillEl || !targetEl || !targetEl.offsetParent) return;
+  pillEl.style.width  = targetEl.offsetWidth + 'px';
+  pillEl.style.height = targetEl.offsetHeight + 'px';
+  pillEl.style.left   = targetEl.offsetLeft + 'px';
+  pillEl.style.top    = targetEl.offsetTop + 'px';
+  pillEl.style.opacity = '1';
+}
+
+async function loginDriver() {
+  const username = document.getElementById('userInput').value.trim();
+  const password = document.getElementById('passInput').value.trim();
+  const err = document.getElementById('loginErr');
+  err.classList.add('hidden');
+  if (!username || !password) { err.textContent = 'اكتب اسم المستخدم وكلمة المرور أولاً'; err.classList.remove('hidden'); return; }
+  try {
+    const res = await fetch(`${BASE}/api/courier/login`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username, password })
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'فشل تسجيل الدخول');
+    localStorage.setItem(STORAGE_KEY, String(data.courier.id));
+    driverState = data;
+    DriverAudio.playSuccess();
+    showApp();
+  } catch (e) {
+    err.textContent = e.message;
+    err.classList.remove('hidden');
+  }
+}
+
+function logoutDriver() {
+  localStorage.removeItem(STORAGE_KEY);
+  if (gpsWatchId != null && navigator.geolocation) navigator.geolocation.clearWatch(gpsWatchId);
+  if (pollTimer) clearInterval(pollTimer);
+  driverState = null;
+  document.getElementById('appView').classList.add('hidden');
+  document.getElementById('loginView').classList.remove('hidden');
+}
+
+function showApp() {
+  document.getElementById('loginView').classList.add('hidden');
+  document.getElementById('appView').classList.remove('hidden');
+  renderDriverState();
+  requestAnimationFrame(() => animateTo(document.getElementById('tabSliderPill'), document.getElementById(`tab-${_activeTab}`)));
+  startGpsBackground();
+  if (pollTimer) clearInterval(pollTimer);
+  pollTimer = setInterval(refreshDriverState, 10000);
+}
+
+function switchTab(tab) {
+  _activeTab = tab;
+  ['orders', 'map', 'wallet'].forEach(t => {
+    document.getElementById(`panel-${t}`).classList.toggle('hidden', t !== tab);
+    document.getElementById(`tab-${t}`).classList.toggle('tab-active', t === tab);
+  });
+  animateTo(document.getElementById('tabSliderPill'), document.getElementById(`tab-${tab}`));
+  if (tab === 'map') {
+    setTimeout(() => { initOrUpdateMap(); if (driverMap) driverMap.invalidateSize(); }, 100);
+  }
+}
+window.addEventListener('resize', () => {
+  animateTo(document.getElementById('tabSliderPill'), document.getElementById(`tab-${_activeTab}`));
+});
+
+async function refreshDriverState() {
+  const id = localStorage.getItem(STORAGE_KEY);
+  if (!id) return;
+  try {
+    const res = await fetch(`${BASE}/api/courier/me?courier_id=${id}`);
+    const data = await res.json();
+    if (res.ok && data.ok) {
+      driverState = data;
+      renderDriverState();
+    }
+  } catch (_) {}
+}
+
+function renderDriverState() {
+  if (!driverState) return;
+  const c = driverState.courier;
+  const orders = driverState.active_orders || [];
+  const completed = driverState.completed_recent || [];
+  const stats = driverState.stats || {};
+
+  document.getElementById('drvName').textContent = c.name;
+  document.getElementById('activeCountBadge').textContent = orders.length;
+  document.getElementById('coordBadge').textContent = `${Number(c.current_lat).toFixed(4)}, ${Number(c.current_lng).toFixed(4)}`;
+
+  const paidOrdersCount = completed.filter(o => o.delivery_status === 'delivered' && !o.courier_fee_excluded).length;
+  const excludedCount = completed.filter(o => o.delivery_status === 'delivered' && o.courier_fee_excluded).length;
+
+  document.getElementById('top-month-earn').textContent = `${fmt(stats.month_earnings)} ج`;
+  document.getElementById('top-month-cnt').textContent = `${paidOrdersCount} محسوب${excludedCount ? ` (${excludedCount} مستثنى)` : ''}`;
+  document.getElementById('top-cash-hand').textContent = `${fmt(stats.unsettled_cash_in_hand)} ج`;
+  document.getElementById('top-today-earn').textContent = `أجر اليوم: ${fmt(stats.today_earnings)} ج`;
+
+  document.getElementById('w-cash-hand').textContent = `${fmt(stats.unsettled_cash_in_hand)} ج`;
+  document.getElementById('w-transfers').textContent = `${fmt((stats.today_instapay || 0) + (stats.today_vodafone || 0))} ج`;
+  document.getElementById('w-today-earn').textContent = `${fmt(stats.today_earnings)} ج`;
+  document.getElementById('w-month-earn').textContent = `${fmt(stats.month_earnings)} ج`;
+  document.getElementById('w-month-cnt').textContent = `${stats.month_orders_count || 0} أوردر${excludedCount ? ` (${excludedCount} مستثنى)` : ''}`;
+  if (c.fixed_fee != null) {
+    document.getElementById('w-rate-label').textContent = `${fmt(c.fixed_fee)} ج / أوردر`;
+    document.getElementById('w-month-formula').textContent = `${paidOrdersCount} × ${fmt(c.fixed_fee)} ج = ${fmt(stats.month_earnings)} ج`;
+  }
+
+  const hasAssigned = orders.some(o => o.delivery_status === 'assigned');
+  document.getElementById('pickupAllBar').classList.toggle('hidden', !hasAssigned);
+
+  const container = document.getElementById('ordersContainer');
+  if (orders.length === 0) {
+    container.innerHTML = `
+      <div class="glass-surface rounded-[1.75rem] p-8 text-center space-y-2 stagger-item">
+        <div class="text-4xl">🛵✨</div>
+        <div class="text-sm font-black text-white">مفيش أوردرات نشطة معاك دلوقتي</div>
+        <div class="text-xs text-slate-400">أول ما الإدارة تخصصلك طلبية توصيل هتظهرلك هنا فوراً</div>
+      </div>`;
+  } else {
+    container.innerHTML = orders.map((o, idx) => {
+      const isPicked = o.delivery_status === 'picked_up';
+      const statusBadge = isPicked
+        ? '<span class="px-2.5 py-1 rounded-full text-[11px] font-black bg-emerald-500/20 text-emerald-300 border border-emerald-400/40">🟢✅ في الطريق للدكتور</span>'
+        : '<span class="px-2.5 py-1 rounded-full text-[11px] font-black bg-rose-500/20 text-rose-300 border border-rose-400/40">🔴 في انتظار الاستلام</span>';
+      const hasCollected = (parseFloat(o.driver_collected_cash || 0) + parseFloat(o.driver_collected_instapay || 0) + parseFloat(o.driver_collected_vodafone || 0)) > 0;
+      const gmapsUrl = `https://www.google.com/maps/dir/?api=1&destination=${o.clinic_lat},${o.clinic_lng}`;
+      const totalDue = parseFloat(o.total_amount || 0);
+      const fee = o.driver_fee != null ? o.driver_fee : (o.delivery_amount || 0);
+      const safeCustName = (o.customer_name || 'دكتور').replace(/'/g, "\\'");
+      return `
+      <div class="glass-surface rounded-[1.75rem] p-4 space-y-3 stagger-item" style="animation-delay:${idx * 0.06}s;">
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <div class="text-xs text-sky-300 font-bold">فاتورة #${o.id} • ${o.area_label || 'توصيل'}</div>
+            <div class="text-base font-black text-white mt-0.5">د. ${o.customer_name}</div>
+          </div>
+          ${statusBadge}
+        </div>
+
+        <div class="bg-blue-950/55 border border-blue-400/20 rounded-2xl p-3 space-y-1.5 text-xs">
+          <div class="text-slate-200">📍 <span class="font-bold text-white">${o.clinic_address || o.area_label || 'عيادة الدكتور'}</span></div>
+          <div class="flex items-center justify-between pt-1.5 border-t border-blue-400/15">
+            <span class="text-slate-300">💵 الإجمالي: <b class="text-white">${fmt(totalDue)} ج</b></span>
+            <span class="text-emerald-300 font-black">🛵 عمولتك: ${fmt(fee)} ج</span>
+          </div>
+          ${o.eta_min ? `<div class="text-[11px] text-sky-300 font-bold">⏱️ المسافة التقريبية: ${o.distance_km} كم (~${o.eta_min} دقيقة)</div>` : ''}
+        </div>
+
+        ${hasCollected ? `
+        <div class="bg-emerald-500/15 border border-emerald-400/35 rounded-2xl px-3 py-2 text-[11px] text-emerald-200 font-bold">
+          ✅ تم تسجيل التحصيل: كاش ${fmt(o.driver_collected_cash)} ج | InstaPay ${fmt(o.driver_collected_instapay)} ج | فودافون ${fmt(o.driver_collected_vodafone)} ج
+        </div>` : ''}
+
+        <div class="grid grid-cols-2 gap-2">
+          ${o.customer_phone ? `<a href="tel:${o.customer_phone}" class="bg-blue-500/15 hover:bg-blue-500/25 border border-blue-400/25 text-white py-2.5 rounded-2xl text-xs font-bold text-center transition">📞 اتصال بالدكتور</a>` : '<span></span>'}
+          <a href="${gmapsUrl}" target="_blank" class="bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/35 text-sky-200 py-2.5 rounded-2xl text-xs font-bold text-center transition">🗺️ اتجاهات Maps</a>
+        </div>
+
+        <div class="space-y-2 pt-1">
+          ${!isPicked ? `
+          <button onclick="pickupOrder(${o.id})" class="w-full btn-primary-glass font-black py-3 rounded-2xl text-sm">
+            📦 استلمت الأوردر من المحل (تحويل للأخضر 🟢✓)
+          </button>` : `
+          <button onclick="openCollectModal(${o.id}, '${safeCustName}', ${totalDue}, ${o.driver_collected_cash || 0}, ${o.driver_collected_instapay || 0}, ${o.driver_collected_vodafone || 0}, '${(o.driver_collection_notes || '').replace(/'/g, "\\'")}')"
+            class="w-full bg-amber-500 hover:bg-amber-400 text-slate-950 font-black py-3 rounded-2xl text-sm shadow-lg active:scale-95 transition">
+            💰 تسجيل التحصيل (كاش / InstaPay / فودافون)
+          </button>`}
+          <div class="text-center text-[10px] text-slate-400 bg-blue-950/40 border border-blue-400/15 rounded-xl py-1.5">
+            🔒 إغلاق التسليم النهائي يتم من موبايل الدكتور بعد الاستلام
+          </div>
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  document.getElementById('completedOrdersList').innerHTML = completed.length === 0
+    ? '<div class="text-slate-400 text-center py-4">لا توجد أوردرات مكتملة هذا الشهر</div>'
+    : completed.map(o => {
+      const fee = o.driver_fee != null ? o.driver_fee : (o.delivery_amount || 0);
+      const isEx = !!o.courier_fee_excluded;
+      return `
+      <div class="bg-blue-950/50 rounded-2xl p-2.5 flex items-center justify-between border ${isEx ? 'border-slate-600/40 opacity-75' : 'border-blue-400/20'}">
+        <div>
+          <div class="font-bold text-white">#${o.id} — د. ${o.customer_name} <span class="text-[10px] text-slate-400">(${o.area_label || ''})</span></div>
+          <div class="text-[10px] text-slate-400">كاش محصل: ${fmt(o.driver_collected_cash)} ج ${o.custody_settled ? '✅ متصفية' : '⏳ عهدة'}</div>
+        </div>
+        <div class="text-left font-black ${isEx ? 'text-slate-400' : 'text-emerald-400'}">
+          ${isEx ? 'مستثنى (0 ج)' : '+' + fmt(fee) + ' ج'}
+        </div>
+      </div>`;
+    }).join('');
+
+  if (!document.getElementById('panel-map').classList.contains('hidden')) {
+    initOrUpdateMap();
+  }
+}
+
+async function pickupOrder(saleId) {
+  const cid = localStorage.getItem(STORAGE_KEY);
+  if (!cid) return;
+  try {
+    const res = await fetch(`${BASE}/api/courier/pickup-order`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ courier_id: parseInt(cid, 10), sale_id: saleId })
+    });
+    const data = await res.json();
+    if (res.ok && data.ok) {
+      driverState = data;
+      DriverAudio.playSuccess();
+      renderDriverState();
+    }
+  } catch (_) {}
+}
+
+function openCollectModal(saleId, custName, expectedTotal, cash, insta, voda, notes) {
+  _colSaleId = saleId;
+  _colExpected = expectedTotal;
+  document.getElementById('colOrderTitle').textContent = `فاتورة #${saleId} — د. ${custName}`;
+  document.getElementById('colExpectedTotal').textContent = `${fmt(expectedTotal)} ج`;
+  const hasAny = (cash + insta + voda) > 0;
+  document.getElementById('colCashInput').value = hasAny ? cash : expectedTotal;
+  document.getElementById('colInstaInput').value = hasAny ? insta : 0;
+  document.getElementById('colVodaInput').value = hasAny ? voda : 0;
+  document.getElementById('colNotesInput').value = notes || '';
+  document.getElementById('collectModal').classList.remove('hidden');
+}
+function closeCollectModal() { document.getElementById('collectModal').classList.add('hidden'); }
+function fillAllCash() {
+  document.getElementById('colCashInput').value = _colExpected;
+  document.getElementById('colInstaInput').value = 0;
+  document.getElementById('colVodaInput').value = 0;
+}
+function fillAllInsta() {
+  document.getElementById('colCashInput').value = 0;
+  document.getElementById('colInstaInput').value = _colExpected;
+  document.getElementById('colVodaInput').value = 0;
+}
+
+async function submitCollection() {
+  const cid = localStorage.getItem(STORAGE_KEY);
+  if (!cid || !_colSaleId) return;
+  const btn = document.getElementById('colSaveBtn');
+  btn.disabled = true;
+  try {
+    const res = await fetch(`${BASE}/api/courier/record-collection`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        courier_id: parseInt(cid, 10),
+        sale_id: _colSaleId,
+        collected_cash: parseFloat(document.getElementById('colCashInput').value || 0),
+        collected_instapay: parseFloat(document.getElementById('colInstaInput').value || 0),
+        collected_vodafone: parseFloat(document.getElementById('colVodaInput').value || 0),
+        notes: document.getElementById('colNotesInput').value || ''
+      })
+    });
+    const data = await res.json();
+    if (res.ok && data.ok) {
+      driverState = data;
+      DriverAudio.playSuccess();
+      closeCollectModal();
+      renderDriverState();
+    }
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+async function sendPing(lat, lng) {
+  const cid = localStorage.getItem(STORAGE_KEY);
+  if (!cid) return;
+  try {
+    const res = await fetch(`${BASE}/api/courier/ping`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ courier_id: parseInt(cid, 10), lat, lng })
+    });
+    const data = await res.json();
+    if (res.ok && data.ok) {
+      driverState = data;
+      renderDriverState();
+    }
+  } catch (_) {}
+}
+
+function requestRealGps() {
+  if (!navigator.geolocation) { alert('المتصفح لا يدعم GPS'); return; }
+  navigator.geolocation.getCurrentPosition(pos => {
+    document.getElementById('gpsStatusText').textContent = '📡 GPS حقيقي نشط';
+    DriverAudio.playSuccess();
+    sendPing(pos.coords.latitude, pos.coords.longitude);
+  }, err => alert('تعذر الوصول للـ GPS: ' + err.message), { enableHighAccuracy: true });
+}
+
+function startGpsBackground() {
+  if (navigator.geolocation && !gpsWatchId) {
+    try {
+      gpsWatchId = navigator.geolocation.watchPosition(pos => {
+        sendPing(pos.coords.latitude, pos.coords.longitude);
+      }, () => {}, { enableHighAccuracy: true, maximumAge: 15000, timeout: 10000 });
+    } catch (_) {}
+  }
+}
+
+function initOrUpdateMap() {
+  if (!driverState) return;
+  const c = driverState.courier;
+  const store = driverState.store_location;
+  if (!driverMap) {
+    driverMap = L.map('driverMiniMap').setView([c.current_lat, c.current_lng], 13);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '&copy; OpenStreetMap' }).addTo(driverMap);
+    driverMarkersLayer = L.layerGroup().addTo(driverMap);
+  }
+  driverMarkersLayer.clearLayers();
+  L.marker([store.lat, store.lng], {
+    icon: L.divIcon({ html: '<div style="background:#030816;color:#fff;padding:3px 8px;border-radius:999px;border:2px solid #60a5fa;font-size:11px;font-weight:900;white-space:nowrap">🏪 DenTrust HQ</div>', className: '' })
+  }).addTo(driverMarkersLayer).bindPopup(`<b>مقر DenTrust</b><br>${store.label}`);
+
+  L.marker([c.current_lat, c.current_lng], {
+    icon: L.divIcon({ html: '<div style="background:#2563eb;border:3px solid #fff;border-radius:999px;width:30px;height:30px;display:flex;align-items:center;justify-content:center;font-size:15px;box-shadow:0 2px 10px rgba(37,99,235,.7)">🛵</div>', className: '', iconSize: [30, 30] })
+  }).addTo(driverMarkersLayer).bindPopup(`<b>موقعك الحالي</b>`);
+
+  (driverState.active_orders || []).forEach(o => {
+    L.marker([o.clinic_lat, o.clinic_lng], {
+      icon: L.divIcon({ html: '<div style="background:#0284c7;color:#fff;padding:2px 7px;border-radius:999px;border:2px solid #fff;font-size:11px;font-weight:900;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.45)">🏥 د. ' + o.customer_name + '</div>', className: '' })
+    }).addTo(driverMarkersLayer).bindPopup(`<b>د. ${o.customer_name}</b><br>${o.clinic_address}`);
+  });
+}
+
+(async function bootstrap() {
+  const savedId = localStorage.getItem(STORAGE_KEY);
+  if (savedId) {
+    await refreshDriverState();
+    if (driverState) {
+      if (!ROUTE_SLUG || !driverState.courier?.username || driverState.courier.username.toLowerCase() === ROUTE_SLUG.toLowerCase()) {
+        showApp();
+        return;
+      }
+      localStorage.removeItem(STORAGE_KEY);
+    }
+  }
+})();
+</script>
+</body>
+</html>

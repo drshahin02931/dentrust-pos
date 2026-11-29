@@ -227,12 +227,23 @@
         </div>
       </div>
 
-      <!-- Delivery Fee (hidden if pickup) -->
-      <div id="deliveryFeeSection" class="hidden">
-        <label class="text-xs font-medium text-gray-500 block mb-1.5" data-ar="رسوم التوصيل" data-en="Delivery Fee">رسوم التوصيل</label>
-        <input id="deliveryInput" type="number" min="0" value="0" oninput="updateTotal()"
-          class="w-full border rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-200"
-          placeholder="0.00"/>
+      <!-- Delivery Fee & Courier Selector (hidden if pickup) -->
+      <div id="deliveryFeeSection" class="hidden space-y-2.5">
+        <div>
+          <label class="text-xs font-medium text-gray-500 block mb-1.5" data-ar="رسوم التوصيل" data-en="Delivery Fee">رسوم التوصيل</label>
+          <input id="deliveryInput" type="number" min="0" value="0" oninput="updateTotal()"
+            class="w-full border rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-200"
+            placeholder="0.00"/>
+        </div>
+        <div class="bg-blue-50/70 border border-blue-200 rounded-xl p-2.5 space-y-1.5">
+          <div class="flex items-center justify-between">
+            <label class="text-[11px] font-bold text-blue-900">🛵 كابتن التوصيل (مرتب بالأقرب للمحل)</label>
+            <button type="button" onclick="loadPosCouriers()" class="text-[10px] font-bold text-blue-700 hover:underline">🔄 تحديث ETA</button>
+          </div>
+          <select id="posCourierSelect" class="w-full border border-blue-200 rounded-xl px-2.5 py-2 text-xs bg-white font-semibold focus:outline-none focus:ring-2 focus:ring-blue-300">
+            <option value="">-- اختر طيار (أو لاحقاً من الفواتير) --</option>
+          </select>
+        </div>
       </div>
 
       <!-- Final Total box -->
@@ -456,6 +467,14 @@
     <div>
       <label class="text-xs font-semibold text-gray-700 block mb-1">هاتف العيادة (اختياري)</label>
       <input id="qcl-phone" type="tel" class="w-full border rounded-xl px-3 py-2 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-blue-300" placeholder="01xxxxxxxxx"/>
+    </div>
+    <div class="bg-blue-50/70 border border-blue-200 rounded-xl p-2.5 flex items-center justify-between gap-2">
+      <div>
+        <div class="text-[11px] font-bold text-blue-900">📍 إحداثيات العيادة على الخريطة (GPS)</div>
+        <div id="qcl-coords-lbl" class="text-[10px] font-mono text-gray-500">اختياري — يستخدم لتوجيه الطيار</div>
+      </div>
+      <button type="button" onclick="captureQuickClinicGps()" class="bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-bold px-2.5 py-1.5 rounded-lg shrink-0">📍 لقط GPS</button>
+      <input type="hidden" id="qcl-lat"/><input type="hidden" id="qcl-lng"/>
     </div>
     <div id="qclError" class="hidden text-xs text-red-600 bg-red-50 rounded-lg p-2 font-medium"></div>
     <div class="flex gap-2 pt-2">
@@ -803,6 +822,27 @@ function onCustomerSelectChange() {
 
 // ── Delivery vs Pickup Mode ──────────────────────────────────────────────────
 let _currentDeliveryMode = 'pickup';
+let _posCouriers = [];
+async function loadPosCouriers() {
+  const sel = document.getElementById("posCourierSelect");
+  if (!sel) return;
+  try {
+    const res = await fetch(`${BASE}/api/couriers`);
+    const data = await res.json();
+    if (!data.ok) return;
+    _posCouriers = (data.couriers || []).filter(c => c.is_active);
+    const curVal = sel.value;
+    sel.innerHTML = `<option value="">-- اختر طيار (أو لاحقاً من الفواتير) --</option>` +
+      _posCouriers.map(c => {
+        const eta = c.eta_to_store_min != null ? `يصل للمحل خلال ${c.eta_to_store_min} د (${c.distance_to_store_km} كم)` : 'متاح';
+        const activeTag = (c.active_orders || []).length > 0 ? ` • معاه ${(c.active_orders||[]).length} أوردر` : '';
+        return `<option value="${c.id}">🛵 ${c.name} — ${eta}${activeTag}</option>`;
+      }).join('');
+    if (curVal) sel.value = curVal;
+  } catch (_) {}
+}
+loadPosCouriers();
+
 function setDeliveryMode(mode) {
   _currentDeliveryMode = mode;
   const btnPickup = document.getElementById("btnTypePickup");
@@ -816,11 +856,14 @@ function setDeliveryMode(mode) {
     btnDelivery.className = "py-2 text-xs font-bold rounded-lg transition-all text-gray-600 hover:text-gray-800 flex items-center justify-center gap-1";
     feeSection.classList.add("hidden");
     document.getElementById("deliveryInput").value = 0;
+    const cSel = document.getElementById("posCourierSelect");
+    if (cSel) cSel.value = "";
     clinicBox.classList.add("hidden");
   } else {
     btnDelivery.className = "py-2 text-xs font-bold rounded-lg transition-all bg-white text-blue-700 shadow-xs flex items-center justify-center gap-1";
     btnPickup.className = "py-2 text-xs font-bold rounded-lg transition-all text-gray-600 hover:text-gray-800 flex items-center justify-center gap-1";
     feeSection.classList.remove("hidden");
+    loadPosCouriers();
     if (custId) clinicBox.classList.remove("hidden");
   }
   updateTotal();
@@ -1751,10 +1794,14 @@ function computePosPaymentState() {
   const neededBeforeVoda = Math.max(0, r2p(total - cash - insta));
   let vodaNet = 0, vodaFee = 0;
   if (vodaGross > 0) {
-    // If customer paid the exact +1% Vodafone total (within 0.50 rounding tolerance), settle remaining cleanly
-    if (neededBeforeVoda > 0 && Math.abs(vodaGross - neededBeforeVoda * 1.01) <= 0.50) {
+    // If customer paid at least the full +1% Vodafone total (within 0.50 rounding tolerance), or is settling in full via Vodafone,
+    // settle remaining cleanly so switching delivery->pickup never leaves an inflated gross
+    if (neededBeforeVoda > 0 && (
+      Math.abs(vodaGross - neededBeforeVoda * 1.01) <= 0.50 ||
+      (paymentType === 'cash' && cash === 0 && insta === 0 && vodaGross >= neededBeforeVoda * 1.01 - 0.50)
+    )) {
       vodaNet = neededBeforeVoda;
-      vodaFee = r2p(vodaGross - neededBeforeVoda);
+      vodaFee = Math.ceil(neededBeforeVoda * 0.01);
     } else {
       vodaFee = r2p(vodaGross * 0.01);
       vodaNet = r2p(vodaGross - vodaFee);
@@ -2069,6 +2116,9 @@ async function checkout() {
   const selectedAddress = (_currentDeliveryMode === 'delivery')
     ? (document.getElementById("clinicAddressSelect")?.value || null)
     : null;
+  const selectedCourierId = (_currentDeliveryMode === 'delivery')
+    ? (parseInt(document.getElementById("posCourierSelect")?.value || '0', 10) || null)
+    : null;
 
   const redeemedPointsTotal = cart.reduce((sum, item) => sum + (item.is_gift && item.gift_points ? item.gift_points * item.quantity : 0), 0);
 
@@ -2086,6 +2136,7 @@ async function checkout() {
       delivery_amount:  delivery   > 0 ? delivery   : undefined,
       delivery_type:    _currentDeliveryMode,
       clinic_address:   selectedAddress,
+      courier_id:       selectedCourierId || undefined,
       promo_code:       _appliedPromo ? _appliedPromo.code : undefined,
       redeemed_points:  redeemedPointsTotal > 0 ? redeemedPointsTotal : undefined
     })
@@ -2106,7 +2157,10 @@ async function checkout() {
     paymentSplit: paymentSplitData,
     vodafoneFee: vodafoneFee,
     deliveryType: _currentDeliveryMode,
-    clinicAddress: selectedAddress
+    clinicAddress: selectedAddress,
+    courierName: data.courier_name || null,
+    courierPhone: data.courier_phone || null,
+    trackingToken: data.tracking_token || null
   };
 
   // ── Update in-memory product list so variant picker shows fresh stock ───────
@@ -2193,16 +2247,24 @@ function sendInvoiceWhatsAppFromPos() {
 
   const doctorName = s.customerName || cust.name || 'دكتورنا العزيز';
   const total = parseFloat(s.total || 0);
-  const rawPaid = parseFloat(s.amountReceived != null ? s.amountReceived : (s.method === 'credit' ? 0 : total));
+  const sp = s.paymentSplit || {};
+  const vodaNet = s.method === 'vodafone'
+    ? total
+    : (parseFloat(sp.vodafone) || 0);
+  const vodaFee = vodaNet > 0
+    ? (s.method === 'vodafone'
+        ? Math.ceil(vodaNet * 0.01)
+        : (parseFloat(s.vodafoneFee || sp.vodafone_fee) || Math.ceil(vodaNet * 0.01)))
+    : 0;
+  const vodaGross = vodaNet > 0 ? (vodaNet + vodaFee) : 0;
+  const instaAmt = parseFloat(sp.instapay || (s.method === 'instapay' ? total : 0)) || 0;
+
+  const rawPaid = s.method === 'vodafone'
+    ? total
+    : parseFloat(s.amountReceived != null ? s.amountReceived : (s.method === 'credit' ? 0 : total));
   const remaining = Math.max(0, Math.round((total - rawPaid) * 100) / 100);
   const paid = Math.min(total, rawPaid);
   const prevDebt = parseFloat(cust.total_debt || 0);
-
-  const sp = s.paymentSplit || {};
-  const vodaNet = parseFloat(sp.vodafone || (s.method === 'vodafone' ? total : 0)) || 0;
-  const vodaFee = parseFloat(s.vodafoneFee || sp.vodafone_fee || (vodaNet > 0 ? Math.round(vodaNet * 0.01 * 100) / 100 : 0)) || 0;
-  const vodaGross = parseFloat(sp.vodafone_gross || (vodaNet > 0 ? (vodaNet + vodaFee) : 0)) || 0;
-  const instaAmt = parseFloat(sp.instapay || (s.method === 'instapay' ? total : 0)) || 0;
 
   const fmtEg = (n) => parseFloat(n || 0).toLocaleString('ar-EG', {minimumFractionDigits: 0, maximumFractionDigits: 2});
   const paidLabel = s.method === 'vodafone'
@@ -2217,7 +2279,8 @@ function sendInvoiceWhatsAppFromPos() {
   const itemsText = (s.items || []).map(it => {
     const qty = it.quantity || 1;
     const name = it.name || it.product_name || 'صنف';
-    const opt = it.selected_option || it.selected_size || it._size ? ` [${it.selected_option || it.selected_size || it._size}]` : '';
+    const rawOpt = it.selected_option || it.selected_size || it._size ? String(it.selected_option || it.selected_size || it._size).replace(/^(?:size|color|option|type|variant|shade|pack)::/i, '').trim() : '';
+    const opt = rawOpt && !String(name).trim().toLowerCase().endsWith(rawOpt.toLowerCase()) ? ` [${rawOpt}]` : '';
     const price = parseFloat(it.price || it.unit_price || 0);
     const sub = fmtEg(qty * price);
     return `▪️ ${qty} × ${name}${opt} (${price} ج) = ${sub} ج.م`;
@@ -2230,6 +2293,8 @@ function sendInvoiceWhatsAppFromPos() {
     deliverySection += `🛵 التوصيل: توصيل للعيادة\n`;
     if (addr) deliverySection += `📍 العنوان: ${addr}\n`;
     if (delivFee > 0) deliverySection += `🚚 مصاريف التوصيل: ${fmtEg(delivFee)} ج.م\n`;
+    if (s.courierName) deliverySection += `👨‍✈️ كابتن التوصيل: ${s.courierName}${s.courierPhone ? ' (' + s.courierPhone + ')' : ''}\n`;
+    if (s.trackingToken) deliverySection += `🗺️ تتبع الطيار مباشر على الخريطة:\nhttps://dentrust.site/track-order?token=${s.trackingToken}\n`;
   } else {
     deliverySection += `🏪 الاستلام: من الفرع\n`;
   }
@@ -2497,16 +2562,31 @@ function openQuickAddClinicModal() {
     alert("يرجى اختيار العميل أولاً لتسجيل عنوان عيادة له.");
     return;
   }
-  ["qcl-title","qcl-details","qcl-phone","qcl-region-custom"].forEach(id => {
+  ["qcl-title","qcl-details","qcl-phone","qcl-region-custom","qcl-lat","qcl-lng"].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.value = "";
   });
+  const coordsLbl = document.getElementById("qcl-coords-lbl");
+  if (coordsLbl) coordsLbl.textContent = "اختياري — يستخدم لتوجيه الطيار";
   populateGovSelect("qcl-city", "القاهرة");
   populateDistrictSelect("القاهرة", "qcl-region", "qcl-region-custom-box", "");
   document.getElementById("qclError").classList.add("hidden");
   document.getElementById("qclSubmitBtn").disabled = false;
   document.getElementById("quickAddClinicModal").classList.remove("hidden");
   setTimeout(() => document.getElementById("qcl-title").focus(), 100);
+}
+
+function captureQuickClinicGps() {
+  if (!navigator.geolocation) { alert("المتصفح لا يدعم تحديد الموقع"); return; }
+  const lbl = document.getElementById("qcl-coords-lbl");
+  if (lbl) lbl.textContent = "⏳ جاري تحديد الإحداثيات...";
+  navigator.geolocation.getCurrentPosition(pos => {
+    document.getElementById("qcl-lat").value = pos.coords.latitude.toFixed(6);
+    document.getElementById("qcl-lng").value = pos.coords.longitude.toFixed(6);
+    if (lbl) lbl.textContent = `✅ ${pos.coords.latitude.toFixed(4)}, ${pos.coords.longitude.toFixed(4)}`;
+  }, err => {
+    if (lbl) lbl.textContent = "تعذر لقط الموقع: " + err.message;
+  }, { enableHighAccuracy: true });
 }
 
 function closeQuickAddClinicModal() {
@@ -2523,6 +2603,8 @@ async function submitQuickAddClinic() {
   const region  = (regSel === '__custom__' ? regCustom : regSel);
   const details = document.getElementById("qcl-details").value.trim();
   const phone   = document.getElementById("qcl-phone")?.value.trim() || "";
+  const lat     = document.getElementById("qcl-lat")?.value || "";
+  const lng     = document.getElementById("qcl-lng")?.value || "";
 
   const errEl = document.getElementById("qclError");
   if (!title || !city) {
@@ -2539,7 +2621,7 @@ async function submitQuickAddClinic() {
     const res = await fetch(`${BASE}/api/customer/add-address`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ customer_id: custId, title, city, region, details, phone, is_default: true })
+      body: JSON.stringify({ customer_id: custId, title, city, region, details, phone, lat: lat || undefined, lng: lng || undefined, is_default: true })
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || "فشل تسجيل العنوان");

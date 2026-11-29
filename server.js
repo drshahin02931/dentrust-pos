@@ -17,6 +17,7 @@ const ExcelJS = require('exceljs');
 const { posDb, dentrustDb, sessionDb, initDb, seedManager, verifyPassword, hashPassword, getSettings, ALL_PERMS, EMPLOYEE_DEFAULT_PERMS } = require('./db');
 const { EGYPT_GOVERNORATES, normalizeArabicText, parseEgyptianAddress, normalizeEgyptianAddresses } = require('./address-parser');
 const { processAndUploadProductImage } = require('./image-uploader');
+const { registerCourierRoutes, resolveCoordsFromAddressText } = require('./courier-routes');
 
 const BASE = (process.env.BASE_PATH || '').replace(/\/$/, '');
 const PORT = parseInt(process.env.PORT || '5000', 10);
@@ -114,7 +115,7 @@ function hasPerm(req, perm) {
   return !!(req.session?.permissions?.[perm]);
 }
 
-const OPEN_PATHS = new Set([`${BASE}/login`, `${BASE}/logout`, `${BASE}/sw.js`]);
+const OPEN_PATHS = new Set([`${BASE}/login`, `${BASE}/logout`, `${BASE}/sw.js`, `${BASE}/track-order`, '/track-order']);
 const OPEN_API = [
   '/api/sync/order-placed', '/api/stats', '/api/sync/confirm-online-order',
   '/api/sync/upsert-product', '/api/sync/upsert-customer', '/api/settings',
@@ -138,6 +139,8 @@ const OPEN_API = [
   '/api/loyalty/claim-info',
   '/api/loyalty/claim',
   '/api/qr/claim',
+  '/api/courier/',
+  '/api/delivery/',
   '/api/promo/validate',
   '/api/promo/customer-active',
   '/api/website-config',
@@ -155,6 +158,8 @@ function authGuard(req, res, next) {
   if (req.session?.user_id) return next();
   const p = req.path;
   if (OPEN_PATHS.has(req.originalUrl.split('?')[0])) return next();
+  // Isolated Driver Portal (own login, own PWA) — never exposes any POS page
+  if (p === '/driver' || p.startsWith('/driver/') || p === `${BASE}/driver` || p.startsWith(`${BASE}/driver/`)) return next();
   if (OPEN_API.some(a => p.endsWith(a) || p.includes(a))) return next();
   if (p.startsWith(`${BASE}/static/`) || p.includes('/static/')) return next();
   if (p.startsWith(`${BASE}/invoice/`) || p.startsWith('/invoice/')) return next();
@@ -380,11 +385,14 @@ app.get(`${BASE}/invoice/:sale_id`, async (req, res) => {
               COALESCE(NULLIF(s.delivery_amount, 0), woa.delivery_amount, 0) AS delivery_amount,
               COALESCE(NULLIF(s.discount_amount, 0), woa.discount_amount, 0) AS discount_amount,
               woa.promo_code,
-              u.username AS cashier_name
+              u.username AS cashier_name,
+              cr.name AS courier_name,
+              cr.phone AS courier_phone
        FROM sales s
        LEFT JOIN customers c ON s.customer_id=c.id
        LEFT JOIN website_order_alerts woa ON s.dentrust_order_id::text = woa.dentrust_order_id::text
        LEFT JOIN users u ON u.id=s.cashier_id
+       LEFT JOIN couriers cr ON cr.id=s.courier_id
        WHERE s.id=$1`, [sid]
     );
     if (!sale) return res.status(404).send('الفاتورة غير موجودة');
@@ -2321,12 +2329,47 @@ app.post(`${BASE}/api/sales`, async (req, res) => {
     const deliveryType   = d.delivery_type || (deliveryAmount > 0 ? 'delivery' : 'pickup');
     const clinicAddress  = (d.clinic_address || '').trim() || null;
     const promoCode      = (d.promo_code || '').trim() || null;
+    const reqCourierId   = (deliveryType === 'delivery' && d.courier_id) ? parseInt(d.courier_id, 10) : null;
+    const trackingToken  = reqCourierId ? uuidv4().replace(/-/g, '').slice(0, 20) : null;
+    const deliveryStatus = reqCourierId ? 'assigned' : 'none';
     const { rows: [sale] } = await client.query(
       `INSERT INTO sales (total_amount, payment_method, customer_id, cashier_id, customer_name, amount_received, change_due, payment_split, discount_amount, delivery_amount, delivery_type, clinic_address, promo_code)
        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) RETURNING id`,
       [total, method, customerId, req.session?.user_id || null, customerNameFree, amtReceived, changeDue, splitJson, discountAmount, deliveryAmount, deliveryType, clinicAddress, promoCode]
     );
     const saleId = sale.id;
+    let assignedCourierInfo = null;
+    if (reqCourierId) {
+      await client.query('SAVEPOINT sp_sale_courier');
+      try {
+        let cLat = d.clinic_lat != null ? parseFloat(d.clinic_lat) : null;
+        let cLng = d.clinic_lng != null ? parseFloat(d.clinic_lng) : null;
+        if ((cLat == null || Number.isNaN(cLat)) && customerId) {
+          const { rows: [cl] } = await client.query('SELECT clinic_lat, clinic_lng, city FROM customers WHERE id=$1', [customerId]).catch(() => ({ rows: [] }));
+          if (cl?.clinic_lat != null && cl?.clinic_lng != null) {
+            cLat = parseFloat(cl.clinic_lat);
+            cLng = parseFloat(cl.clinic_lng);
+          } else {
+            const rc = resolveCoordsFromAddressText(clinicAddress || '', cl?.city || '', saleId);
+            cLat = rc.lat;
+            cLng = rc.lng;
+          }
+        } else if (cLat == null || Number.isNaN(cLat)) {
+          const rc = resolveCoordsFromAddressText(clinicAddress || '', '', saleId);
+          cLat = rc.lat;
+          cLng = rc.lng;
+        }
+        await client.query(
+          `UPDATE sales SET courier_id=$1, delivery_status=$2, tracking_token=$3, clinic_lat=$4, clinic_lng=$5, assigned_at=NOW() WHERE id=$6`,
+          [reqCourierId, deliveryStatus, trackingToken, cLat, cLng, saleId]
+        );
+        const { rows: [cInfo] } = await client.query('SELECT id, name, phone FROM couriers WHERE id=$1', [reqCourierId]).catch(() => ({ rows: [] }));
+        if (cInfo) assignedCourierInfo = cInfo;
+        await client.query('RELEASE SAVEPOINT sp_sale_courier');
+      } catch (_scErr) {
+        await client.query('ROLLBACK TO SAVEPOINT sp_sale_courier');
+      }
+    }
     const vodafoneFee = parseFloat(d.vodafone_fee ?? d.payment_split?.vodafone_fee ?? 0) || 0;
     if (vodafoneFee > 0) {
       await client.query('SAVEPOINT sp_voda_fee');
@@ -2599,7 +2642,17 @@ app.post(`${BASE}/api/sales`, async (req, res) => {
       // 🦷 Auto-Route POS walk-in sale to Doctor's Main Clinic Warehouse immediately
       try { if (typeof autoRoutePosSaleToClinicInventory === 'function') { autoRoutePosSaleToClinicInventory(saleId, customerId, items).catch(e => console.error('[AutoRoute POS sale error]:', e.message)); } } catch (routeErr) { console.error('[AutoRoute POS sync error]:', routeErr.message); }
     }
-    res.status(201).json({ ok: true, sale_id: saleId, low_stock: lowStock, points_earned: earnedPoints, qr_claim_token: qrClaimToken });
+    res.status(201).json({
+      ok: true,
+      sale_id: saleId,
+      low_stock: lowStock,
+      points_earned: earnedPoints,
+      qr_claim_token: qrClaimToken,
+      tracking_token: assignedCourierInfo ? trackingToken : null,
+      courier_id: assignedCourierInfo?.id || null,
+      courier_name: assignedCourierInfo?.name || null,
+      courier_phone: assignedCourierInfo?.phone || null,
+    });
   } catch (err) {
     await client.query('ROLLBACK').catch(() => {});
     console.error('[API /sales Error]:', err);
@@ -3155,44 +3208,48 @@ app.post([`${BASE}/api/customer/toggle-vip`, '/api/customer/toggle-vip'], async 
 
 // POST /api/customer/add-address
 app.post([`${BASE}/api/customer/add-address`, '/api/customer/add-address'], async (req, res) => {
-  const { customer_id, title, city, region, details, phone, is_default } = req.body;
-  if (!customer_id) return res.status(400).json({ error: 'معرف العميل مطلوب' });
-  if (!title || !city) return res.status(400).json({ error: 'اسم العيادة والمحافظة مطلوبان' });
-  try {
-    const { rows: [cust] } = await posDb.query('SELECT * FROM customers WHERE id=$1', [customer_id]);
-    if (!cust) return res.status(404).json({ error: 'العميل غير موجود' });
-
-    let addrs = [];
+    const { customer_id, title, city, region, details, phone, is_default, lat, lng } = req.body;
+    if (!customer_id) return res.status(400).json({ error: 'معرف العميل مطلوب' });
+    if (!title || !city) return res.status(400).json({ error: 'اسم العيادة والمحافظة مطلوبان' });
     try {
-      addrs = typeof cust.addresses === 'string' ? JSON.parse(cust.addresses) : (cust.addresses || []);
-    } catch (_) { addrs = []; }
+      const { rows: [cust] } = await posDb.query('SELECT * FROM customers WHERE id=$1', [customer_id]);
+      if (!cust) return res.status(404).json({ error: 'العميل غير موجود' });
 
-    const makeDefault = is_default !== undefined ? !!is_default : (addrs.length === 0);
+      let addrs = [];
+      try {
+        addrs = typeof cust.addresses === 'string' ? JSON.parse(cust.addresses) : (cust.addresses || []);
+      } catch (_) { addrs = []; }
 
-    if (makeDefault) {
-      addrs = addrs.map(a => ({ ...a, is_default: false }));
-    }
+      const makeDefault = is_default !== undefined ? !!is_default : (addrs.length === 0);
 
-    const newAddr = {
-      id: 'addr_' + Date.now(),
-      title: title.trim(),
-      city: city.trim(),
-      region: (region || '').trim(),
-      details: (details || '').trim(),
-      phone: (phone || '').trim(),
-      address: `${city.trim()} - ${(region||'').trim()} - ${(details||'').trim()}`.replace(/\s*-\s*-\s*/g, ' - ').trim(),
-      is_default: makeDefault
-    };
-    addrs.push(newAddr);
+      if (makeDefault) {
+        addrs = addrs.map(a => ({ ...a, is_default: false }));
+      }
 
-    if (makeDefault) {
-      await posDb.query(
-        'UPDATE customers SET addresses=$1, city=$2, region=$3, address=$4 WHERE id=$5',
-        [JSON.stringify(addrs), newAddr.city, newAddr.region, newAddr.address, customer_id]
-      );
-    } else {
-      await posDb.query('UPDATE customers SET addresses=$1 WHERE id=$2', [JSON.stringify(addrs), customer_id]);
-    }
+      const parsedLat = lat != null && lat !== '' && !Number.isNaN(parseFloat(lat)) ? parseFloat(lat) : null;
+      const parsedLng = lng != null && lng !== '' && !Number.isNaN(parseFloat(lng)) ? parseFloat(lng) : null;
+
+      const newAddr = {
+        id: 'addr_' + Date.now(),
+        title: title.trim(),
+        city: city.trim(),
+        region: (region || '').trim(),
+        details: (details || '').trim(),
+        phone: (phone || '').trim(),
+        address: `${city.trim()} - ${(region||'').trim()} - ${(details||'').trim()}`.replace(/\s*-\s*-\s*/g, ' - ').trim(),
+        ...(parsedLat != null && parsedLng != null ? { lat: parsedLat, lng: parsedLng } : {}),
+        is_default: makeDefault
+      };
+      addrs.push(newAddr);
+
+      if (makeDefault) {
+        await posDb.query(
+          'UPDATE customers SET addresses=$1, city=$2, region=$3, address=$4, clinic_lat=COALESCE($5, clinic_lat), clinic_lng=COALESCE($6, clinic_lng) WHERE id=$7',
+          [JSON.stringify(addrs), newAddr.city, newAddr.region, newAddr.address, parsedLat, parsedLng, customer_id]
+        );
+      } else {
+        await posDb.query('UPDATE customers SET addresses=$1 WHERE id=$2', [JSON.stringify(addrs), customer_id]);
+      }
 
     await posDb.query(
       `INSERT INTO customer_audit_logs (customer_id, customer_code, customer_name, action_type, details, current_phones, user_name)
@@ -3759,6 +3816,8 @@ app.get([`${BASE}/api/customer/profile`, '/api/customer/profile', `${BASE}/api/c
         created_at: s.date,
         createdAt: s.date,
         delivery_type: s.delivery_type || 'store_pickup',
+        delivery_status: s.delivery_status || 'none',
+        tracking_token: s.tracking_token || null,
         clinic_address: s.clinic_address || '',
         is_credit: isCredit,
         is_paid: isPaid,
@@ -6638,11 +6697,13 @@ app.get(`${BASE}/api/invoices`, async (req, res) => {
   try {
     const { rows } = await posDb.query(
       `SELECT s.*, c.name AS customer_name, c.phone AS customer_phone,
+              cr.name AS courier_name, cr.phone AS courier_phone,
               COALESCE(ret.total_refunded,0) AS total_refunded,
               COALESCE(ret.return_count,0) AS return_count,
               COALESCE(prof.profit,0) - COALESCE(s.discount_amount,0) AS profit
        FROM sales s
        LEFT JOIN customers c ON s.customer_id = c.id
+       LEFT JOIN couriers cr ON s.courier_id = cr.id
        LEFT JOIN (SELECT sale_id, SUM(total_refund) AS total_refunded, COUNT(*) AS return_count FROM returns GROUP BY sale_id) ret ON ret.sale_id = s.id
        LEFT JOIN (
          SELECT si.sale_id,
@@ -6680,10 +6741,13 @@ app.get(`${BASE}/api/invoices/:sid`, async (req, res) => {
               COALESCE(NULLIF(c.city,''), woa.customer_city) AS customer_city,
               COALESCE(NULLIF(s.delivery_amount, 0), woa.delivery_amount, 0) AS delivery_amount,
               COALESCE(NULLIF(s.discount_amount, 0), woa.discount_amount, 0) AS discount_amount,
-              woa.promo_code
+              woa.promo_code,
+              cr.name AS courier_name,
+              cr.phone AS courier_phone
        FROM sales s 
        LEFT JOIN customers c ON s.customer_id = c.id 
        LEFT JOIN website_order_alerts woa ON s.dentrust_order_id::text = woa.dentrust_order_id::text
+       LEFT JOIN couriers cr ON s.courier_id = cr.id
        WHERE s.id=$1`, [sid]
     );
     if (!inv) return res.status(404).json({ error: 'الفاتورة غير موجودة' });
@@ -8989,11 +9053,19 @@ app.post(`${BASE}/api/sync/order-placed`, async (req, res) => {
     const effectivePayMethod = isPickup ? 'pickup' : (d.payment_method === 'instapay' ? 'instapay' : (d.payment_method === 'split' ? 'split' : (d.payment_method || 'cash')));
     const effectiveDelivery = isPickup ? 0 : (d.delivery_amount != null && d.delivery_amount !== '' ? parseFloat(d.delivery_amount) : (d.delivery_fee != null && d.delivery_fee !== '' ? parseFloat(d.delivery_fee) : 0));
 
+    const webClinicLat = d.clinic_lat != null && !Number.isNaN(parseFloat(d.clinic_lat)) ? parseFloat(d.clinic_lat) : null;
+    const webClinicLng = d.clinic_lng != null && !Number.isNaN(parseFloat(d.clinic_lng)) ? parseFloat(d.clinic_lng) : null;
+    const webClinicAddr = [d.customer_city || d.city, d.customer_region || d.region, d.customer_street || d.street].filter(Boolean).join(' - ') || null;
+    const webTrackToken = !isPickup ? uuidv4().replace(/-/g, '').slice(0, 20) : null;
+
     const { rows: [sale] } = await posDb.query(
-      `INSERT INTO sales (total_amount, payment_method, customer_id, source, dentrust_order_id, customer_name, discount_amount, delivery_amount, delivery_type)
-       VALUES ($1,$2,$3,'online',$4,$5,$6,$7,$8) RETURNING id`,
-      [total, effectivePayMethod, customerId, d.dentrust_order_id || null, d.customer_name || '', onlineDiscount, effectiveDelivery, effectiveDeliveryType]
+      `INSERT INTO sales (total_amount, payment_method, customer_id, source, dentrust_order_id, customer_name, discount_amount, delivery_amount, delivery_type, clinic_address, clinic_lat, clinic_lng, tracking_token)
+       VALUES ($1,$2,$3,'online',$4,$5,$6,$7,$8,$9,$10,$11,$12) RETURNING id`,
+      [total, effectivePayMethod, customerId, d.dentrust_order_id || null, d.customer_name || '', onlineDiscount, effectiveDelivery, effectiveDeliveryType, webClinicAddr, webClinicLat, webClinicLng, webTrackToken]
     );
+    if (customerId && webClinicLat != null && webClinicLng != null) {
+      await posDb.query('UPDATE customers SET clinic_lat=$1, clinic_lng=$2 WHERE id=$3', [webClinicLat, webClinicLng, customerId]).catch(() => {});
+    }
     const saleId = sale.id;
     let deducted = 0;
     // Helper: find POS product by dentrust_id first, then barcode, then name
@@ -14802,6 +14874,9 @@ async function backfillHistoricalMovements(force = false) {
   }
 }
 
+// Register W5 Courier, Driver App & Live GPS Tracking Routes
+registerCourierRoutes(app, { posDb, BASE, isMgr, webCors, renderPage, getSettings });
+
 // ── Start Server ──────────────────────────────────────────────────────────────
 
 async function main() {
@@ -14817,13 +14892,17 @@ async function main() {
     await initDb();
     await posDb.query('ALTER TABLE public.products DISABLE ROW LEVEL SECURITY').catch(() => {});
 
-    // [SECURITY] إنهاء وطرد كافة الجلسات النشطة من قاعدة البيانات فور بدء التشغيل
-    try {
-      const purge = await sessionDb.query('DELETE FROM pos_data.session');
-      await posDb.query("UPDATE user_sessions SET logout_at=NOW()::text WHERE logout_at IS NULL").catch(() => {});
-      console.log(`[SECURITY STARTUP] All active sessions terminated successfully (${purge.rowCount} sessions cleared).`);
-    } catch (purgeErr) {
-      console.error('[SECURITY STARTUP] Session purge warning:', purgeErr.message);
+    // [SECURITY] إنهاء وطرد كافة الجلسات النشطة من قاعدة البيانات فور بدء التشغيل (في الإنتاج فقط)
+    if (process.env.SKIP_STARTUP_PURGE !== '1') {
+      try {
+        const purge = await sessionDb.query('DELETE FROM pos_data.session');
+        await posDb.query("UPDATE user_sessions SET logout_at=NOW()::text WHERE logout_at IS NULL").catch(() => {});
+        console.log(`[SECURITY STARTUP] All active sessions terminated successfully (${purge.rowCount} sessions cleared).`);
+      } catch (purgeErr) {
+        console.error('[SECURITY STARTUP] Session purge warning:', purgeErr.message);
+      }
+    } else {
+      console.log('[LOCAL PREVIEW] Skipped startup session purge so live sessions remain active.');
     }
 
 

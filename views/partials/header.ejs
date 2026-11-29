@@ -1,16 +1,26 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl" id="htmlRoot">
+<html lang="ar" dir="rtl" id="htmlRoot" class="dt-dark">
 <head>
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title><%= typeof pageTitle !== 'undefined' ? pageTitle : 'نظام POS' %> — DenTrust</title>
   <link rel="manifest" href="<%= base %>/static/manifest.json"/>
-  <meta name="theme-color" content="#3b1859"/>
+  <meta name="theme-color" content="#030816"/>
   <meta name="mobile-web-app-capable" content="yes"/>
   <meta name="apple-mobile-web-app-capable" content="yes"/>
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
   <meta name="apple-mobile-web-app-title" content="DenTrust POS"/>
   <link rel="apple-touch-icon" sizes="180x180" href="<%= base %>/static/apple-touch-icon.png"/>
+  <script>
+    (function(){
+      try {
+        var t = localStorage.getItem('dt_pos_theme');
+        var root = document.documentElement;
+        if (t === 'light') { root.classList.remove('dt-dark'); root.classList.add('dt-light'); }
+        else { root.classList.add('dt-dark'); root.classList.remove('dt-light'); }
+      } catch(e){}
+    })();
+  </script>
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
@@ -37,55 +47,174 @@
     };
   </script>
   <style>
-    @media print { .no-print { display: none !important; } }
+    :root { --dt-ease: cubic-bezier(0.22, 1, 0.36, 1); }
+    @media print {
+      .no-print, #posSideDock { display: none !important; }
+      html, body { background: #fff !important; color: #000 !important; }
+    }
     *, *::before, *::after { box-sizing: border-box; }
     html, body {
       overflow-x: auto !important;
       -webkit-overflow-scrolling: touch;
       margin: 0;
       padding: 0;
-      background-color: #f6f5fa;
     }
-    html::-webkit-scrollbar, body::-webkit-scrollbar {
-      height: 8px;
+    html.dt-light body { background-color: #eef2f9; color: #0f172a; }
+    html.dt-dark body {
+      background:
+        radial-gradient(ellipse 80% 55% at 12% -5%, rgba(29, 78, 216, 0.35), transparent 60%),
+        radial-gradient(ellipse 65% 50% at 88% 12%, rgba(56, 189, 248, 0.16), transparent 58%),
+        radial-gradient(ellipse 80% 60% at 50% 105%, rgba(30, 58, 138, 0.40), transparent 65%),
+        #030816 !important;
+      color: #e2e8f0;
+      min-height: 100vh;
     }
+
+    html::-webkit-scrollbar, body::-webkit-scrollbar { height: 7px; width: 7px; }
     html::-webkit-scrollbar-thumb, body::-webkit-scrollbar-thumb {
-      background: linear-gradient(135deg, #10246b, #521959, #83142c);
+      background: linear-gradient(135deg, #1d4ed8, #2563eb, #0ea5e9);
       border-radius: 9999px;
     }
-    html::-webkit-scrollbar-thumb:hover, body::-webkit-scrollbar-thumb:hover {
-      background: linear-gradient(135deg, #121d4d, #6d399c, #9a1834);
+
+    button, a.button, input[type="button"], input[type="submit"] { touch-action: manipulation; }
+    button, .btn { min-height: 36px; }
+
+    /* Floating Top Glass Bar + Sliding Pill */
+    .dt-brand-nav {
+      background: rgba(7, 16, 42, 0.80) !important;
+      backdrop-filter: blur(22px) saturate(165%) !important;
+      -webkit-backdrop-filter: blur(22px) saturate(165%) !important;
+      border-bottom: 1px solid rgba(96, 165, 250, 0.24) !important;
+      box-shadow: 0 14px 38px -12px rgba(2, 6, 23, 0.78), inset 0 1px 0 rgba(191, 219, 254, 0.18) !important;
     }
-    button, a.button, input[type="button"], input[type="submit"] {
-      touch-action: manipulation;
+    .dt-pill-track {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 0.25rem;
     }
-    /* Buttons always spacious, comfortable, and never small or cramped */
-    button, .btn {
+    #posNavSliderPill {
+      position: absolute;
+      border-radius: 0.85rem;
+      background: linear-gradient(135deg, rgba(59, 130, 246, 0.92) 0%, rgba(37, 99, 235, 0.85) 100%);
+      border: 1px solid rgba(191, 219, 254, 0.55);
+      box-shadow: 0 6px 20px -4px rgba(37, 99, 235, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.42);
+      transition: left 0.42s var(--dt-ease), top 0.42s var(--dt-ease), width 0.42s var(--dt-ease), height 0.42s var(--dt-ease), opacity 0.25s;
+      pointer-events: none;
+      z-index: 1;
+      opacity: 0;
+    }
+    .nav-link {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.5rem 0.9rem;
+      border-radius: 0.85rem;
+      font-size: 0.82rem;
+      font-weight: 700;
+      transition: color 0.25s var(--dt-ease), transform 0.2s var(--dt-ease), background 0.2s;
+      white-space: nowrap;
       min-height: 38px;
     }
-    .dt-brand-nav, nav.no-print {
-      background: linear-gradient(135deg, #10246b 0%, #521959 52%, #83142c 100%) !important;
+    .nav-link.active { color: #ffffff !important; font-weight: 800; text-shadow: 0 1px 2px rgba(2,6,23,0.45); }
+    .nav-link:not(.active) { color: #cbd5e1; }
+    .nav-link:not(.active):hover { background: rgba(59, 130, 246, 0.16); color: #ffffff; }
+    .nav-link:active { transform: scale(0.96); }
+
+    /* Vertical Floating Glass Dock on Desktop (matches reference video sidebar) */
+    #posSideDock {
+      background: rgba(7, 16, 42, 0.78);
+      backdrop-filter: blur(22px) saturate(165%);
+      -webkit-backdrop-filter: blur(22px) saturate(165%);
+      border: 1px solid rgba(96, 165, 250, 0.24);
+      box-shadow: 0 20px 44px -12px rgba(2, 6, 23, 0.82), inset 0 1px 0 rgba(191, 219, 254, 0.24);
     }
-    .nav-link { display:flex; align-items:center; gap:0.4rem; padding:0.6rem 1rem; border-radius:0.75rem; font-size:0.875rem; font-weight:600; transition:all 0.15s; white-space:nowrap; min-height:40px; }
-    .nav-link.active { background:#ffffff; color:#4e1856; font-weight:800; box-shadow:0 2px 8px rgba(16,36,107,0.25); }
-    .nav-link:not(.active) { color:#f3e8ff; }
-    .nav-link:not(.active):hover { background:rgba(255,255,255,0.16); color:#ffffff; }
+    .dock-item {
+      width: 42px; height: 42px;
+      border-radius: 14px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.15rem;
+      color: #94a3b8;
+      transition: all 0.3s var(--dt-ease);
+      position: relative;
+    }
+    .dock-item:hover { background: rgba(59, 130, 246, 0.22); color: #fff; transform: translateY(-1px); }
+    .dock-item.dock-active {
+      background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
+      color: #fff;
+      border: 1px solid rgba(191, 219, 254, 0.55);
+      box-shadow: 0 8px 20px -4px rgba(37, 99, 235, 0.65);
+    }
+
+    /* Dark Glass Universal POS Surface Overrides (when html.dt-dark is active) */
+    html.dt-dark .bg-white,
+    html.dt-dark .dt-glass-card {
+      background: rgba(10, 22, 54, 0.66) !important;
+      backdrop-filter: blur(20px) saturate(160%);
+      -webkit-backdrop-filter: blur(20px) saturate(160%);
+      border-color: rgba(96, 165, 250, 0.22) !important;
+      color: #e2e8f0;
+      box-shadow: 0 14px 36px -12px rgba(2, 6, 23, 0.72), inset 0 1px 0 rgba(191, 219, 254, 0.16);
+    }
+    html.dt-dark .bg-gray-50, html.dt-dark .bg-slate-50, html.dt-dark .bg-gray-100 {
+      background-color: rgba(15, 31, 74, 0.58) !important;
+      border-color: rgba(96, 165, 250, 0.20) !important;
+      color: #e2e8f0;
+    }
+    html.dt-dark .border, html.dt-dark .border-gray-200, html.dt-dark .border-gray-100, html.dt-dark .border-b, html.dt-dark .border-t {
+      border-color: rgba(96, 165, 250, 0.20) !important;
+    }
+    html.dt-dark .text-gray-800, html.dt-dark .text-gray-900, html.dt-dark .text-slate-800, html.dt-dark .text-slate-900 {
+      color: #f8fafc !important;
+    }
+    html.dt-dark .text-gray-700, html.dt-dark .text-slate-700 { color: #cbd5e1 !important; }
+    html.dt-dark .text-gray-600, html.dt-dark .text-gray-500, html.dt-dark .text-slate-500, html.dt-dark .text-slate-600 {
+      color: #94a3b8 !important;
+    }
+    html.dt-dark .text-blue-700, html.dt-dark .text-blue-800, html.dt-dark .text-blue-900 {
+      color: #60a5fa !important;
+    }
+    html.dt-dark .bg-blue-50, html.dt-dark .bg-blue-50\/70, html.dt-dark .bg-blue-50\/40 {
+      background-color: rgba(30, 58, 138, 0.38) !important;
+      border-color: rgba(96, 165, 250, 0.30) !important;
+    }
+    html.dt-dark input, html.dt-dark select, html.dt-dark textarea {
+      background-color: rgba(5, 12, 34, 0.78) !important;
+      color: #f8fafc !important;
+      border-color: rgba(96, 165, 250, 0.30) !important;
+    }
+    html.dt-dark input::placeholder, html.dt-dark textarea::placeholder { color: #64748b !important; }
+    html.dt-dark table thead th, html.dt-dark table thead {
+      background-color: rgba(15, 31, 74, 0.85) !important;
+      color: #93c5fd !important;
+    }
+    html.dt-dark table tbody tr:hover { background-color: rgba(37, 99, 235, 0.14) !important; }
+
     input, select, textarea { direction: rtl; }
     [dir="ltr"] input, [dir="ltr"] select, [dir="ltr"] textarea { direction: ltr; }
+    @media (min-width: 1024px) {
+      [dir="rtl"] main.dt-with-dock { padding-right: 5rem !important; }
+      [dir="ltr"] main.dt-with-dock { padding-left: 5rem !important; }
+    }
   </style>
 </head>
-<body class="bg-[#f6f5fa] min-h-screen">
+<body class="min-h-screen">
 
   <nav class="no-print dt-brand-nav text-white shadow-lg sticky top-0 z-50">
-    <div class="max-w-screen-2xl mx-auto px-4 py-2.5 flex items-center gap-2 overflow-x-auto">
+    <div id="posNavScroll" class="max-w-screen-2xl mx-auto px-4 py-2 flex items-center gap-2 overflow-x-auto">
 
-      <span class="text-base font-bold ml-3 whitespace-nowrap">
+      <span class="text-base font-black ml-2 whitespace-nowrap text-white">
         <% if (typeof settings !== 'undefined' && settings && settings.store_name && settings.store_name !== 'اسم المحل') { %>
           🏪 <span id="navStoreName"><%= settings.store_name %></span>
         <% } else { %>
-          🏪 <span id="navStoreName">نقطة البيع</span>
+          🏪 <span id="navStoreName">DenTrust POS</span>
         <% } %>
       </span>
+
+      <div id="posNavTrack" class="dt-pill-track">
+        <div id="posNavSliderPill"></div>
 
       <% if (!currentUser || (typeof userPerms !== 'undefined' && userPerms.pos !== false)) { %>
       <a href="<%= base %>/" class="nav-link <%= reqPath === base+'/' || reqPath === base ? 'active' : '' %>">
@@ -139,6 +268,10 @@
         <span id="webOrdersBadge" class="hidden absolute -top-1 -right-1 bg-orange-500 text-white font-black rounded-full text-[9px] min-w-[1rem] px-1 leading-none py-0.5 text-center"></span>
       </a>
 
+      <a href="<%= base %>/drivers" class="nav-link <%= reqPath.includes('/drivers') ? 'active' : '' %>">
+        🛵 الطيارين
+      </a>
+
       <a href="<%= base %>/website-registrations" class="nav-link relative <%= reqPath.includes('/website-registrations') ? 'active' : '' %>">
         🔑 تسجيل دخول عملاء الموقع
         <span id="webRegBadge" class="hidden absolute -top-1 -right-1 bg-emerald-500 text-white font-black rounded-full text-[9px] min-w-[1rem] px-1 leading-none py-0.5 text-center"></span>
@@ -159,7 +292,7 @@
       <% } %>
 
       <% if (typeof isMgr !== 'undefined' && isMgr) { %>
-      <div class="h-5 w-px bg-blue-500 mx-1"></div>
+      <div class="h-5 w-px bg-blue-400/30 mx-1"></div>
       <a href="<%= base %>/promo-codes" class="nav-link <%= reqPath.includes('/promo-codes') ? 'active' : '' %>">
         🏷️ أكواد الخصم
       </a>
@@ -203,22 +336,31 @@
         ⚙️ الإعدادات
       </a>
       <% } %>
+      </div>
 
-      <div class="mr-auto flex items-center gap-2 flex-shrink-0">
+      <div class="mr-auto flex items-center gap-1.5 flex-shrink-0">
+        <button onclick="togglePosSound()" id="posSoundBtn"
+          class="text-xs bg-blue-500/20 hover:bg-blue-500/35 text-white rounded-xl px-2.5 py-1.5 font-bold transition-colors border border-blue-400/30" title="صوت النقرات">
+          🔊
+        </button>
+        <button onclick="togglePosTheme()" id="posThemeBtn"
+          class="text-xs bg-blue-500/20 hover:bg-blue-500/35 text-white rounded-xl px-2.5 py-1.5 font-bold transition-colors border border-blue-400/30" title="تبديل الوضع الليلي الزجاجي">
+          🌙
+        </button>
         <button onclick="toggleLang()" id="langBtn"
-          class="text-xs bg-white/15 hover:bg-white/25 text-white rounded-xl px-3 py-1.5 font-bold transition-colors border border-white/20 flex items-center gap-1">
+          class="text-xs bg-white/10 hover:bg-white/20 text-white rounded-xl px-3 py-1.5 font-bold transition-colors border border-white/20 flex items-center gap-1">
           <span id="langBtnText">EN</span>
         </button>
 
         <% if (typeof currentUser !== 'undefined' && currentUser) { %>
         <button onclick="openChangePw()"
-          class="text-xs bg-blue-600 hover:bg-blue-500 rounded-xl px-3 py-1.5 flex items-center gap-1.5 transition-colors"
+          class="text-xs bg-blue-600/80 hover:bg-blue-500 rounded-xl px-3 py-1.5 flex items-center gap-1.5 transition-colors border border-blue-400/40"
           title="تغيير كلمة المرور">
           <% if (typeof isMgr !== 'undefined' && isMgr) { %><span class="text-yellow-300">👑</span><% } else { %><span>👤</span><% } %>
           <span class="font-semibold"><%= currentUser.username %></span>
         </button>
         <a href="<%= base %>/logout" onclick="unlinkPushOnPosLogout(event, this)"
-          class="text-xs bg-red-500/20 hover:bg-red-500/40 text-red-100 rounded-xl px-3 py-1.5 font-medium transition-colors">
+          class="text-xs bg-red-500/25 hover:bg-red-500/45 text-red-100 rounded-xl px-3 py-1.5 font-medium transition-colors border border-red-400/30">
           خروج
         </a>
         <script>
@@ -249,4 +391,104 @@
     </div>
   </nav>
 
-  <main class="max-w-screen-2xl mx-auto px-2 sm:px-4 lg:px-6 py-4 sm:py-6 w-full">
+  <!-- Vertical Icon Dock (Desktop, matches reference video sidebar) -->
+  <aside id="posSideDock" class="no-print hidden lg:flex flex-col items-center gap-2 fixed top-20 right-3 z-40 rounded-3xl p-2">
+    <a href="<%= base %>/" title="البيع (POS)" class="dock-item <%= reqPath === base+'/' || reqPath === base ? 'dock-active' : '' %>">🛒</a>
+    <a href="<%= base %>/inventory" title="المخزون" class="dock-item <%= reqPath.includes('/inventory') ? 'dock-active' : '' %>">📦</a>
+    <a href="<%= base %>/customers" title="العملاء" class="dock-item <%= reqPath.includes('/customers') ? 'dock-active' : '' %>">👥</a>
+    <a href="<%= base %>/invoices" title="الفواتير" class="dock-item <%= reqPath.includes('/invoices') ? 'dock-active' : '' %>">🧾</a>
+    <a href="<%= base %>/website-orders" title="طلبات الموقع" class="dock-item <%= reqPath.includes('/website-orders') ? 'dock-active' : '' %>">🌐</a>
+    <a href="<%= base %>/drivers" title="الطيارين والتوصيل" class="dock-item <%= reqPath.includes('/drivers') ? 'dock-active' : '' %>">🛵</a>
+    <% if (typeof isMgr !== 'undefined' && isMgr) { %>
+    <a href="<%= base %>/accounting" title="المحاسبة" class="dock-item <%= reqPath.includes('/accounting') ? 'dock-active' : '' %>">📊</a>
+    <a href="<%= base %>/settings" title="الإعدادات" class="dock-item <%= reqPath.includes('/settings') ? 'dock-active' : '' %>">⚙️</a>
+    <% } %>
+  </aside>
+
+  <script>
+  (function(){
+    // ── Tactile Mechanical Bubble-Pop Audio Engine (matches reference video) ──
+    var actx = null;
+    function getCtx() {
+      if (!actx && (window.AudioContext || window.webkitAudioContext)) {
+        var AC = window.AudioContext || window.webkitAudioContext;
+        actx = new AC();
+      }
+      if (actx && actx.state === 'suspended') actx.resume().catch(function(){});
+      return actx;
+    }
+    window.PosAudio = {
+      isMuted: function(){ return localStorage.getItem('dt_ui_sound') === '0'; },
+      playPop: function(){
+        if (window.PosAudio.isMuted()) return;
+        try {
+          var c = getCtx(); if (!c) return;
+          var now = c.currentTime;
+          var osc = c.createOscillator(), g = c.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(540, now);
+          osc.frequency.exponentialRampToValueAtTime(220, now + 0.042);
+          g.gain.setValueAtTime(0.08, now);
+          g.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
+          osc.connect(g); g.connect(c.destination);
+          osc.start(now); osc.stop(now + 0.048);
+        } catch(e){}
+      }
+    };
+    document.addEventListener('pointerdown', function(e){
+      if (e.target.closest('button, a, .nav-link, .dock-item, [role="button"]')) {
+        window.PosAudio.playPop();
+      }
+    }, { passive: true });
+
+    window.togglePosSound = function(){
+      var muted = window.PosAudio.isMuted();
+      localStorage.setItem('dt_ui_sound', muted ? '1' : '0');
+      var b = document.getElementById('posSoundBtn');
+      if (b) b.textContent = muted ? '🔊' : '🔇';
+      if (muted) window.PosAudio.playPop();
+    };
+    window.togglePosTheme = function(){
+      var r = document.documentElement;
+      var toLight = r.classList.contains('dt-dark');
+      r.classList.toggle('dt-dark', !toLight);
+      r.classList.toggle('dt-light', toLight);
+      localStorage.setItem('dt_pos_theme', toLight ? 'light' : 'dark');
+      var b = document.getElementById('posThemeBtn');
+      if (b) b.textContent = toLight ? '☀️' : '🌙';
+    };
+
+    // ── Exact animateTo Sliding Nav Highlight ──
+    window.animateTo = function(pill, target) {
+      if (!pill || !target) return;
+      pill.style.width  = target.offsetWidth + 'px';
+      pill.style.height = target.offsetHeight + 'px';
+      pill.style.left   = target.offsetLeft + 'px';
+      pill.style.top    = target.offsetTop + 'px';
+      pill.style.opacity = '1';
+    };
+    function syncNavPill() {
+      var pill = document.getElementById('posNavSliderPill');
+      var active = document.querySelector('#posNavTrack .nav-link.active');
+      if (pill && active) {
+        window.animateTo(pill, active);
+        active.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'auto' });
+      }
+      var sb = document.getElementById('posSoundBtn');
+      if (sb) sb.textContent = window.PosAudio.isMuted() ? '🔇' : '🔊';
+      var tb = document.getElementById('posThemeBtn');
+      if (tb) tb.textContent = document.documentElement.classList.contains('dt-dark') ? '🌙' : '☀️';
+    }
+    window.addEventListener('DOMContentLoaded', syncNavPill);
+    window.addEventListener('resize', syncNavPill);
+    document.querySelectorAll('#posNavTrack .nav-link').forEach(function(el){
+      el.addEventListener('mouseenter', function(){
+        window.animateTo(document.getElementById('posNavSliderPill'), el);
+      });
+    });
+    var track = document.getElementById('posNavTrack');
+    if (track) track.addEventListener('mouseleave', syncNavPill);
+  })();
+  </script>
+
+  <main class="max-w-screen-2xl mx-auto px-2 sm:px-4 lg:px-6 py-4 sm:py-6 w-full dt-with-dock">

@@ -1,0 +1,13 @@
+{
+  "appId": "site.dentrust.driver",
+  "appName": "DenTrust Driver",
+  "webDir": "www",
+  "server": {
+    "url": "https://dentrust-pos.onrender.com/driver-app",
+    "cleartext": true,
+    "allowNavigation": ["dentrust-pos.onrender.com", "dentrust.site", "*.openstreetmap.org"]
+  },
+  "android": {
+    "allowMixedContent": true
+  }
+}

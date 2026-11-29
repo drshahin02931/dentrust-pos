@@ -367,6 +367,18 @@ async function viewInvoice(id) {
         ${inv.customer_phone?`<div class="flex justify-between"><span class="text-gray-500">الهاتف</span><span class="font-mono text-sm font-bold">${inv.customer_phone}</span></div>`:''}
         ${(inv.customer_address || inv.customer_city) ? `<div class="flex justify-between"><span class="text-gray-500">العنوان</span><span class="text-xs text-gray-700 max-w-[60%] text-left">${[inv.customer_city, inv.customer_address].filter(Boolean).join(' - ')}</span></div>` : ''}
         <div class="flex justify-between"><span class="text-gray-500">عدد الأصناف</span><span class="font-bold">${items.length}</span></div>
+        ${inv.courier_name ? `<div class="flex justify-between"><span class="text-gray-500">الكابتن</span><span class="font-bold text-emerald-700">🛵 ${inv.courier_name} ${inv.delivery_status === 'delivered' ? '(تم التسليم ✅)' : inv.delivery_status === 'picked_up' ? '(في الطريق 🟢)' : '(مخصص 🔴)'}</span></div>` : ''}
+      </div>
+    </div>
+    <!-- Assign / Change Courier Inline Box -->
+    <div class="bg-blue-50/70 border border-blue-200 rounded-xl p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+      <span class="font-bold text-blue-900">🛵 تعيين / تغيير الطيار:</span>
+      <div class="flex items-center gap-1.5 flex-1 max-w-sm">
+        <select id="invCourierSel-${inv.id}" class="flex-1 border border-blue-200 rounded-lg px-2 py-1.5 bg-white text-xs font-semibold">
+          <option value="">جاري تحميل الطيارين...</option>
+        </select>
+        <button onclick="assignCourierToInvoice(${inv.id})" class="bg-blue-700 hover:bg-blue-800 text-white px-3 py-1.5 rounded-lg font-bold shrink-0">حفظ</button>
+        ${inv.tracking_token ? `<a href="${BASE}/track-order?token=${encodeURIComponent(inv.tracking_token)}" target="_blank" class="bg-emerald-600 text-white px-2.5 py-1.5 rounded-lg font-bold shrink-0">👁️ تتبع</a>` : ''}
       </div>
     </div>
     <div class="border rounded-xl overflow-hidden">
@@ -441,10 +453,39 @@ async function viewInvoice(id) {
     ${IS_MGR ? `<button onclick="closeDetail(); voidInvoice(${inv.id})" class="flex-1 bg-red-600 text-white font-semibold py-2.5 rounded-xl hover:bg-red-700">🗑 حذف نهائي</button>` : ''}
     <button onclick="closeDetail()" class="px-5 bg-gray-50 text-gray-600 font-semibold py-2.5 rounded-xl hover:bg-gray-100 border">إغلاق</button>
   `;
+    populateInvoiceCourierSelect(inv.id, inv.courier_id);
     document.getElementById("detailModal").classList.remove("hidden"); document.body.style.overflow = "hidden";
   } catch (err) {
     alert('تعذر تحميل بيانات الفاتورة: ' + (err.message || 'خطأ غير متوقع'));
   }
+}
+
+async function populateInvoiceCourierSelect(saleId, currentCourierId) {
+  const sel = document.getElementById(`invCourierSel-${saleId}`);
+  if (!sel) return;
+  try {
+    const res = await fetch(`${BASE}/api/couriers`);
+    const data = await res.json();
+    const list = (data.couriers || []).filter(c => c.is_active);
+    sel.innerHTML = '<option value="">-- اختر طيار --</option>' +
+      list.map(c => `<option value="${c.id}" ${Number(currentCourierId) === Number(c.id) ? 'selected' : ''}>${c.name} (${c.eta_to_store_min != null ? c.eta_to_store_min + ' د' : 'متاح'})</option>`).join('');
+  } catch (_) {
+    sel.innerHTML = '<option value="">تعذر التحميل</option>';
+  }
+}
+
+async function assignCourierToInvoice(saleId) {
+  const sel = document.getElementById(`invCourierSel-${saleId}`);
+  const courierId = parseInt(sel?.value || '0', 10);
+  if (!courierId) { alert('اختر طياراً أولاً'); return; }
+  const res = await fetch(`${BASE}/api/couriers/assign`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ sale_id: saleId, courier_id: courierId })
+  });
+  const data = await res.json();
+  if (!res.ok) { alert(data.error || 'فشل تعيين الطيار'); return; }
+  await viewInvoice(saleId);
+  await loadInvoices();
 }
 
 function closeDetail() { document.getElementById("detailModal").classList.add("hidden"); document.body.style.overflow = ""; }
@@ -1127,9 +1168,15 @@ async function sendInvoiceWhatsApp(id) {
     const prevDebt = inv.previous_balance != null ? parseFloat(inv.previous_balance) : Math.max(0, totalDebtInDb - remaining);
     const finalTotalDue = Math.max(totalDebtInDb, prevDebt + remaining);
 
-    const vodaNet = parseFloat(sp.vodafone || (inv.payment_method === 'vodafone' ? total : 0)) || 0;
-    const vodaFee = parseFloat(inv.vodafone_fee || sp.vodafone_fee || (vodaNet > 0 ? Math.round(vodaNet * 0.01 * 100) / 100 : 0)) || 0;
-    const vodaGross = parseFloat(sp.vodafone_gross || (vodaNet > 0 ? (vodaNet + vodaFee) : 0)) || 0;
+    const vodaNet = inv.payment_method === 'vodafone'
+      ? total
+      : (parseFloat(sp.vodafone) || 0);
+    const vodaFee = vodaNet > 0
+      ? (inv.payment_method === 'vodafone'
+          ? Math.ceil(vodaNet * 0.01)
+          : (parseFloat(inv.vodafone_fee || sp.vodafone_fee) || Math.ceil(vodaNet * 0.01)))
+      : 0;
+    const vodaGross = vodaNet > 0 ? (vodaNet + vodaFee) : 0;
     const instaAmt = parseFloat(sp.instapay || (inv.payment_method === 'instapay' ? total : 0)) || 0;
 
     const fmtEg = (n) => parseFloat(n || 0).toLocaleString('ar-EG', {minimumFractionDigits: 0, maximumFractionDigits: 2});
@@ -1145,7 +1192,8 @@ async function sendInvoiceWhatsApp(id) {
       const netQty = it.net_qty != null ? it.net_qty : it.quantity;
       const qty = parseInt(netQty || 1, 10);
       const name = it.product_name || 'صنف';
-      const opt = it.selected_option ? ` [${it.selected_option.includes('::') ? it.selected_option.split('::').pop() : it.selected_option}]` : '';
+      const rawOpt = it.selected_option ? String(it.selected_option).replace(/^(?:size|color|option|type|variant|shade|pack)::/i, '').trim() : '';
+      const opt = rawOpt && !String(name).trim().toLowerCase().endsWith(rawOpt.toLowerCase()) ? ` [${rawOpt}]` : '';
       const price = parseFloat(it.unit_price || 0);
       const sub = fmtEg(qty * price);
       return `▪️ ${qty} × ${name}${opt} (${price} ج) = ${sub} ج.م`;

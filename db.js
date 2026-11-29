@@ -36,7 +36,8 @@ function withPosSource(url) {
 }
 
 // posDb: POS-specific tables under pos_data schema
-const posDb = new Pool({ connectionString: withSearchPath(DATABASE_URL, POS_SCHEMA), ssl: sslConfig, max: 5, idleTimeoutMillis: 30000, connectionTimeoutMillis: 5000 });
+const posDb = new Pool({ connectionString: withSearchPath(DATABASE_URL, POS_SCHEMA), ssl: sslConfig, max: 3, idleTimeoutMillis: 20000, connectionTimeoutMillis: 15000 });
+posDb.on('error', err => { console.error('[posDb Pool Error]', err.message); });
 posDb.on('connect', client => {
   client.query(`SET search_path TO ${POS_SCHEMA}, public`)
     .then(() => client.query(`SET app.pos_source = 'true'`))
@@ -45,7 +46,8 @@ posDb.on('connect', client => {
 
 // dentrustDb: public schema (products, orders, categories…)
 // نفس قاعدة البيانات — pool منفصل بدون search_path override
-const dentrustDb = new Pool({ connectionString: withPosSource(WEBSITE_DATABASE_URL), ssl: sslConfig, max: 4, idleTimeoutMillis: 30000, connectionTimeoutMillis: 5000 });
+const dentrustDb = new Pool({ connectionString: withPosSource(WEBSITE_DATABASE_URL), ssl: sslConfig, max: 2, idleTimeoutMillis: 20000, connectionTimeoutMillis: 15000 });
+dentrustDb.on('error', err => { console.error('[dentrustDb Pool Error]', err.message); });
 // Mark this pool as POS-owned so database-level product protections allow
 // POS-to-website synchronization while blocking direct website connections.
 dentrustDb.on('connect', client => {
@@ -54,7 +56,8 @@ dentrustDb.on('connect', client => {
 
 // sessionDb: pool مخصّص لجلسات المستخدمين (تسجيل الدخول) بس، منفصل عن posDb.
 // نفس الـ double-fix عشان الجلسة تتحفظ وتتقرأ صح في pos_data schema.
-const sessionDb = new Pool({ connectionString: withSearchPath(DATABASE_URL, POS_SCHEMA), ssl: sslConfig, max: 4, idleTimeoutMillis: 30000, connectionTimeoutMillis: 5000 });
+const sessionDb = new Pool({ connectionString: withSearchPath(DATABASE_URL, POS_SCHEMA), ssl: sslConfig, max: 2, idleTimeoutMillis: 20000, connectionTimeoutMillis: 15000 });
+sessionDb.on('error', err => { console.error('[sessionDb Pool Error]', err.message); });
 sessionDb.on('connect', client => {
   client.query(`SET search_path TO ${POS_SCHEMA}, public`)
     .then(() => client.query(`SET app.pos_source = 'true'`))
@@ -305,6 +308,21 @@ const PG_SCHEMA_SQL = `
     date TEXT DEFAULT (NOW()::text),
     created_at TIMESTAMPTZ DEFAULT NOW()
   );
+  CREATE TABLE IF NOT EXISTS couriers (
+    id SERIAL PRIMARY KEY,
+    name TEXT NOT NULL,
+    phone TEXT NOT NULL,
+    username TEXT,
+    pin_code TEXT NOT NULL DEFAULT '1234',
+    vehicle_info TEXT DEFAULT 'موتوسيكل',
+    is_active BOOLEAN DEFAULT TRUE,
+    is_online BOOLEAN DEFAULT FALSE,
+    current_lat NUMERIC,
+    current_lng NUMERIC,
+    last_ping_at TIMESTAMPTZ,
+    push_subscription JSONB,
+    created_at TIMESTAMPTZ DEFAULT NOW()
+  );
 `;
 
 const MIGRATIONS = [
@@ -456,6 +474,41 @@ const MIGRATIONS = [
   "ALTER TABLE sales ADD COLUMN IF NOT EXISTS points_claimed_at TIMESTAMPTZ",
   "ALTER TABLE sales ADD COLUMN IF NOT EXISTS points_expires_at TIMESTAMPTZ",
   "ALTER TABLE customers ADD COLUMN IF NOT EXISTS points_expires_at TIMESTAMPTZ",
+  // W5: Courier, Delivery Tracking & GPS Migrations
+  `CREATE TABLE IF NOT EXISTS couriers (
+    id SERIAL PRIMARY KEY,
+    name TEXT NOT NULL,
+    phone TEXT NOT NULL,
+    username TEXT,
+    pin_code TEXT NOT NULL DEFAULT '1234',
+    vehicle_info TEXT DEFAULT 'موتوسيكل',
+    is_active BOOLEAN DEFAULT TRUE,
+    is_online BOOLEAN DEFAULT FALSE,
+    current_lat NUMERIC,
+    current_lng NUMERIC,
+    last_ping_at TIMESTAMPTZ,
+    push_subscription JSONB,
+    created_at TIMESTAMPTZ DEFAULT NOW()
+  )`,
+  "ALTER TABLE couriers ADD COLUMN IF NOT EXISTS username TEXT",
+  "ALTER TABLE sales ADD COLUMN IF NOT EXISTS courier_id INTEGER",
+  "ALTER TABLE sales ADD COLUMN IF NOT EXISTS delivery_status TEXT DEFAULT 'none'",
+  "ALTER TABLE sales ADD COLUMN IF NOT EXISTS tracking_token TEXT",
+  "ALTER TABLE sales ADD COLUMN IF NOT EXISTS clinic_lat NUMERIC",
+  "ALTER TABLE sales ADD COLUMN IF NOT EXISTS clinic_lng NUMERIC",
+  "ALTER TABLE sales ADD COLUMN IF NOT EXISTS assigned_at TIMESTAMPTZ",
+  "ALTER TABLE sales ADD COLUMN IF NOT EXISTS picked_up_at TIMESTAMPTZ",
+  "ALTER TABLE sales ADD COLUMN IF NOT EXISTS delivered_at TIMESTAMPTZ",
+  "ALTER TABLE sales ADD COLUMN IF NOT EXISTS driver_collected_cash NUMERIC DEFAULT 0",
+  "ALTER TABLE sales ADD COLUMN IF NOT EXISTS driver_collected_instapay NUMERIC DEFAULT 0",
+  "ALTER TABLE sales ADD COLUMN IF NOT EXISTS driver_collected_vodafone NUMERIC DEFAULT 0",
+  "ALTER TABLE sales ADD COLUMN IF NOT EXISTS driver_collection_notes TEXT",
+  "ALTER TABLE sales ADD COLUMN IF NOT EXISTS custody_settled BOOLEAN DEFAULT FALSE",
+  "ALTER TABLE sales ADD COLUMN IF NOT EXISTS custody_settled_at TIMESTAMPTZ",
+  "ALTER TABLE customers ADD COLUMN IF NOT EXISTS clinic_lat NUMERIC",
+  "ALTER TABLE customers ADD COLUMN IF NOT EXISTS clinic_lng NUMERIC",
+  "ALTER TABLE website_order_alerts ADD COLUMN IF NOT EXISTS clinic_lat NUMERIC",
+  "ALTER TABLE website_order_alerts ADD COLUMN IF NOT EXISTS clinic_lng NUMERIC",
   "UPDATE sales SET points_claimed = TRUE WHERE COALESCE(points_earned, 0) > 0 AND qr_claim_token IS NULL",
   "UPDATE customers SET points_expires_at = NOW() + INTERVAL '30 days' WHERE COALESCE(points_balance, 0) > 0 AND points_expires_at IS NULL",
   `UPDATE sales SET payment_method = 'pickup', delivery_type = 'pickup', delivery_amount = 0
@@ -476,6 +529,10 @@ const PUBLIC_CUSTOMERS_MIGRATIONS = [
   "ALTER TABLE public.customers ADD COLUMN IF NOT EXISTS token TEXT",
   "ALTER TABLE public.customers ADD COLUMN IF NOT EXISTS points_balance INTEGER DEFAULT 0",
   "ALTER TABLE public.customers ADD COLUMN IF NOT EXISTS points_expires_at TIMESTAMPTZ",
+  "ALTER TABLE public.customers ADD COLUMN IF NOT EXISTS clinic_lat NUMERIC",
+  "ALTER TABLE public.customers ADD COLUMN IF NOT EXISTS clinic_lng NUMERIC",
+  "ALTER TABLE public.orders ADD COLUMN IF NOT EXISTS clinic_lat NUMERIC",
+  "ALTER TABLE public.orders ADD COLUMN IF NOT EXISTS clinic_lng NUMERIC",
 ];
 
 // Migrations that run on the PUBLIC schema (Supabase website DB).
@@ -775,6 +832,9 @@ const DEFAULT_SETTINGS = {
   currency: 'جنيه',
   currency_en: 'EGP',
   auto_print: '1',
+  store_lat: '31.111417',
+  store_lng: '29.787056',
+  store_location_label: 'العجمي - شارع فضة / مول عجمي ستار',
 };
 
 async function initDb() {
