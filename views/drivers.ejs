@@ -108,11 +108,6 @@
 
     <!-- Action Controls -->
     <div class="flex flex-wrap items-center gap-2">
-      <a href="<%= base %>/driver/takey" target="_blank"
-        class="h-9 px-3.5 rounded-xl bg-blue-600/80 hover:bg-blue-500 text-white border border-blue-400/40 text-xs font-bold inline-flex items-center gap-1.5 shadow-lg shadow-blue-900/40 transition">
-        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
-        <span>بوابة د. تقي (/driver/takey)</span>
-      </a>
       <button onclick="openStoreLocationModal()"
         class="h-9 px-3 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.08] text-slate-200 text-xs font-bold inline-flex items-center gap-1.5 transition">
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
@@ -605,13 +600,12 @@ function renderMapMarkers() {
   const { store_location: store, couriers } = _couriersData;
   if (!_posMap) {
     _posMap = L.map('posDriversMap').setView([store.lat, store.lng], 13);
-    _posTileLayer = L.tileLayer(window.dtTileUrl ? window.dtTileUrl() : 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
-      attribution: '&copy; OpenStreetMap &copy; CARTO', subdomains: 'abcd', maxZoom: 20
-    }).addTo(_posMap);
+    _posTileLayer = window.dtAttachGoogleMaps
+      ? window.dtAttachGoogleMaps(L, _posMap)
+      : L.tileLayer('https://mt{s}.google.com/vt/lyrs=m,traffic&hl=ar&x={x}&y={y}&z={z}', {
+          attribution: '&copy; Google Maps', subdomains: ['0','1','2','3'], maxZoom: 20
+        }).addTo(_posMap);
     _posMapLayer = L.layerGroup().addTo(_posMap);
-    window.addEventListener('dt-theme-change', () => {
-      if (_posTileLayer && window.dtTileUrl) _posTileLayer.setUrl(window.dtTileUrl());
-    });
   }
   _posMapLayer.clearLayers();
   L.marker([store.lat, store.lng], {

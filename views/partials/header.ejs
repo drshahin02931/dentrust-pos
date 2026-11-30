@@ -599,11 +599,52 @@
       if (act) window.animateTo(document.getElementById('sbSliderPill'), act);
     });
 
-    /* ── Helper for CARTO Dark Matter / Voyager Map Tiles (zero 403!) ── */
-    window.dtTileUrl = function() {
-      return document.documentElement.classList.contains('dt-dark')
-        ? 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png'
-        : 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png';
+    /* ── Disable Chrome AutoFill on all POS inputs (except /login) ── */
+    (function disablePosAutofill() {
+      var uName = <%- JSON.stringify((typeof currentUser !== 'undefined' && currentUser && currentUser.username) ? currentUser.username : '') %>;
+      function scrub(root) {
+        if (!root || !root.querySelectorAll) return;
+        root.querySelectorAll('input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not([type="submit"]):not([type="button"])').forEach(function(inp) {
+          if (inp.closest('#changePwModal')) return;
+          if (!inp.hasAttribute('data-allow-autofill')) {
+            inp.setAttribute('autocomplete', 'off');
+            inp.setAttribute('data-lpignore', 'true');
+            inp.setAttribute('data-form-type', 'other');
+          }
+          if (uName && !inp.dataset.dtUserTyped && inp.value === uName && !inp.defaultValue) {
+            inp.value = '';
+          }
+          if (!inp.dataset.dtAfBound) {
+            inp.dataset.dtAfBound = '1';
+            inp.addEventListener('input', function(e) { if (e.isTrusted) inp.dataset.dtUserTyped = '1'; });
+          }
+        });
+      }
+      window.addEventListener('DOMContentLoaded', function() {
+        scrub(document);
+        setTimeout(function() { scrub(document); }, 250);
+        setTimeout(function() { scrub(document); }, 700);
+        try {
+          new MutationObserver(function(muts) {
+            muts.forEach(function(m) { m.addedNodes.forEach(function(n) { if (n.nodeType === 1) scrub(n); }); });
+          }).observe(document.body, { childList: true, subtree: true });
+        } catch(_) {}
+      });
+    })();
+
+    /* ── Helper for Google Maps Arabic Tiles (Live Traffic + Roads + Satellite, Zero API Key) ── */
+    window.dtTileUrl = function(mode) {
+      if (mode === 'satellite') return 'https://mt{s}.google.com/vt/lyrs=y&hl=ar&x={x}&y={y}&z={z}';
+      if (mode === 'roads') return 'https://mt{s}.google.com/vt/lyrs=m&hl=ar&x={x}&y={y}&z={z}';
+      return 'https://mt{s}.google.com/vt/lyrs=m,traffic&hl=ar&x={x}&y={y}&z={z}';
+    };
+    window.dtAttachGoogleMaps = function(L, map) {
+      var traffic = L.tileLayer(window.dtTileUrl('traffic'), { attribution: '&copy; Google Maps', subdomains: ['0','1','2','3'], maxZoom: 20 });
+      var roads = L.tileLayer(window.dtTileUrl('roads'), { attribution: '&copy; Google Maps', subdomains: ['0','1','2','3'], maxZoom: 20 });
+      var satellite = L.tileLayer(window.dtTileUrl('satellite'), { attribution: '&copy; Google Maps', subdomains: ['0','1','2','3'], maxZoom: 20 });
+      traffic.addTo(map);
+      L.control.layers({ '🚦 شوارع + زحمة لايف': traffic, '🗺️ شوارع': roads, '🛰️ قمر صناعي': satellite }, null, { position: 'topleft' }).addTo(map);
+      return traffic;
     };
   })();
   </script>

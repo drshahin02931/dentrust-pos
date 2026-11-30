@@ -825,7 +825,9 @@ function initOrUpdateMap() {
   const store = driverState.store_location;
   if (!driverMap) {
     driverMap = L.map('driverMiniMap').setView([c.current_lat, c.current_lng], 13);
-    L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', { attribution: '&copy; OpenStreetMap &copy; CARTO', subdomains: 'abcd', maxZoom: 20 }).addTo(driverMap);
+    const gmTraffic = L.tileLayer('https://mt{s}.google.com/vt/lyrs=m,traffic&hl=ar&x={x}&y={y}&z={z}', { attribution: '&copy; Google Maps', subdomains: ['0','1','2','3'], maxZoom: 20 }).addTo(driverMap);
+    const gmSat = L.tileLayer('https://mt{s}.google.com/vt/lyrs=y&hl=ar&x={x}&y={y}&z={z}', { attribution: '&copy; Google Maps', subdomains: ['0','1','2','3'], maxZoom: 20 });
+    L.control.layers({ '🚦 زحمة لايف': gmTraffic, '🛰️ قمر صناعي': gmSat }, null, { position: 'topleft' }).addTo(driverMap);
     driverMarkersLayer = L.layerGroup().addTo(driverMap);
   }
   driverMarkersLayer.clearLayers();

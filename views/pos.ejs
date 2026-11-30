@@ -2716,9 +2716,13 @@ function toggleQuickClinicMap() {
     const curLng = parseFloat(document.getElementById("qcl-lng").value) || 29.787056;
     if (!_qclMap) {
       _qclMap = L.map("qcl-mini-map").setView([curLat, curLng], 13);
-      L.tileLayer(window.dtTileUrl ? window.dtTileUrl() : "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", {
-        attribution: "&copy; OpenStreetMap &copy; CARTO", subdomains: "abcd", maxZoom: 20
-      }).addTo(_qclMap);
+      if (window.dtAttachGoogleMaps) {
+        window.dtAttachGoogleMaps(L, _qclMap);
+      } else {
+        L.tileLayer("https://mt{s}.google.com/vt/lyrs=m,traffic&hl=ar&x={x}&y={y}&z={z}", {
+          attribution: "&copy; Google Maps", subdomains: ["0","1","2","3"], maxZoom: 20
+        }).addTo(_qclMap);
+      }
       _qclMap.on("click", (e) => setQuickClinicPin(e.latlng.lat, e.latlng.lng, false));
     }
     setTimeout(() => { _qclMap.invalidateSize(); }, 80);

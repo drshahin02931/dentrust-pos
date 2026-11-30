@@ -161,7 +161,9 @@ async function fetchTracking() {
     const centerLng = data.courier ? data.courier.lng : data.store.lng;
     if (!trackMap) {
       trackMap = L.map('doctorTrackMap').setView([centerLat, centerLng], 13);
-      L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', { attribution: '&copy; OpenStreetMap &copy; CARTO', subdomains: 'abcd', maxZoom: 20 }).addTo(trackMap);
+      const gmTraffic = L.tileLayer('https://mt{s}.google.com/vt/lyrs=m,traffic&hl=ar&x={x}&y={y}&z={z}', { attribution: '&copy; Google Maps', subdomains: ['0','1','2','3'], maxZoom: 20 }).addTo(trackMap);
+      const gmSat = L.tileLayer('https://mt{s}.google.com/vt/lyrs=y&hl=ar&x={x}&y={y}&z={z}', { attribution: '&copy; Google Maps', subdomains: ['0','1','2','3'], maxZoom: 20 });
+      L.control.layers({ '🚦 شوارع + زحمة لايف': gmTraffic, '🛰️ قمر صناعي': gmSat }, null, { position: 'topleft' }).addTo(trackMap);
       trackLayer = L.layerGroup().addTo(trackMap);
     }
     trackLayer.clearLayers();

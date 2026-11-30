@@ -11,19 +11,19 @@
       <div class="p-5 space-y-4">
         <div>
           <label class="text-xs font-semibold text-gray-600 block mb-1">كلمة المرور الحالية</label>
-          <input id="cpCurrent" type="password" autocomplete="current-password"
+          <input id="cpCurrent" type="text" disabled autocomplete="off"
             class="w-full border-2 border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-blue-400"
             placeholder="••••••••"/>
         </div>
         <div>
           <label class="text-xs font-semibold text-gray-600 block mb-1">كلمة المرور الجديدة</label>
-          <input id="cpNew" type="password" autocomplete="new-password"
+          <input id="cpNew" type="text" disabled autocomplete="off"
             class="w-full border-2 border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-blue-400"
             placeholder="4 أحرف على الأقل"/>
         </div>
         <div>
           <label class="text-xs font-semibold text-gray-600 block mb-1">تأكيد كلمة المرور الجديدة</label>
-          <input id="cpConfirm" type="password" autocomplete="new-password"
+          <input id="cpConfirm" type="text" disabled autocomplete="off"
             class="w-full border-2 border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-blue-400"
             placeholder="••••••••"/>
         </div>
@@ -45,9 +45,13 @@
   <script>
   const _BASE_PATH = "<%= base %>";
   function openChangePw() {
-    document.getElementById("cpCurrent").value = "";
-    document.getElementById("cpNew").value = "";
-    document.getElementById("cpConfirm").value = "";
+    ["cpCurrent", "cpNew", "cpConfirm"].forEach(id => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.disabled = false;
+      el.type = "password";
+      el.value = "";
+    });
     document.getElementById("cpError").classList.add("hidden");
     document.getElementById("cpSuccess").classList.add("hidden");
     document.getElementById("cpSubmitBtn").disabled = false;
@@ -55,6 +59,13 @@
     setTimeout(() => document.getElementById("cpCurrent").focus(), 100);
   }
   function closeChangePw() {
+    ["cpCurrent", "cpNew", "cpConfirm"].forEach(id => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.value = "";
+      el.type = "text";
+      el.disabled = true;
+    });
     document.getElementById("changePwModal").classList.add("hidden");
   }
   async function submitChangePw() {
