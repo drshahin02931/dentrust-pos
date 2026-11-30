@@ -178,6 +178,36 @@
     }
 
     /* Apple / Vercel #06080F Surface System (GPU-light, 60fps!) */
+    html.dt-light .text-white:not([class*="bg-blue-6"]):not([class*="bg-blue-7"]):not([class*="bg-emerald-6"]):not([class*="bg-emerald-7"]):not([class*="bg-red-"]):not([class*="bg-rose-6"]):not([class*="bg-amber-"]):not([class*="bg-purple-6"]):not([class*="bg-indigo-"]):not([class*="bg-slate-8"]):not([class*="bg-slate-9"]):not(.dt-keep-white) {
+      color: #0f172a !important;
+    }
+    html.dt-light .text-slate-100, html.dt-light .text-slate-200, html.dt-light .text-slate-300 { color: #1e293b !important; }
+    html.dt-light .text-slate-400 { color: #475569 !important; }
+    html.dt-light .text-sky-200, html.dt-light .text-sky-300 { color: #0369a1 !important; }
+    html.dt-light .text-blue-200, html.dt-light .text-blue-300 { color: #1d4ed8 !important; }
+    html.dt-light .text-emerald-200, html.dt-light .text-emerald-300, html.dt-light .text-emerald-400 { color: #047857 !important; }
+    html.dt-light .text-amber-200, html.dt-light .text-amber-300 { color: #b45309 !important; }
+    html.dt-light .text-rose-200, html.dt-light .text-rose-300 { color: #be123c !important; }
+    html.dt-light .bg-white\/\[0\.03\], html.dt-light .bg-white\/\[0\.05\], html.dt-light .bg-white\/\[0\.06\] {
+      background-color: #f1f5f9 !important;
+      border-color: #cbd5e1 !important;
+      color: #1e293b !important;
+    }
+    html.dt-light .border-white\/\[0\.07\], html.dt-light .border-white\/\[0\.08\], html.dt-light .border-white\/\[0\.06\] {
+      border-color: #e2e8f0 !important;
+    }
+    html.dt-light .dt-sub-bar {
+      background: #e2e8f0 !important;
+      border-color: #cbd5e1 !important;
+    }
+    html.dt-light .dt-tab-btn { color: #475569 !important; }
+    html.dt-light .dt-tab-btn.active { color: #0f172a !important; }
+    html.dt-light #drvSubPill {
+      background: #ffffff !important;
+      border-color: #cbd5e1 !important;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08) !important;
+    }
+
     html.dt-dark .dt-glass-card,
     html.dt-dark .bg-white {
       background: rgba(11, 15, 25, 0.82) !important;
@@ -249,9 +279,9 @@
   <aside id="posSidebar" class="no-print">
     <div class="h-[54px] px-3 flex items-center justify-between border-b border-white/[0.07] shrink-0">
       <div class="flex items-center gap-2.5 min-w-0">
-        <span class="w-8 h-8 rounded-xl bg-blue-600/20 border border-blue-400/30 flex items-center justify-center text-sky-400 shrink-0">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v4"/><path d="M12 18v4"/><path d="M4.93 4.93l2.83 2.83"/><path d="M16.24 16.24l2.83 2.83"/><path d="M2 12h4"/><path d="M18 12h4"/></svg>
-        </span>
+        <button type="button" onclick="toggleSidebar()" class="hidden lg:flex w-9 h-9 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.08] items-center justify-center text-slate-200 transition shrink-0" title="فتح / طي القائمة">
+          <svg id="sbToggleIcon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
         <span class="sb-lbl text-sm font-bold tracking-tight text-white">
           <% if (typeof settings !== 'undefined' && settings && settings.store_name && settings.store_name !== 'اسم المحل') { %>
             <span id="navStoreName"><%= settings.store_name %></span>
@@ -260,10 +290,7 @@
           <% } %>
         </span>
       </div>
-      <button type="button" onclick="toggleSidebar()" class="hidden lg:flex w-7 h-7 rounded-lg bg-white/[0.05] hover:bg-white/[0.10] border border-white/[0.08] items-center justify-center text-slate-300 transition shrink-0" title="فتح / طي القائمة">
-        <svg id="sbToggleIcon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
-      </button>
-      <button type="button" onclick="closeMobileSidebar()" class="lg:hidden w-7 h-7 rounded-lg bg-white/[0.06] text-slate-300 flex items-center justify-center text-base">×</button>
+      <button type="button" onclick="closeMobileSidebar()" class="lg:hidden w-8 h-8 rounded-lg bg-white/[0.06] text-slate-300 flex items-center justify-center text-base">×</button>
     </div>
 
     <div id="sbLinksTrack">
