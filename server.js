@@ -17,7 +17,7 @@ const ExcelJS = require('exceljs');
 const { posDb, dentrustDb, sessionDb, initDb, seedManager, verifyPassword, hashPassword, getSettings, ALL_PERMS, EMPLOYEE_DEFAULT_PERMS } = require('./db');
 const { EGYPT_GOVERNORATES, normalizeArabicText, parseEgyptianAddress, normalizeEgyptianAddresses } = require('./address-parser');
 const { processAndUploadProductImage } = require('./image-uploader');
-const { registerCourierRoutes, resolveCoordsFromAddressText } = require('./courier-routes');
+const { registerCourierRoutes, sendCourierPush, resolveCoordsFromAddressText } = require('./courier-routes');
 
 const BASE = (process.env.BASE_PATH || '').replace(/\/$/, '');
 const PORT = parseInt(process.env.PORT || '5000', 10);
@@ -2363,7 +2363,7 @@ app.post(`${BASE}/api/sales`, async (req, res) => {
           `UPDATE sales SET courier_id=$1, delivery_status=$2, tracking_token=$3, clinic_lat=$4, clinic_lng=$5, assigned_at=NOW() WHERE id=$6`,
           [reqCourierId, deliveryStatus, trackingToken, cLat, cLng, saleId]
         );
-        const { rows: [cInfo] } = await client.query('SELECT id, name, phone FROM couriers WHERE id=$1', [reqCourierId]).catch(() => ({ rows: [] }));
+        const { rows: [cInfo] } = await client.query('SELECT id, name, phone, username FROM couriers WHERE id=$1', [reqCourierId]).catch(() => ({ rows: [] }));
         if (cInfo) assignedCourierInfo = cInfo;
         await client.query('RELEASE SAVEPOINT sp_sale_courier');
       } catch (_scErr) {
@@ -2618,6 +2618,16 @@ app.post(`${BASE}/api/sales`, async (req, res) => {
       }
     }
     await client.query('COMMIT');
+    if (assignedCourierInfo && assignedCourierInfo.id) {
+      sendCourierPush(
+        posDb,
+        webpush,
+        assignedCourierInfo.id,
+        `🛵 طلبية توصيل جديدة #${saleId}`,
+        `د. ${customerNameFree || 'عميل'} — ${clinicAddress || 'توصيل للعيادة'} (${total} ج)`,
+        `/driver/${assignedCourierInfo.username || 'takey'}`
+      ).catch(() => {});
+    }
 
     let lowStock = [];
     if (lowStockItemIds.length > 0) {
@@ -2798,8 +2808,20 @@ app.post(`${BASE}/api/sales/:sid/convert-to-credit`, async (req, res) => {
       });
     }
 
-    const paidKey = method === 'instapay' ? 'instapay' : 'cash';
-    const splitJson = paid > 0 ? JSON.stringify({ cash: paidKey === 'cash' ? paid : 0, instapay: paidKey === 'instapay' ? paid : 0 }) : null;
+    const paidKey = ['instapay', 'vodafone', 'cash'].includes(String(d.paid_method || '').toLowerCase())
+      ? String(d.paid_method).toLowerCase()
+      : (method === 'instapay' ? 'instapay' : (method === 'vodafone' ? 'vodafone' : 'cash'));
+    const paidVodaFee = paidKey === 'vodafone' && paid > 0 ? Math.ceil(paid * 0.01) : 0;
+    const splitJson = paid > 0
+      ? JSON.stringify({
+          cash: paidKey === 'cash' ? paid : 0,
+          instapay: paidKey === 'instapay' ? paid : 0,
+          vodafone: paidKey === 'vodafone' ? paid : 0,
+          vodafone_fee: paidVodaFee,
+          vodafone_gross: paidKey === 'vodafone' ? (paid + paidVodaFee) : 0,
+          credit: debt
+        })
+      : null;
 
     await client.query(
       `UPDATE sales SET payment_method='credit', amount_received=$1, change_due=0, payment_split=$2 WHERE id=$3`,
@@ -5718,6 +5740,7 @@ async function ensureCapitalTables() {
   )`).catch(() => {});
   await posDb.query('ALTER TABLE company_assets ADD COLUMN IF NOT EXISTS annual_growth_pct NUMERIC DEFAULT 0').catch(() => {});
   await posDb.query('ALTER TABLE company_assets ADD COLUMN IF NOT EXISTS manual_current_value_egp NUMERIC DEFAULT 0').catch(() => {});
+  await posDb.query('ALTER TABLE company_assets ADD COLUMN IF NOT EXISTS vehicle_subtype TEXT').catch(() => {});
   await posDb.query(`CREATE TABLE IF NOT EXISTS capital_snapshots (
     snapshot_date TEXT PRIMARY KEY,
     inventory_cost NUMERIC DEFAULT 0,
@@ -5866,16 +5889,24 @@ async function computeCapitalSummary(forceRefresh = false) {
   const customerDebts = r2(debtRow?.total_debt || 0);
   const debtorsCount = parseInt(debtRow?.debtors_count || 0, 10);
 
-  // 4. Company assets (Gold by gram/karat + USD + Real Estate)
+  // 4. Company assets (Gold by gram/karat + USD + Real Estate + Vehicles)
   const { rows: assetsRaw } = await posDb.query(
     'SELECT * FROM company_assets ORDER BY purchase_date DESC, id DESC'
   ).catch(() => ({ rows: [] }));
-  let assetsValue = 0, assetsCost = 0, totalUsd = 0, totalRealEstate = 0;
+  let assetsValue = 0, assetsCost = 0, totalUsd = 0, totalRealEstate = 0, totalVehicles = 0;
   const goldByKarat = { 24: 0, 21: 0, 18: 0, 218: 0 };
+  const byType = {
+    gold:        { value: 0, cost: 0, diff: 0, pct: 0, count: 0, monthly_rate_pct: 0, daily_change_egp: 0 },
+    usd:         { value: 0, cost: 0, diff: 0, pct: 0, count: 0, monthly_rate_pct: 0, daily_change_egp: 0 },
+    real_estate: { value: 0, cost: 0, diff: 0, pct: 0, count: 0, monthly_rate_pct: 0, daily_change_egp: 0 },
+    vehicle:     { value: 0, cost: 0, diff: 0, pct: 0, count: 0, monthly_rate_pct: 0, daily_change_egp: 0 },
+  };
   const assets = assetsRaw.map(a => {
     const cost = r2(a.purchase_total_egp);
     let curVal = 0;
     let unitRate = 0;
+    const pDateMs = a.purchase_date ? new Date(a.purchase_date).getTime() : Date.now();
+    const daysElapsed = (!isNaN(pDateMs) && pDateMs < Date.now()) ? Math.max(0, (Date.now() - pDateMs) / (1000 * 60 * 60 * 24)) : 0;
     if (a.asset_type === 'gold') {
       const k = parseInt(a.karat || 21, 10);
       const grams = parseFloat(a.weight_grams || 0);
@@ -5890,14 +5921,29 @@ async function computeCapitalSummary(forceRefresh = false) {
     } else if (a.asset_type === 'real_estate') {
       const annualPct = Math.max(0, parseFloat(a.annual_growth_pct || 0));
       const manualBase = parseFloat(a.manual_current_value_egp || 0);
-      const pDateMs = a.purchase_date ? new Date(a.purchase_date).getTime() : Date.now();
-      const daysElapsed = (!isNaN(pDateMs) && pDateMs < Date.now()) ? ((Date.now() - pDateMs) / (1000 * 60 * 60 * 24)) : 0;
       curVal = manualBase > 0 ? r2(manualBase) : r2(cost * (1 + (annualPct / 100) * (daysElapsed / 365)));
       totalRealEstate = r2(totalRealEstate + curVal);
+    } else if (a.asset_type === 'vehicle') {
+      const depPct = Math.max(0, parseFloat(a.annual_growth_pct || 15));
+      const manualBase = parseFloat(a.manual_current_value_egp || 0);
+      curVal = manualBase > 0 ? r2(manualBase) : Math.max(0, r2(cost * (1 - (depPct / 100) * (daysElapsed / 365))));
+      totalVehicles = r2(totalVehicles + curVal);
     }
     const diff = r2(curVal - cost);
+    const monthsElapsed = Math.max(1 / 30, daysElapsed / 30);
+    const monthlyRatePct = cost > 0 ? r2(((diff / cost) * 100) / Math.max(1, monthsElapsed)) : 0;
+    const dailyChangeEgp = daysElapsed >= 1 ? r2(diff / daysElapsed) : (a.asset_type === 'vehicle' ? r2(-(cost * (parseFloat(a.annual_growth_pct || 15) / 100)) / 365) : 0);
+
     assetsValue += curVal;
     assetsCost += cost;
+    const bucket = byType[a.asset_type];
+    if (bucket) {
+      bucket.value = r2(bucket.value + curVal);
+      bucket.cost = r2(bucket.cost + cost);
+      bucket.diff = r2(bucket.diff + diff);
+      bucket.daily_change_egp = r2(bucket.daily_change_egp + dailyChangeEgp);
+      bucket.count++;
+    }
     return {
       ...a,
       karat: parseInt(a.karat || 21, 10),
@@ -5905,12 +5951,19 @@ async function computeCapitalSummary(forceRefresh = false) {
       usd_amount: parseFloat(a.usd_amount || 0),
       annual_growth_pct: parseFloat(a.annual_growth_pct || 0),
       manual_current_value_egp: parseFloat(a.manual_current_value_egp || 0),
+      vehicle_subtype: a.vehicle_subtype || '',
       purchase_total_egp: cost,
       unit_rate_today: unitRate,
       current_value_egp: curVal,
       profit_loss_egp: diff,
-      profit_loss_pct: cost > 0 ? r2((diff / cost) * 100) : 0
+      profit_loss_pct: cost > 0 ? r2((diff / cost) * 100) : 0,
+      monthly_rate_pct: monthlyRatePct,
+      daily_change_egp: dailyChangeEgp,
     };
+  });
+  Object.values(byType).forEach(bt => {
+    bt.pct = bt.cost > 0 ? r2((bt.diff / bt.cost) * 100) : 0;
+    bt.monthly_rate_pct = bt.cost > 0 ? r2((bt.daily_change_egp * 30 / bt.cost) * 100) : 0;
   });
 
   inventoryCost = r2(inventoryCost);
@@ -6073,7 +6126,9 @@ async function computeCapitalSummary(forceRefresh = false) {
       gold_grams_18: goldByKarat[18],
       gold_grams_pound: goldByKarat[218],
       real_estate_value: totalRealEstate,
+      vehicles_value: totalVehicles,
     },
+    assets_by_type: byType,
     assets,
     growth_series: months,
     snapshots: snapRows.rows,
@@ -6166,16 +6221,17 @@ app.post(`${BASE}/api/accounting/capital/assets`, async (req, res) => {
     await ensureCapitalTables();
     const {
       asset_type, karat, weight_grams, usd_amount, purchase_total_egp,
-      purchase_date, notes, annual_growth_pct, manual_current_value_egp
+      purchase_date, notes, annual_growth_pct, manual_current_value_egp, vehicle_subtype
     } = req.body || {};
-    if (!['gold', 'usd', 'real_estate'].includes(asset_type)) {
-      return res.status(400).json({ error: 'نوع الأصل لازم يكون دهب أو دولار أو عقار' });
+    if (!['gold', 'usd', 'real_estate', 'vehicle'].includes(asset_type)) {
+      return res.status(400).json({ error: 'نوع الأصل لازم يكون دهب أو دولار أو عقار أو مركبة' });
     }
     const cost = parseFloat(purchase_total_egp);
-    if (isNaN(cost) || cost < 0 || (asset_type === 'real_estate' && cost <= 0)) {
+    if (isNaN(cost) || cost < 0 || ((asset_type === 'real_estate' || asset_type === 'vehicle') && cost <= 0)) {
       return res.status(400).json({ error: 'أدخل سعر شراء صحيح بالجنيه' });
     }
     let k = 21, grams = 0, usd = 0, growthPct = 0, manualVal = 0;
+    const vSubtype = asset_type === 'vehicle' ? String(vehicle_subtype || 'scooter').trim() : '';
     if (asset_type === 'gold') {
       k = parseInt(karat || 21, 10);
       if (![24, 21, 18, 218].includes(k)) k = 21;
@@ -6189,14 +6245,19 @@ app.post(`${BASE}/api/accounting/capital/assets`, async (req, res) => {
       growthPct = (!isNaN(gp) && gp >= 0) ? gp : 20;
       const mv = parseFloat(manual_current_value_egp || 0);
       manualVal = (!isNaN(mv) && mv > 0) ? r2(mv) : 0;
+    } else if (asset_type === 'vehicle') {
+      const dp = parseFloat(annual_growth_pct);
+      growthPct = (!isNaN(dp) && dp >= 0) ? dp : 15; // annual depreciation % for vehicles
+      const mv = parseFloat(manual_current_value_egp || 0);
+      manualVal = (!isNaN(mv) && mv > 0) ? r2(mv) : 0;
     }
     const pDate = (purchase_date && /^\d{4}-\d{2}-\d{2}$/.test(purchase_date))
       ? purchase_date
       : new Date().toISOString().slice(0, 10);
     const { rows: [inserted] } = await posDb.query(
-      `INSERT INTO company_assets (asset_type, karat, weight_grams, usd_amount, purchase_total_egp, annual_growth_pct, manual_current_value_egp, notes, purchase_date)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING *`,
-      [asset_type, k, grams, usd, r2(cost), growthPct, manualVal, (notes || '').trim(), pDate]
+      `INSERT INTO company_assets (asset_type, karat, weight_grams, usd_amount, purchase_total_egp, annual_growth_pct, manual_current_value_egp, vehicle_subtype, notes, purchase_date)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING *`,
+      [asset_type, k, grams, usd, r2(cost), growthPct, manualVal, vSubtype, (notes || '').trim(), pDate]
     );
     res.status(201).json({ ok: true, asset: inserted });
   } catch (err) {
@@ -14875,7 +14936,7 @@ async function backfillHistoricalMovements(force = false) {
 }
 
 // Register W5 Courier, Driver App & Live GPS Tracking Routes
-registerCourierRoutes(app, { posDb, BASE, isMgr, webCors, renderPage, getSettings });
+registerCourierRoutes(app, { posDb, BASE, isMgr, webCors, renderPage, getSettings, webpush });
 
 // ── Start Server ──────────────────────────────────────────────────────────────
 

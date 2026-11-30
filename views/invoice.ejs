@@ -81,11 +81,13 @@ const _sp = (() => {
     return typeof sale.payment_split === 'string' ? JSON.parse(sale.payment_split) : sale.payment_split;
   } catch (_) { return {}; }
 })();
+const _origTotal = parseFloat(sale.total_amount || 0);
+const _retRatio = (_totalRet > 0 && _origTotal > 0) ? Math.max(0, _netTotal / _origTotal) : 1;
 const _vodaNet = sale.payment_method === 'vodafone'
   ? _netTotal
-  : (parseFloat(_sp.vodafone) || 0);
+  : Math.round(((parseFloat(_sp.vodafone) || 0) * _retRatio) * 100) / 100;
 const _vodaFee = _vodaNet > 0
-  ? (sale.payment_method === 'vodafone'
+  ? (sale.payment_method === 'vodafone' || _totalRet > 0
       ? Math.ceil(_vodaNet * 0.01)
       : (parseFloat(sale.vodafone_fee || _sp.vodafone_fee) || Math.ceil(_vodaNet * 0.01)))
   : 0;

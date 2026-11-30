@@ -247,10 +247,20 @@
       </div>
 
       <!-- Final Total box -->
-      <div class="bg-blue-50 rounded-xl p-3 text-center">
+      <div class="bg-blue-50 rounded-xl p-3 text-center space-y-1.5">
         <div class="text-sm text-blue-600 font-medium" data-ar="إجمالي الدفع" data-en="Total Due">إجمالي الدفع</div>
         <div id="finalTotal" class="text-3xl font-black text-blue-700">0.00</div>
         <div class="text-xs text-blue-500" id="currencyLabel">جنيه مصري</div>
+        <div id="vodaTotalBreakdownBox" class="hidden mt-2 pt-2 border-t border-red-200/60 bg-red-50/80 rounded-xl px-3 py-2 text-xs space-y-1">
+          <div class="flex items-center justify-between text-red-700 font-bold">
+            <span>📲 + 1% رسوم فودافون كاش</span>
+            <span id="vodaTotalFeeVal">+0 ج</span>
+          </div>
+          <div class="flex items-center justify-between text-sm font-black text-red-700 border-t border-red-200/60 pt-1">
+            <span>المطلوب تحويله كله</span>
+            <span id="vodaGrandTotalVal">0.00 ج</span>
+          </div>
+        </div>
       </div>
 
       <!-- 3-Channel Received Breakdown (نقدي + InstaPay + Vodafone Cash 1%) -->
@@ -468,12 +478,24 @@
       <label class="text-xs font-semibold text-gray-700 block mb-1">هاتف العيادة (اختياري)</label>
       <input id="qcl-phone" type="tel" class="w-full border rounded-xl px-3 py-2 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-blue-300" placeholder="01xxxxxxxxx"/>
     </div>
-    <div class="bg-blue-50/70 border border-blue-200 rounded-xl p-2.5 flex items-center justify-between gap-2">
-      <div>
-        <div class="text-[11px] font-bold text-blue-900">📍 إحداثيات العيادة على الخريطة (GPS)</div>
-        <div id="qcl-coords-lbl" class="text-[10px] font-mono text-gray-500">اختياري — يستخدم لتوجيه الطيار</div>
+    <div class="bg-blue-50/70 border border-blue-200 rounded-xl p-2.5 space-y-2">
+      <div class="flex items-center justify-between gap-2">
+        <div>
+          <div class="text-[11px] font-bold text-blue-900">📍 إحداثيات العيادة على الخريطة (GPS)</div>
+          <div id="qcl-coords-lbl" class="text-[10px] font-mono text-gray-500">الصق الإحداثيات أو حدد الدبوس على الخريطة</div>
+        </div>
+        <div class="flex items-center gap-1 shrink-0">
+          <button type="button" onclick="toggleQuickClinicMap()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-bold px-2 py-1.5 rounded-lg">🗺️ خريطة</button>
+          <button type="button" onclick="captureQuickClinicGps()" class="bg-blue-600 hover:bg-blue-700 text-white text-[10px] font-bold px-2 py-1.5 rounded-lg">📍 GPS</button>
+        </div>
       </div>
-      <button type="button" onclick="captureQuickClinicGps()" class="bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-bold px-2.5 py-1.5 rounded-lg shrink-0">📍 لقط GPS</button>
+      <input id="qcl-coords-input" type="text" dir="ltr" oninput="parseQuickClinicCoordsInput(this.value)"
+        class="w-full border rounded-lg px-2.5 py-1.5 text-[11px] font-mono"
+        placeholder="31.1060, 29.7540 أو رابط Google Maps"/>
+      <div id="qcl-mini-map-wrap" class="hidden">
+        <div id="qcl-mini-map" style="height:190px;border-radius:10px;border:1px solid rgba(255,255,255,0.12);z-index:1;"></div>
+        <div class="text-[10px] text-gray-400 mt-1 text-center">اضغط في أي مكان على الخريطة لوضع دبوس العيادة</div>
+      </div>
       <input type="hidden" id="qcl-lat"/><input type="hidden" id="qcl-lng"/>
     </div>
     <div id="qclError" class="hidden text-xs text-red-600 bg-red-50 rounded-lg p-2 font-medium"></div>
@@ -1822,10 +1844,23 @@ function updatePaymentCalculations() {
   const st = computePosPaymentState();
   const subBanner = document.getElementById("vodaSubBanner");
   const fullReqEl = document.getElementById("vodaFullReqAmt");
+  const isVodaMode = (paymentType === "cash" && paymentSub === "vodafone" && st.total > 0);
+  const fullVodaFee = st.total > 0 ? Math.ceil(st.total * 0.01) : 0;
+  const fullVodaGrand = st.total + fullVodaFee;
   if (subBanner && fullReqEl) {
-    const reqAll = Math.round(st.total * 1.01 * 100) / 100;
-    fullReqEl.textContent = reqAll;
-    subBanner.classList.toggle("hidden", !(paymentType === "cash" && paymentSub === "vodafone" && st.total > 0));
+    fullReqEl.textContent = fullVodaGrand.toFixed(2).replace(/\.00$/, "");
+    subBanner.classList.toggle("hidden", !isVodaMode);
+  }
+  const vodaBox = document.getElementById("vodaTotalBreakdownBox");
+  if (vodaBox) {
+    const showBox = isVodaMode || st.vodaFee > 0;
+    vodaBox.classList.toggle("hidden", !showBox);
+    if (showBox) {
+      const displayFee = st.vodaFee > 0 ? st.vodaFee : fullVodaFee;
+      const displayGrand = st.vodaFee > 0 ? (st.total + st.vodaFee) : fullVodaGrand;
+      document.getElementById("vodaTotalFeeVal").textContent = `+${displayFee.toFixed(2).replace(/\.00$/, "")} ج`;
+      document.getElementById("vodaGrandTotalVal").textContent = `${displayGrand.toFixed(2)} ج`;
+    }
   }
 
   const feeBox = document.getElementById("vodaFeePreview");
@@ -2576,14 +2611,72 @@ function openQuickAddClinicModal() {
   setTimeout(() => document.getElementById("qcl-title").focus(), 100);
 }
 
+let _qclMap = null;
+let _qclMarker = null;
+
+function setQuickClinicPin(lat, lng, moveMap) {
+  const fLat = parseFloat(lat), fLng = parseFloat(lng);
+  if (isNaN(fLat) || isNaN(fLng)) return;
+  document.getElementById("qcl-lat").value = fLat.toFixed(6);
+  document.getElementById("qcl-lng").value = fLng.toFixed(6);
+  const inp = document.getElementById("qcl-coords-input");
+  if (inp && document.activeElement !== inp) inp.value = `${fLat.toFixed(6)}, ${fLng.toFixed(6)}`;
+  const lbl = document.getElementById("qcl-coords-lbl");
+  if (lbl) lbl.textContent = `✅ ${fLat.toFixed(5)}, ${fLng.toFixed(5)}`;
+  if (_qclMap && window.L) {
+    if (_qclMarker) _qclMarker.setLatLng([fLat, fLng]);
+    else _qclMarker = window.L.marker([fLat, fLng]).addTo(_qclMap);
+    if (moveMap) _qclMap.setView([fLat, fLng], 15);
+  }
+}
+
+function parseQuickClinicCoordsInput(raw) {
+  const s = String(raw || "").trim();
+  if (!s) return;
+  const m = s.match(/(-?\d{1,2}\.\d{3,})[,\s/]+(-?\d{1,3}\.\d{3,})/);
+  if (m) setQuickClinicPin(m[1], m[2], true);
+}
+
+function loadLeafletOnceForPos(cb) {
+  if (window.L) return cb(window.L);
+  if (!document.getElementById("pos-leaflet-css")) {
+    const lk = document.createElement("link");
+    lk.id = "pos-leaflet-css"; lk.rel = "stylesheet";
+    lk.href = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css";
+    document.head.appendChild(lk);
+  }
+  const sc = document.createElement("script");
+  sc.src = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js";
+  sc.onload = () => cb(window.L);
+  document.head.appendChild(sc);
+}
+
+function toggleQuickClinicMap() {
+  const wrap = document.getElementById("qcl-mini-map-wrap");
+  if (!wrap) return;
+  const opening = wrap.classList.contains("hidden");
+  wrap.classList.toggle("hidden", !opening);
+  if (!opening) return;
+  loadLeafletOnceForPos((L) => {
+    const curLat = parseFloat(document.getElementById("qcl-lat").value) || 31.111417;
+    const curLng = parseFloat(document.getElementById("qcl-lng").value) || 29.787056;
+    if (!_qclMap) {
+      _qclMap = L.map("qcl-mini-map").setView([curLat, curLng], 13);
+      L.tileLayer(window.dtTileUrl ? window.dtTileUrl() : "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", {
+        attribution: "&copy; OpenStreetMap &copy; CARTO", subdomains: "abcd", maxZoom: 20
+      }).addTo(_qclMap);
+      _qclMap.on("click", (e) => setQuickClinicPin(e.latlng.lat, e.latlng.lng, false));
+    }
+    setTimeout(() => { _qclMap.invalidateSize(); }, 80);
+  });
+}
+
 function captureQuickClinicGps() {
   if (!navigator.geolocation) { alert("المتصفح لا يدعم تحديد الموقع"); return; }
   const lbl = document.getElementById("qcl-coords-lbl");
   if (lbl) lbl.textContent = "⏳ جاري تحديد الإحداثيات...";
   navigator.geolocation.getCurrentPosition(pos => {
-    document.getElementById("qcl-lat").value = pos.coords.latitude.toFixed(6);
-    document.getElementById("qcl-lng").value = pos.coords.longitude.toFixed(6);
-    if (lbl) lbl.textContent = `✅ ${pos.coords.latitude.toFixed(4)}, ${pos.coords.longitude.toFixed(4)}`;
+    setQuickClinicPin(pos.coords.latitude, pos.coords.longitude, true);
   }, err => {
     if (lbl) lbl.textContent = "تعذر لقط الموقع: " + err.message;
   }, { enableHighAccuracy: true });

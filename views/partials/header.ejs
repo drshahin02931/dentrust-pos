@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title><%= typeof pageTitle !== 'undefined' ? pageTitle : 'نظام POS' %> — DenTrust</title>
   <link rel="manifest" href="<%= base %>/static/manifest.json"/>
-  <meta name="theme-color" content="#020612"/>
+  <meta name="theme-color" content="#06080F"/>
   <meta name="mobile-web-app-capable" content="yes"/>
   <meta name="apple-mobile-web-app-capable" content="yes"/>
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
@@ -14,14 +14,14 @@
   <script>
     (function(){
       try {
-        var t = localStorage.getItem('dt_pos_theme');
-        var root = document.documentElement;
-        if (t === 'light') { root.classList.remove('dt-dark'); root.classList.add('dt-light'); }
-        else { root.classList.add('dt-dark'); root.classList.remove('dt-light'); }
+        var r = document.documentElement;
+        if (localStorage.getItem('dt_pos_theme') === 'light') { r.classList.remove('dt-dark'); r.classList.add('dt-light'); }
+        else { r.classList.add('dt-dark'); r.classList.remove('dt-light'); }
+        if (localStorage.getItem('dt_sb_expanded') === '1') r.classList.add('dt-sb-open');
       } catch(e){}
     })();
   </script>
-  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"/>
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
@@ -31,7 +31,7 @@
           colors: {
             blue: {
               50: '#f0f7ff', 100: '#e0effe', 200: '#bae0fd', 300: '#7cc8fb', 400: '#38bdf8',
-              500: '#0ea5e9', 600: '#2563eb', 700: '#1d4ed8', 800: '#1e3a8a', 900: '#0f172a', 950: '#020612'
+              500: '#0ea5e9', 600: '#2563eb', 700: '#1d4ed8', 800: '#1e3a8a', 900: '#0f172a', 950: '#06080F'
             }
           }
         }
@@ -39,10 +39,19 @@
     };
   </script>
   <style>
-    :root { --dt-power3: cubic-bezier(0.215, 0.61, 0.355, 1); }
+    @view-transition { navigation: auto; }
+    ::view-transition-old(pos-main) { animation: dtFadeOut 0.16s ease forwards; }
+    ::view-transition-new(pos-main) { animation: dtFadeIn 0.24s cubic-bezier(0.215, 0.61, 0.355, 1) forwards; }
+    ::view-transition-group(pos-sidebar), ::view-transition-group(pos-topbar) { animation-duration: 0.01s; }
+    @keyframes dtFadeOut { to { opacity: 0; transform: translateY(4px); } }
+    @keyframes dtFadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+    :root { --dt-power3: cubic-bezier(0.215, 0.61, 0.355, 1); --sb-w: 68px; }
+    html.dt-sb-open { --sb-w: 236px; }
+
     @media print {
-      .no-print, #posSideDock { display: none !important; }
-      html, body { background: #fff !important; color: #000 !important; }
+      .no-print, #posSidebar, #posTopbar, #sbMobileBackdrop { display: none !important; }
+      html, body, main { background: #fff !important; color: #000 !important; padding: 0 !important; margin: 0 !important; }
     }
     *, *::before, *::after { box-sizing: border-box; }
     html, body {
@@ -52,184 +61,198 @@
       font-family: 'Cairo', 'Inter', 'Segoe UI', sans-serif;
       -webkit-font-smoothing: antialiased;
     }
-    html.dt-light body { background-color: #eef2f9; color: #0f172a; }
+    html.dt-light body { background-color: #f1f5f9; color: #0f172a; }
     html.dt-dark body {
       background:
-        radial-gradient(ellipse 68% 52% at 22% 0%, rgba(29, 78, 216, 0.28), transparent 62%),
-        radial-gradient(ellipse 55% 48% at 88% 18%, rgba(14, 165, 233, 0.14), transparent 58%),
-        radial-gradient(ellipse 60% 50% at 50% 100%, rgba(30, 58, 138, 0.25), transparent 65%),
-        #020612 !important;
+        radial-gradient(ellipse 65% 45% at 50% -10%, rgba(29, 78, 216, 0.22), transparent 64%),
+        radial-gradient(ellipse 45% 40% at 88% 85%, rgba(14, 165, 233, 0.08), transparent 60%),
+        #06080F !important;
       color: #e2e8f0;
       min-height: 100vh;
     }
     html::-webkit-scrollbar, body::-webkit-scrollbar { width: 6px; height: 6px; }
-    html::-webkit-scrollbar-thumb, body::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.28); border-radius: 9999px; }
+    html::-webkit-scrollbar-thumb, body::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.22); border-radius: 9999px; }
 
     button, a.button, input[type="button"], input[type="submit"] { touch-action: manipulation; }
 
-    /* Sleek Floating Glass Header (matching video top bar) */
-    .dt-brand-nav {
-      background: rgba(5, 11, 28, 0.68) !important;
-      backdrop-filter: blur(20px) saturate(150%) !important;
-      -webkit-backdrop-filter: blur(20px) saturate(150%) !important;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.06) !important;
+    /* Minimal Top Utility Bar */
+    #posTopbar {
+      view-transition-name: pos-topbar;
+      position: sticky; top: 0; z-index: 40;
+      height: 54px;
+      background: rgba(6, 8, 15, 0.78);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+      transition: padding 0.34s var(--dt-power3);
     }
-    .dt-pill-bar {
-      position: relative;
-      display: inline-flex;
-      align-items: center;
-      gap: 2px;
-      padding: 5px;
-      border-radius: 14px;
-      background: rgba(15, 28, 63, 0.55);
-      border: 1px solid rgba(255, 255, 255, 0.07);
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
-    }
-    .dt-stretchy-pill {
-      position: absolute;
-      border-radius: 10px;
-      background: linear-gradient(180deg, rgba(59, 130, 246, 0.28) 0%, rgba(37, 99, 235, 0.18) 100%);
-      border: 1px solid rgba(147, 197, 253, 0.30);
-      box-shadow: 0 4px 18px -2px rgba(37, 99, 235, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.18);
-      pointer-events: none;
-      z-index: 1;
-      opacity: 0;
-    }
-    .nav-link {
-      position: relative;
-      z-index: 2;
-      display: inline-flex;
-      align-items: center;
-      gap: 0.4rem;
-      padding: 0.42rem 0.85rem;
-      border-radius: 10px;
-      font-size: 0.78rem;
-      font-weight: 600;
-      color: #8b9ec2;
-      transition: color 0.22s ease;
-      white-space: nowrap;
-      text-decoration: none;
-    }
-    .nav-link:hover { color: #e2e8f0; }
-    .nav-link.active { color: #ffffff !important; font-weight: 700; }
+    html.dt-light #posTopbar { background: rgba(255, 255, 255, 0.85); border-bottom-color: rgba(15, 23, 42, 0.08); }
 
-    /* Vertical Floating Glass Icon Dock (exact video left/right rail) */
-    #posSideDock {
+    /* Collapsible Sidebar (Desktop expandable rail + Mobile Drawer) */
+    #posSidebar {
+      view-transition-name: pos-sidebar;
       position: fixed;
-      top: 76px;
-      right: 14px;
-      z-index: 40;
-      width: 54px;
-      padding: 6px;
-      border-radius: 18px;
-      background: rgba(8, 17, 42, 0.62);
-      backdrop-filter: blur(22px) saturate(150%);
-      -webkit-backdrop-filter: blur(22px) saturate(150%);
-      border: 1px solid rgba(255, 255, 255, 0.07);
-      box-shadow: 0 20px 44px -14px rgba(0, 0, 0, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      top: 0; bottom: 0; right: 0;
+      z-index: 50;
+      width: 244px;
+      background: rgba(9, 13, 24, 0.94);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      border-left: 1px solid rgba(255, 255, 255, 0.07);
+      display: flex; flex-direction: column;
+      transform: translateX(100%);
+      transition: transform 0.34s var(--dt-power3), width 0.34s var(--dt-power3);
+      will-change: transform, width;
     }
-    [dir="ltr"] #posSideDock { right: auto; left: 14px; }
-    #dockSliderPill {
+    [dir="ltr"] #posSidebar { right: auto; left: 0; border-left: none; border-right: 1px solid rgba(255, 255, 255, 0.07); transform: translateX(-100%); }
+    #posSidebar.mobile-open { transform: translateX(0) !important; }
+
+    html.dt-light #posSidebar { background: rgba(255, 255, 255, 0.96); border-color: rgba(15, 23, 42, 0.08); }
+
+    @media (min-width: 1024px) {
+      #posSidebar {
+        transform: translateX(0) !important;
+        width: var(--sb-w);
+      }
+      [dir="rtl"] #posTopbar, [dir="rtl"] main.dt-shell-main { padding-right: calc(var(--sb-w) + 1rem); }
+      [dir="ltr"] #posTopbar, [dir="ltr"] main.dt-shell-main { padding-left: calc(var(--sb-w) + 1rem); }
+    }
+    main.dt-shell-main {
+      view-transition-name: pos-main;
+      transition: padding 0.34s var(--dt-power3);
+    }
+
+    #sbLinksTrack {
+      position: relative;
+      flex: 1;
+      overflow-y: auto;
+      overflow-x: hidden;
+      padding: 8px;
+      scrollbar-width: none;
+    }
+    #sbLinksTrack::-webkit-scrollbar { display: none; }
+
+    #sbSliderPill {
       position: absolute;
-      left: 6px; right: 6px;
-      border-radius: 12px;
-      background: linear-gradient(180deg, rgba(59, 130, 246, 0.30) 0%, rgba(37, 99, 235, 0.18) 100%);
-      border: 1px solid rgba(147, 197, 253, 0.32);
-      box-shadow: 0 4px 16px -2px rgba(37, 99, 235, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+      left: 8px; right: 8px;
+      border-radius: 11px;
+      background: rgba(59, 130, 246, 0.16);
+      border: 1px solid rgba(96, 165, 250, 0.28);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
       pointer-events: none;
       z-index: 1;
       opacity: 0;
     }
-    .dock-item {
+    .sb-link {
       position: relative;
       z-index: 2;
-      width: 40px; height: 40px;
-      border-radius: 12px;
-      display: flex; align-items: center; justify-content: center;
-      color: #7c91b8;
-      transition: color 0.22s ease;
-      margin: 2px auto;
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      height: 40px;
+      padding: 0 11px;
+      margin-bottom: 2px;
+      border-radius: 11px;
+      color: #8b9ec2;
+      font-size: 0.8rem;
+      font-weight: 600;
       text-decoration: none;
+      white-space: nowrap;
+      transition: color 0.2s ease, background-color 0.2s ease;
     }
-    .dock-item:hover { color: #e2e8f0; }
-    .dock-item.dock-active { color: #ffffff; }
-
-    /* More Routes Glass Popover */
-    #moreRoutesMenu {
-      background: rgba(8, 17, 42, 0.92);
-      backdrop-filter: blur(26px) saturate(160%);
-      -webkit-backdrop-filter: blur(26px) saturate(160%);
-      border: 1px solid rgba(255, 255, 255, 0.10);
-      box-shadow: 0 24px 48px -12px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.10);
+    .sb-link:hover { color: #f8fafc; }
+    .sb-link.active { color: #ffffff !important; font-weight: 700; }
+    html.dt-light .sb-link { color: #475569; }
+    html.dt-light .sb-link.active { color: #1d4ed8 !important; }
+    .sb-ico { width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .sb-lbl { opacity: 1; transition: opacity 0.22s ease, transform 0.28s var(--dt-power3); overflow: hidden; text-overflow: ellipsis; }
+    @media (min-width: 1024px) {
+      html:not(.dt-sb-open) .sb-lbl,
+      html:not(.dt-sb-open) .sb-sec-title { opacity: 0; pointer-events: none; width: 0; }
+      html:not(.dt-sb-open) .sb-link { justify-content: center; padding: 0; }
+    }
+    .sb-sec-title {
+      font-size: 10px; font-weight: 700; color: #475569;
+      padding: 10px 12px 4px; letter-spacing: 0.03em; white-space: nowrap;
+      transition: opacity 0.2s ease;
     }
 
-    /* Ultra-clean Dark Glass Surface Tokens */
+    /* Apple / Vercel #06080F Surface System (GPU-light, 60fps!) */
     html.dt-dark .dt-glass-card,
     html.dt-dark .bg-white {
-      background: linear-gradient(180deg, rgba(14, 27, 63, 0.56) 0%, rgba(8, 17, 42, 0.62) 100%) !important;
-      backdrop-filter: blur(20px) saturate(150%);
-      -webkit-backdrop-filter: blur(20px) saturate(150%);
+      background: rgba(11, 15, 25, 0.82) !important;
       border: 1px solid rgba(255, 255, 255, 0.07) !important;
-      box-shadow: 0 16px 38px -14px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.07) !important;
+      box-shadow: 0 12px 32px -12px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.05) !important;
       color: #e2e8f0;
     }
-    html.dt-dark .bg-gray-50, html.dt-dark .bg-slate-50, html.dt-dark .bg-gray-100 {
-      background: rgba(15, 30, 68, 0.45) !important;
+    html.dt-dark .bg-gray-50, html.dt-dark .bg-slate-50, html.dt-dark .bg-gray-100, html.dt-dark .bg-slate-100 {
+      background: rgba(255, 255, 255, 0.03) !important;
+      border-color: rgba(255, 255, 255, 0.06) !important;
+      color: #e2e8f0;
+    }
+    html.dt-dark .border, html.dt-dark .border-gray-200, html.dt-dark .border-gray-100, html.dt-dark .border-slate-100, html.dt-dark .border-b, html.dt-dark .border-t {
       border-color: rgba(255, 255, 255, 0.07) !important;
-      color: #e2e8f0;
-    }
-    html.dt-dark .border, html.dt-dark .border-gray-200, html.dt-dark .border-gray-100, html.dt-dark .border-b, html.dt-dark .border-t {
-      border-color: rgba(255, 255, 255, 0.08) !important;
     }
     html.dt-dark .text-gray-800, html.dt-dark .text-gray-900, html.dt-dark .text-slate-800, html.dt-dark .text-slate-900 { color: #f8fafc !important; }
     html.dt-dark .text-gray-700, html.dt-dark .text-slate-700 { color: #cbd5e1 !important; }
-    html.dt-dark .text-gray-600, html.dt-dark .text-gray-500, html.dt-dark .text-slate-500, html.dt-dark .text-slate-600 { color: #8b9ec2 !important; }
+    html.dt-dark .text-gray-600, html.dt-dark .text-gray-500, html.dt-dark .text-slate-500, html.dt-dark .text-slate-600 { color: #94a3b8 !important; }
     html.dt-dark .text-blue-700, html.dt-dark .text-blue-800, html.dt-dark .text-blue-900 { color: #60a5fa !important; }
     html.dt-dark .bg-blue-50, html.dt-dark .bg-blue-50\/70, html.dt-dark .bg-blue-50\/40 {
-      background: rgba(37, 99, 235, 0.14) !important;
-      border-color: rgba(96, 165, 250, 0.22) !important;
+      background: rgba(37, 99, 235, 0.12) !important;
+      border-color: rgba(96, 165, 250, 0.20) !important;
     }
+    html.dt-dark .bg-amber-50, html.dt-dark .bg-amber-50\/70 { background: rgba(245, 158, 11, 0.10) !important; border-color: rgba(245, 158, 11, 0.22) !important; }
+    html.dt-dark .bg-emerald-50 { background: rgba(16, 185, 129, 0.10) !important; border-color: rgba(16, 185, 129, 0.22) !important; }
+    html.dt-dark .bg-purple-50 { background: rgba(168, 85, 247, 0.10) !important; border-color: rgba(168, 85, 247, 0.22) !important; }
+    html.dt-dark .bg-red-50, html.dt-dark .bg-rose-50 { background: rgba(244, 63, 94, 0.10) !important; border-color: rgba(244, 63, 94, 0.22) !important; }
+    html.dt-dark .text-amber-900, html.dt-dark .text-amber-800, html.dt-dark .text-amber-700 { color: #fcd34d !important; }
+    html.dt-dark .text-emerald-700, html.dt-dark .text-emerald-800 { color: #34d399 !important; }
+    html.dt-dark .text-purple-700, html.dt-dark .text-purple-800 { color: #c084fc !important; }
+    html.dt-dark .text-red-700, html.dt-dark .text-red-600 { color: #fb7185 !important; }
+
     html.dt-dark input, html.dt-dark select, html.dt-dark textarea {
-      background: rgba(4, 10, 26, 0.72) !important;
+      background: rgba(6, 9, 18, 0.85) !important;
       color: #f8fafc !important;
-      border-color: rgba(255, 255, 255, 0.10) !important;
+      border-color: rgba(255, 255, 255, 0.09) !important;
     }
     html.dt-dark table thead th, html.dt-dark table thead {
-      background: rgba(15, 30, 68, 0.65) !important;
-      color: #93c5fd !important;
+      background: rgba(15, 23, 42, 0.72) !important;
+      color: #94a3b8 !important;
     }
-    html.dt-dark table tbody tr:hover { background: rgba(59, 130, 246, 0.10) !important; }
+    html.dt-dark table tbody tr:hover { background: rgba(255, 255, 255, 0.03) !important; }
 
-    /* Dark Midnight Radar Map Filter */
-    html.dt-dark .leaflet-container { background: #03091a !important; }
-    html.dt-dark .leaflet-tile-pane { filter: invert(93%) hue-rotate(195deg) brightness(86%) contrast(102%) saturate(135%); }
-
-    /* Smooth Video Reveal Animations */
-    @keyframes dtPanelIn {
-      from { opacity: 0; transform: translateY(10px) scale(0.992); }
-      to   { opacity: 1; transform: translateY(0) scale(1); }
+    /* Hover Spotlight Micro-interaction */
+    .dt-spotlight { position: relative; overflow: hidden; }
+    .dt-spotlight::after {
+      content: '';
+      position: absolute; inset: 0;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.28s ease;
+      background: radial-gradient(280px circle at var(--mx, 50%) var(--my, 50%), rgba(96, 165, 250, 0.11), transparent 65%);
     }
-    .dt-reveal { animation: dtPanelIn 0.42s var(--dt-power3) both; }
-    .dt-bar-fill { transition: width 0.65s var(--dt-power3), height 0.65s var(--dt-power3); }
+    .dt-spotlight:hover::after { opacity: 1; }
+
+    /* Leaflet dark canvas container */
+    html.dt-dark .leaflet-container { background: #06080F !important; }
 
     input, select, textarea { direction: rtl; }
     [dir="ltr"] input, [dir="ltr"] select, [dir="ltr"] textarea { direction: ltr; }
-    @media (min-width: 1024px) {
-      [dir="rtl"] main.dt-with-dock { padding-right: 5.5rem !important; }
-      [dir="ltr"] main.dt-with-dock { padding-left: 5.5rem !important; }
-    }
   </style>
 </head>
 <body class="min-h-screen">
 
-  <nav class="no-print dt-brand-nav text-white sticky top-0 z-50">
-    <div class="max-w-screen-2xl mx-auto px-4 py-2 flex items-center justify-between gap-3">
-      <!-- Brand Logo -->
-      <div class="flex items-center gap-2.5 shrink-0">
-        <span class="w-8 h-8 rounded-xl bg-blue-600/25 border border-blue-400/30 flex items-center justify-center text-sky-300">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v4"/><path d="M12 18v4"/><path d="M4.93 4.93l2.83 2.83"/><path d="M16.24 16.24l2.83 2.83"/><path d="M2 12h4"/><path d="M18 12h4"/><path d="M4.93 19.07l2.83-2.83"/><path d="M16.24 7.76l2.83-2.83"/></svg>
+  <!-- Mobile Backdrop for Sidebar Drawer -->
+  <div id="sbMobileBackdrop" onclick="closeMobileSidebar()" class="no-print hidden fixed inset-0 bg-black/65 backdrop-blur-sm z-40 lg:hidden"></div>
+
+  <!-- Collapsible Sidebar (Desktop Rail / Expanded + Mobile Slide-Out Drawer) -->
+  <aside id="posSidebar" class="no-print">
+    <div class="h-[54px] px-3 flex items-center justify-between border-b border-white/[0.07] shrink-0">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <span class="w-8 h-8 rounded-xl bg-blue-600/20 border border-blue-400/30 flex items-center justify-center text-sky-400 shrink-0">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v4"/><path d="M12 18v4"/><path d="M4.93 4.93l2.83 2.83"/><path d="M16.24 16.24l2.83 2.83"/><path d="M2 12h4"/><path d="M18 12h4"/></svg>
         </span>
-        <span class="text-sm font-extrabold tracking-tight text-white">
+        <span class="sb-lbl text-sm font-bold tracking-tight text-white">
           <% if (typeof settings !== 'undefined' && settings && settings.store_name && settings.store_name !== 'اسم المحل') { %>
             <span id="navStoreName"><%= settings.store_name %></span>
           <% } else { %>
@@ -237,169 +260,179 @@
           <% } %>
         </span>
       </div>
-
-      <!-- Centered Floating Pill Bar with Stretchy animateTo Highlight -->
-      <div class="overflow-x-auto no-scrollbar py-0.5">
-        <div id="posNavTrack" class="dt-pill-bar">
-          <div id="posNavSliderPill" class="dt-stretchy-pill"></div>
-
-          <% if (!currentUser || (typeof userPerms !== 'undefined' && userPerms.pos !== false)) { %>
-          <a href="<%= base %>/" class="nav-link <%= reqPath === base+'/' || reqPath === base ? 'active' : '' %>">البيع</a>
-          <% } %>
-
-          <% if (!currentUser || (typeof userPerms !== 'undefined' && userPerms.inventory !== false)) { %>
-          <a href="<%= base %>/inventory" class="nav-link <%= reqPath.includes('/inventory') ? 'active' : '' %>">المخزون</a>
-          <% } %>
-
-          <% if (!currentUser || (typeof userPerms !== 'undefined' && userPerms.customers !== false)) { %>
-          <a href="<%= base %>/customers" class="nav-link <%= reqPath.includes('/customers') ? 'active' : '' %>">العملاء</a>
-          <% } %>
-
-          <% if (!currentUser || (typeof userPerms !== 'undefined' && userPerms.invoices !== false)) { %>
-          <a href="<%= base %>/invoices" class="nav-link <%= reqPath.includes('/invoices') ? 'active' : '' %>">الفواتير</a>
-          <% } %>
-
-          <a href="<%= base %>/website-orders" class="nav-link relative <%= reqPath.includes('/website-orders') ? 'active' : '' %>">
-            طلبات الموقع
-            <span id="webOrdersBadge" class="hidden absolute -top-1 -right-1 bg-orange-500 text-white font-black rounded-full text-[9px] min-w-[1rem] px-1 leading-none py-0.5 text-center"></span>
-          </a>
-
-          <a href="<%= base %>/drivers" class="nav-link <%= reqPath.includes('/drivers') ? 'active' : '' %>">الطيارين</a>
-
-          <% if (!currentUser || (typeof userPerms !== 'undefined' && userPerms.accounting !== false)) { %>
-          <a href="<%= base %>/accounting" class="nav-link <%= reqPath.includes('/accounting') ? 'active' : '' %>">المحاسبة</a>
-          <a href="<%= base %>/reports" class="nav-link <%= reqPath.includes('/reports') ? 'active' : '' %>">التقارير</a>
-          <% } %>
-
-          <a href="<%= base %>/notifications" class="nav-link relative <%= reqPath.includes('/notifications') || reqPath.includes('/shortages') ? 'active' : '' %>">
-            النواقص
-            <span id="lowStockBadge" class="hidden absolute -top-1 -right-1 bg-red-500 text-white font-black rounded-full text-[9px] min-w-[1rem] px-1 leading-none py-0.5 text-center"></span>
-          </a>
-
-          <button type="button" onclick="toggleMoreRoutes(event)" id="moreRoutesBtn" class="nav-link">
-            <span>المزيد</span>
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
-          </button>
-        </div>
-      </div>
-
-      <!-- Clean Right Controls -->
-      <div class="flex items-center gap-1.5 shrink-0">
-        <button onclick="togglePosSound()" id="posSoundBtn"
-          class="w-8 h-8 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] text-slate-200 border border-white/[0.08] flex items-center justify-center text-xs transition" title="الأصوات">🔊</button>
-        <button onclick="togglePosTheme()" id="posThemeBtn"
-          class="w-8 h-8 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] text-slate-200 border border-white/[0.08] flex items-center justify-center text-xs transition" title="الوضع الليلي / النهاري">🌙</button>
-        <button onclick="toggleLang()" id="langBtn"
-          class="h-8 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] text-slate-200 px-2.5 text-[11px] font-bold border border-white/[0.08] transition">
-          <span id="langBtnText">EN</span>
-        </button>
-
-        <% if (typeof currentUser !== 'undefined' && currentUser) { %>
-        <button onclick="openChangePw()"
-          class="h-8 rounded-xl bg-blue-600/30 hover:bg-blue-600/45 border border-blue-400/30 px-2.5 flex items-center gap-1.5 text-xs transition"
-          title="تغيير كلمة المرور">
-          <span class="text-[11px]"><%= (typeof isMgr !== 'undefined' && isMgr) ? '👑' : '👤' %></span>
-          <span class="font-bold hidden sm:inline"><%= currentUser.username %></span>
-        </button>
-        <a href="<%= base %>/logout" onclick="unlinkPushOnPosLogout(event, this)"
-          class="h-8 rounded-xl bg-rose-500/15 hover:bg-rose-500/30 text-rose-200 border border-rose-400/25 px-2.5 text-[11px] font-bold flex items-center transition">خروج</a>
-        <script>
-        async function unlinkPushOnPosLogout(e, link) {
-          if (link.dataset.leaving) return;
-          e.preventDefault();
-          link.dataset.leaving = '1';
-          try {
-            if ('serviceWorker' in navigator && 'PushManager' in window) {
-              const reg = await navigator.serviceWorker.ready;
-              const sub = await reg?.pushManager?.getSubscription();
-              if (sub && sub.endpoint) {
-                await fetch('<%= base %>/api/push/logout', {
-                  method: 'POST',
-                  headers: { 'Content-Type': 'application/json' },
-                  credentials: 'include',
-                  body: JSON.stringify({ endpoint: sub.endpoint }),
-                  keepalive: true
-                }).catch(function(){});
-              }
-            }
-          } catch (_) {}
-          window.location.href = link.href;
-        }
-        </script>
-        <% } %>
-      </div>
+      <button type="button" onclick="toggleSidebar()" class="hidden lg:flex w-7 h-7 rounded-lg bg-white/[0.05] hover:bg-white/[0.10] border border-white/[0.08] items-center justify-center text-slate-300 transition shrink-0" title="فتح / طي القائمة">
+        <svg id="sbToggleIcon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      </button>
+      <button type="button" onclick="closeMobileSidebar()" class="lg:hidden w-7 h-7 rounded-lg bg-white/[0.06] text-slate-300 flex items-center justify-center text-base">×</button>
     </div>
 
-    <!-- Clean Glass Popover for Secondary Routes -->
-    <div id="moreRoutesMenu" class="hidden fixed top-14 left-1/2 -translate-x-1/2 z-50 w-[92vw] max-w-2xl rounded-2xl p-3 grid grid-cols-2 sm:grid-cols-4 gap-1.5 text-xs">
+    <div id="sbLinksTrack">
+      <div id="sbSliderPill"></div>
+
+      <div class="sb-sec-title">التشغيل اليومي</div>
+      <% if (!currentUser || (typeof userPerms !== 'undefined' && userPerms.pos !== false)) { %>
+      <a href="<%= base %>/" class="sb-link <%= reqPath === base+'/' || reqPath === base ? 'active' : '' %>" title="البيع (POS)">
+        <span class="sb-ico"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg></span>
+        <span class="sb-lbl">شاشة البيع</span>
+      </a>
+      <% } %>
+      <% if (!currentUser || (typeof userPerms !== 'undefined' && userPerms.invoices !== false)) { %>
+      <a href="<%= base %>/invoices" class="sb-link <%= reqPath.includes('/invoices') ? 'active' : '' %>" title="الفواتير">
+        <span class="sb-ico"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg></span>
+        <span class="sb-lbl">الفواتير</span>
+      </a>
+      <% } %>
+      <a href="<%= base %>/website-orders" class="sb-link <%= reqPath.includes('/website-orders') ? 'active' : '' %>" title="طلبات الموقع">
+        <span class="sb-ico relative">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+          <span id="webOrdersBadge" class="hidden absolute -top-1.5 -right-1.5 bg-orange-500 text-white font-bold rounded-full text-[9px] min-w-[15px] h-[15px] px-1 flex items-center justify-center"></span>
+        </span>
+        <span class="sb-lbl">طلبات الموقع</span>
+      </a>
+      <a href="<%= base %>/drivers" class="sb-link <%= reqPath.includes('/drivers') ? 'active' : '' %>" title="الطيارين والتوصيل">
+        <span class="sb-ico"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg></span>
+        <span class="sb-lbl">الطيارين والتوصيل</span>
+      </a>
+      <% if (!currentUser || (typeof userPerms !== 'undefined' && userPerms.customers !== false)) { %>
+      <a href="<%= base %>/customers" class="sb-link <%= reqPath.includes('/customers') ? 'active' : '' %>" title="العملاء">
+        <span class="sb-ico"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/></svg></span>
+        <span class="sb-lbl">العملاء</span>
+      </a>
+      <% } %>
+
+      <div class="sb-sec-title">المخزون والمنتجات</div>
       <% if (!currentUser || (typeof userPerms !== 'undefined' && userPerms.inventory !== false)) { %>
-      <a href="<%= base %>/barcodes" class="px-3 py-2 rounded-xl hover:bg-blue-500/15 text-slate-200 flex items-center gap-2">🏷️ الباركود</a>
+      <a href="<%= base %>/inventory" class="sb-link <%= reqPath.includes('/inventory') ? 'active' : '' %>" title="المخزون">
+        <span class="sb-ico"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg></span>
+        <span class="sb-lbl">المخزون</span>
+      </a>
+      <a href="<%= base %>/barcodes" class="sb-link <%= reqPath.includes('/barcodes') ? 'active' : '' %>" title="الباركود">
+        <span class="sb-ico"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 5v14"/><path d="M8 5v14"/><path d="M12 5v14"/><path d="M17 5v14"/><path d="M21 5v14"/></svg></span>
+        <span class="sb-lbl">الباركود</span>
+      </a>
       <% } %>
       <% if (!currentUser || (typeof userPerms !== 'undefined' && userPerms.expiry !== false)) { %>
-      <a href="<%= base %>/expiry" class="px-3 py-2 rounded-xl hover:bg-blue-500/15 text-slate-200 flex items-center gap-2">⏰ الصلاحية</a>
-      <% } %>
-      <a href="<%= base %>/website-registrations" class="px-3 py-2 rounded-xl hover:bg-blue-500/15 text-slate-200 flex items-center justify-between">
-        <span>🔑 تسجيل الموقع</span>
-        <span id="webRegBadge" class="hidden bg-emerald-500 text-white font-black rounded-full text-[9px] px-1.5"></span>
+      <a href="<%= base %>/expiry" class="sb-link <%= reqPath.includes('/expiry') ? 'active' : '' %>" title="الصلاحية">
+        <span class="sb-ico"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></span>
+        <span class="sb-lbl">الصلاحية</span>
       </a>
-      <a href="<%= base %>/customer-audit-logs" class="px-3 py-2 rounded-xl hover:bg-blue-500/15 text-slate-200 flex items-center gap-2">📋 سجل التعديلات</a>
-      <a href="<%= base %>/rewards" class="px-3 py-2 rounded-xl hover:bg-blue-500/15 text-slate-200 flex items-center gap-2">🎁 هدايا النقاط</a>
-      <% if (isMgr || (typeof userPerms !== 'undefined' && userPerms.reviews)) { %>
-      <a href="<%= base %>/reviews-admin" class="px-3 py-2 rounded-xl hover:bg-blue-500/15 text-slate-200 flex items-center gap-2">⭐ التقييمات</a>
       <% } %>
+      <a href="<%= base %>/notifications" class="sb-link <%= reqPath.includes('/notifications') || reqPath.includes('/shortages') ? 'active' : '' %>" title="النواقص">
+        <span class="sb-ico relative">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+          <span id="lowStockBadge" class="hidden absolute -top-1.5 -right-1.5 bg-red-500 text-white font-bold rounded-full text-[9px] min-w-[15px] h-[15px] px-1 flex items-center justify-center"></span>
+        </span>
+        <span class="sb-lbl">النواقص</span>
+      </a>
+
+      <div class="sb-sec-title">المالية والإدارة</div>
+      <% if (!currentUser || (typeof userPerms !== 'undefined' && userPerms.accounting !== false)) { %>
+      <a href="<%= base %>/accounting" class="sb-link <%= reqPath.includes('/accounting') ? 'active' : '' %>" title="المحاسبة">
+        <span class="sb-ico"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg></span>
+        <span class="sb-lbl">المحاسبة والأصول</span>
+      </a>
+      <a href="<%= base %>/reports" class="sb-link <%= reqPath.includes('/reports') ? 'active' : '' %>" title="التقارير">
+        <span class="sb-ico"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/></svg></span>
+        <span class="sb-lbl">التقارير</span>
+      </a>
+      <% } %>
+      <a href="<%= base %>/rewards" class="sb-link <%= reqPath.includes('/rewards') ? 'active' : '' %>" title="هدايا النقاط">
+        <span class="sb-ico"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="20 12 20 22 4 22 4 12"/><rect x="2" y="7" width="20" height="5"/><line x1="12" y1="22" x2="12" y2="7"/></svg></span>
+        <span class="sb-lbl">هدايا النقاط</span>
+      </a>
+      <a href="<%= base %>/website-registrations" class="sb-link <%= reqPath.includes('/website-registrations') ? 'active' : '' %>" title="تسجيل عملاء الموقع">
+        <span class="sb-ico relative">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg>
+          <span id="webRegBadge" class="hidden absolute -top-1.5 -right-1.5 bg-emerald-500 text-white font-bold rounded-full text-[9px] min-w-[15px] h-[15px] px-1 flex items-center justify-center"></span>
+        </span>
+        <span class="sb-lbl">تسجيل عملاء الموقع</span>
+      </a>
+      <a href="<%= base %>/customer-audit-logs" class="sb-link <%= reqPath.includes('/customer-audit-logs') ? 'active' : '' %>" title="سجل التعديلات">
+        <span class="sb-ico"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><line x1="9" y1="15" x2="15" y2="15"/></svg></span>
+        <span class="sb-lbl">سجل التعديلات</span>
+      </a>
+      <% if (isMgr || (typeof userPerms !== 'undefined' && userPerms.reviews)) { %>
+      <a href="<%= base %>/reviews-admin" class="sb-link <%= reqPath.includes('/reviews-admin') ? 'active' : '' %>" title="التقييمات">
+        <span class="sb-ico"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></span>
+        <span class="sb-lbl">التقييمات</span>
+      </a>
+      <% } %>
+
       <% if (typeof isMgr !== 'undefined' && isMgr) { %>
-      <a href="<%= base %>/promo-codes" class="px-3 py-2 rounded-xl hover:bg-blue-500/15 text-slate-200 flex items-center gap-2">🎟️ أكواد الخصم</a>
-      <a href="<%= base %>/website-settings" class="px-3 py-2 rounded-xl hover:bg-blue-500/15 text-slate-200 flex items-center gap-2">🌐 إعدادات الموقع</a>
-      <a href="<%= base %>/bot-knowledge" class="px-3 py-2 rounded-xl hover:bg-blue-500/15 text-slate-200 flex items-center gap-2">🤖 تعليمات البوت</a>
-      <a href="<%= base %>/push-notifications" class="px-3 py-2 rounded-xl hover:bg-blue-500/15 text-slate-200 flex items-center gap-2">📲 إشعارات الويب</a>
-      <a href="<%= base %>/warehouse" class="px-3 py-2 rounded-xl hover:bg-blue-500/15 text-slate-200 flex items-center gap-2">🏢 المستودع</a>
-      <a href="<%= base %>/product-movements" class="px-3 py-2 rounded-xl hover:bg-blue-500/15 text-slate-200 flex items-center gap-2">📜 حركة المنتجات</a>
-      <a href="<%= base %>/top-selling" class="px-3 py-2 rounded-xl hover:bg-blue-500/15 text-slate-200 flex items-center gap-2">🔥 الأكثر مبيعاً</a>
-      <a href="<%= base %>/admin/price-tracker" class="px-3 py-2 rounded-xl hover:bg-blue-500/15 text-slate-200 flex items-center gap-2">💹 مراقبة الأسعار</a>
-      <a href="<%= base %>/admin/users" class="px-3 py-2 rounded-xl hover:bg-blue-500/15 text-slate-200 flex items-center gap-2">👤 المستخدمون</a>
-      <a href="<%= base %>/admin/attendance" class="px-3 py-2 rounded-xl hover:bg-blue-500/15 text-slate-200 flex items-center gap-2">📅 الحضور</a>
-      <a href="<%= base %>/sync" class="px-3 py-2 rounded-xl hover:bg-blue-500/15 text-slate-200 flex items-center gap-2">🔄 مزامنة</a>
-      <a href="<%= base %>/suppliers" class="px-3 py-2 rounded-xl hover:bg-blue-500/15 text-slate-200 flex items-center gap-2">🏭 الموردين</a>
-      <a href="<%= base %>/cash-register" class="px-3 py-2 rounded-xl hover:bg-blue-500/15 text-slate-200 flex items-center gap-2">💰 الخزينة</a>
-      <a href="<%= base %>/settings" class="px-3 py-2 rounded-xl hover:bg-blue-500/15 text-slate-200 flex items-center gap-2">⚙️ الإعدادات</a>
+      <div class="sb-sec-title">إعدادات المدير</div>
+      <a href="<%= base %>/warehouse" class="sb-link <%= reqPath.includes('/warehouse') ? 'active' : '' %>" title="المستودع"><span class="sb-ico">🏢</span><span class="sb-lbl">المستودع</span></a>
+      <a href="<%= base %>/cash-register" class="sb-link <%= reqPath.includes('/cash-register') ? 'active' : '' %>" title="الخزينة"><span class="sb-ico">💰</span><span class="sb-lbl">الخزينة</span></a>
+      <a href="<%= base %>/suppliers" class="sb-link <%= reqPath.includes('/suppliers') ? 'active' : '' %>" title="الموردين"><span class="sb-ico">🏭</span><span class="sb-lbl">الموردين</span></a>
+      <a href="<%= base %>/promo-codes" class="sb-link <%= reqPath.includes('/promo-codes') ? 'active' : '' %>" title="أكواد الخصم"><span class="sb-ico">🎟️</span><span class="sb-lbl">أكواد الخصم</span></a>
+      <a href="<%= base %>/website-settings" class="sb-link <%= reqPath.includes('/website-settings') ? 'active' : '' %>" title="إعدادات الموقع"><span class="sb-ico">🌐</span><span class="sb-lbl">إعدادات الموقع</span></a>
+      <a href="<%= base %>/push-notifications" class="sb-link <%= reqPath.includes('/push-notifications') ? 'active' : '' %>" title="إشعارات الويب"><span class="sb-ico">📲</span><span class="sb-lbl">إشعارات الويب</span></a>
+      <a href="<%= base %>/bot-knowledge" class="sb-link <%= reqPath.includes('/bot-knowledge') ? 'active' : '' %>" title="تعليمات البوت"><span class="sb-ico">🤖</span><span class="sb-lbl">تعليمات البوت</span></a>
+      <a href="<%= base %>/product-movements" class="sb-link <%= reqPath.includes('/product-movements') ? 'active' : '' %>" title="حركة المنتجات"><span class="sb-ico">📜</span><span class="sb-lbl">حركة المنتجات</span></a>
+      <a href="<%= base %>/top-selling" class="sb-link <%= reqPath.includes('/top-selling') ? 'active' : '' %>" title="الأكثر مبيعاً"><span class="sb-ico">🔥</span><span class="sb-lbl">الأكثر مبيعاً</span></a>
+      <a href="<%= base %>/admin/price-tracker" class="sb-link <%= reqPath.includes('/admin/price-tracker') ? 'active' : '' %>" title="مراقبة الأسعار"><span class="sb-ico">💹</span><span class="sb-lbl">مراقبة الأسعار</span></a>
+      <a href="<%= base %>/admin/users" class="sb-link <%= reqPath.includes('/admin/users') ? 'active' : '' %>" title="المستخدمون"><span class="sb-ico">👤</span><span class="sb-lbl">المستخدمون</span></a>
+      <a href="<%= base %>/admin/attendance" class="sb-link <%= reqPath.includes('/admin/attendance') ? 'active' : '' %>" title="الحضور"><span class="sb-ico">📅</span><span class="sb-lbl">الحضور</span></a>
+      <a href="<%= base %>/sync" class="sb-link <%= reqPath.includes('/sync') ? 'active' : '' %>" title="مزامنة"><span class="sb-ico">🔄</span><span class="sb-lbl">مزامنة</span></a>
+      <a href="<%= base %>/settings" class="sb-link <%= reqPath.includes('/settings') ? 'active' : '' %>" title="الإعدادات"><span class="sb-ico">⚙️</span><span class="sb-lbl">الإعدادات</span></a>
       <% } %>
     </div>
-  </nav>
-
-  <!-- Vertical Line-Icon Sidebar Dock (Exact Video Sidebar with Stretchy Pill) -->
-  <aside id="posSideDock" class="no-print hidden lg:flex flex-col items-center">
-    <div id="dockSliderPill"></div>
-    <a href="<%= base %>/" title="البيع (POS)" class="dock-item <%= reqPath === base+'/' || reqPath === base ? 'dock-active' : '' %>">
-      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
-    </a>
-    <a href="<%= base %>/inventory" title="المخزون" class="dock-item <%= reqPath.includes('/inventory') ? 'dock-active' : '' %>">
-      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
-    </a>
-    <a href="<%= base %>/customers" title="العملاء" class="dock-item <%= reqPath.includes('/customers') ? 'dock-active' : '' %>">
-      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-    </a>
-    <a href="<%= base %>/invoices" title="الفواتير" class="dock-item <%= reqPath.includes('/invoices') ? 'dock-active' : '' %>">
-      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
-    </a>
-    <a href="<%= base %>/website-orders" title="طلبات الموقع" class="dock-item <%= reqPath.includes('/website-orders') ? 'dock-active' : '' %>">
-      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
-    </a>
-    <a href="<%= base %>/drivers" title="الطيارين والتوصيل" class="dock-item <%= reqPath.includes('/drivers') ? 'dock-active' : '' %>">
-      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>
-    </a>
-    <% if (typeof isMgr !== 'undefined' && isMgr) { %>
-    <a href="<%= base %>/accounting" title="المحاسبة" class="dock-item <%= reqPath.includes('/accounting') ? 'dock-active' : '' %>">
-      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
-    </a>
-    <a href="<%= base %>/settings" title="الإعدادات" class="dock-item <%= reqPath.includes('/settings') ? 'dock-active' : '' %>">
-      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-    </a>
-    <% } %>
   </aside>
+
+  <!-- Minimal Clean Top Bar (Mobile Hamburger + Desktop Page Title + Controls) -->
+  <header id="posTopbar" class="no-print flex items-center justify-between px-4 gap-3">
+    <div class="flex items-center gap-2.5 min-w-0">
+      <button type="button" onclick="openMobileSidebar()" class="lg:hidden w-9 h-9 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.08] flex items-center justify-center text-white shrink-0" aria-label="القائمة">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      </button>
+      <span class="text-sm font-semibold text-slate-200 truncate"><%= typeof pageTitle !== 'undefined' ? pageTitle : 'DenTrust POS' %></span>
+    </div>
+
+    <div class="flex items-center gap-1.5 shrink-0">
+      <button onclick="togglePosSound()" id="posSoundBtn"
+        class="w-8 h-8 rounded-lg bg-white/[0.05] hover:bg-white/[0.10] text-slate-200 border border-white/[0.07] flex items-center justify-center text-xs transition" title="الأصوات">🔊</button>
+      <button onclick="togglePosTheme()" id="posThemeBtn"
+        class="w-8 h-8 rounded-lg bg-white/[0.05] hover:bg-white/[0.10] text-slate-200 border border-white/[0.07] flex items-center justify-center text-xs transition" title="الوضع الليلي / النهاري">🌙</button>
+      <button onclick="toggleLang()" id="langBtn"
+        class="h-8 rounded-lg bg-white/[0.05] hover:bg-white/[0.10] text-slate-200 px-2.5 text-[11px] font-semibold border border-white/[0.07] transition">
+        <span id="langBtnText">EN</span>
+      </button>
+
+      <% if (typeof currentUser !== 'undefined' && currentUser) { %>
+      <button onclick="openChangePw()"
+        class="h-8 rounded-lg bg-blue-600/20 hover:bg-blue-600/35 border border-blue-400/25 px-2.5 flex items-center gap-1.5 text-xs text-slate-100 transition"
+        title="تغيير كلمة المرور">
+        <span class="text-[11px]"><%= (typeof isMgr !== 'undefined' && isMgr) ? '👑' : '👤' %></span>
+        <span class="font-medium hidden sm:inline"><%= currentUser.username %></span>
+      </button>
+      <a href="<%= base %>/logout" onclick="unlinkPushOnPosLogout(event, this)"
+        class="h-8 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-200 border border-rose-400/20 px-2.5 text-[11px] font-medium flex items-center transition">خروج</a>
+      <script>
+      async function unlinkPushOnPosLogout(e, link) {
+        if (link.dataset.leaving) return;
+        e.preventDefault();
+        link.dataset.leaving = '1';
+        try {
+          if ('serviceWorker' in navigator && 'PushManager' in window) {
+            const reg = await navigator.serviceWorker.ready;
+            const sub = await reg?.pushManager?.getSubscription();
+            if (sub && sub.endpoint) {
+              await fetch('<%= base %>/api/push/logout', {
+                method: 'POST', headers: { 'Content-Type': 'application/json' },
+                credentials: 'include', body: JSON.stringify({ endpoint: sub.endpoint }), keepalive: true
+              }).catch(function(){});
+            }
+          }
+        } catch (_) {}
+        window.location.href = link.href;
+      }
+      </script>
+      <% } %>
+    </div>
+  </header>
 
   <script>
   (function(){
-    /* ── Warm Mechanical Thock Audio Engine (matches reference video click sound) ── */
+    /* ── Warm Mechanical Thock Audio Engine ── */
     var actx = null;
     function getCtx() {
       if (!actx && (window.AudioContext || window.webkitAudioContext)) {
@@ -414,26 +447,23 @@
       try {
         var c = getCtx(); if (!c) return;
         var now = c.currentTime;
-
-        // Warm deep woody body
         var osc = c.createOscillator(), g = c.createGain(), lp = c.createBiquadFilter();
         osc.type = 'sine';
-        osc.frequency.setValueAtTime(accent ? 230 : 185, now);
-        osc.frequency.exponentialRampToValueAtTime(58, now + 0.036);
-        lp.type = 'lowpass'; lp.frequency.setValueAtTime(480, now);
-        g.gain.setValueAtTime(0.14, now);
+        osc.frequency.setValueAtTime(accent ? 220 : 180, now);
+        osc.frequency.exponentialRampToValueAtTime(56, now + 0.036);
+        lp.type = 'lowpass'; lp.frequency.setValueAtTime(460, now);
+        g.gain.setValueAtTime(0.13, now);
         g.gain.exponentialRampToValueAtTime(0.001, now + 0.038);
         osc.connect(lp); lp.connect(g); g.connect(c.destination);
         osc.start(now); osc.stop(now + 0.042);
 
-        // Soft switch click transient
-        var buf = c.createBuffer(1, Math.floor(c.sampleRate * 0.012), c.sampleRate);
+        var buf = c.createBuffer(1, Math.floor(c.sampleRate * 0.011), c.sampleRate);
         var ch = buf.getChannelData(0);
         for (var i = 0; i < ch.length; i++) ch[i] = (Math.random() * 2 - 1) * Math.exp(-i / (ch.length * 0.35));
         var src = c.createBufferSource(); src.buffer = buf;
-        var bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.setValueAtTime(980, now); bp.Q.setValueAtTime(1.6, now);
-        var ng = c.createGain(); ng.gain.setValueAtTime(0.08, now);
-        ng.gain.exponentialRampToValueAtTime(0.001, now + 0.012);
+        var bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.setValueAtTime(950, now); bp.Q.setValueAtTime(1.6, now);
+        var ng = c.createGain(); ng.gain.setValueAtTime(0.07, now);
+        ng.gain.exponentialRampToValueAtTime(0.001, now + 0.011);
         src.connect(bp); bp.connect(ng); ng.connect(c.destination);
         src.start(now);
       } catch(e){}
@@ -444,10 +474,33 @@
       playSuccess: function(){ playThock(true); }
     };
     document.addEventListener('pointerdown', function(e){
-      if (e.target.closest('button, a, .nav-link, .dock-item, .dt-tab-btn, [role="button"]')) {
-        playThock(false);
-      }
+      if (e.target.closest('button, a, .sb-link, .dt-tab-btn, [role="button"]')) playThock(false);
     }, { passive: true });
+
+    /* ── Hover Spotlight Pointer Tracker ── */
+    document.addEventListener('pointermove', function(e){
+      var card = e.target.closest('.dt-spotlight, .dt-card');
+      if (!card) return;
+      var rect = card.getBoundingClientRect();
+      card.style.setProperty('--mx', (e.clientX - rect.left) + 'px');
+      card.style.setProperty('--my', (e.clientY - rect.top) + 'px');
+    }, { passive: true });
+
+    /* ── Sidebar Controls (Desktop Collapse/Expand + Mobile Drawer) ── */
+    window.toggleSidebar = function(){
+      var open = document.documentElement.classList.toggle('dt-sb-open');
+      localStorage.setItem('dt_sb_expanded', open ? '1' : '0');
+      setTimeout(function(){ syncSbPill(true); }, 360);
+    };
+    window.openMobileSidebar = function(){
+      document.getElementById('posSidebar')?.classList.add('mobile-open');
+      document.getElementById('sbMobileBackdrop')?.classList.remove('hidden');
+      setTimeout(function(){ syncSbPill(true); }, 60);
+    };
+    window.closeMobileSidebar = function(){
+      document.getElementById('posSidebar')?.classList.remove('mobile-open');
+      document.getElementById('sbMobileBackdrop')?.classList.add('hidden');
+    };
 
     window.togglePosSound = function(){
       var muted = window.PosAudio.isMuted();
@@ -464,20 +517,10 @@
       localStorage.setItem('dt_pos_theme', toLight ? 'light' : 'dark');
       var b = document.getElementById('posThemeBtn');
       if (b) b.textContent = toLight ? '☀️' : '🌙';
+      window.dispatchEvent(new CustomEvent('dt-theme-change', { detail: { dark: !toLight } }));
     };
-    window.toggleMoreRoutes = function(ev){
-      if (ev) ev.stopPropagation();
-      var m = document.getElementById('moreRoutesMenu');
-      if (m) m.classList.toggle('hidden');
-    };
-    document.addEventListener('click', function(e){
-      var m = document.getElementById('moreRoutesMenu');
-      if (m && !m.classList.contains('hidden') && !e.target.closest('#moreRoutesMenu, #moreRoutesBtn')) {
-        m.classList.add('hidden');
-      }
-    });
 
-    /* ── Exact Stretchy animateTo() from reference video (leading edge 0s, trailing edge +0.08s, power3.out) ── */
+    /* ── Exact Stretchy animateTo() from reference video ── */
     window.animateTo = function(pill, target, immediate) {
       if (!pill || !target || !pill.parentElement) return;
       var bar = pill.parentElement;
@@ -494,8 +537,8 @@
       var trail = fwd ? 's' : 'e';
       var a = isV ? 'top' : 'left';
       var b = isV ? 'bottom' : 'right';
-      if (isV) { pill.style.left = '6px'; pill.style.right = '6px'; pill.style.width = 'auto'; pill.style.height = 'auto'; }
-      else { pill.style.top = '5px'; pill.style.bottom = '5px'; pill.style.width = 'auto'; pill.style.height = 'auto'; }
+      if (isV) { pill.style.left = '8px'; pill.style.right = '8px'; pill.style.width = 'auto'; pill.style.height = 'auto'; }
+      else { pill.style.top = '4px'; pill.style.bottom = '4px'; pill.style.width = 'auto'; pill.style.height = 'auto'; }
       var dur = immediate ? '0s' : '0.36s';
       var del = immediate ? '0s' : '0.08s';
       var ease = 'cubic-bezier(0.215, 0.61, 0.355, 1)';
@@ -507,41 +550,35 @@
       pill.style.opacity = '1';
     };
 
-    function syncAllPills(immediate) {
-      var topPill = document.getElementById('posNavSliderPill');
-      var topActive = document.querySelector('#posNavTrack .nav-link.active') || document.getElementById('moreRoutesBtn');
-      if (topPill && topActive) window.animateTo(topPill, topActive, immediate);
-
-      var dockPill = document.getElementById('dockSliderPill');
-      var dockActive = document.querySelector('#posSideDock .dock-item.dock-active');
-      if (dockPill && dockActive) window.animateTo(dockPill, dockActive, immediate);
-
+    function syncSbPill(immediate) {
+      var pill = document.getElementById('sbSliderPill');
+      var active = document.querySelector('#sbLinksTrack .sb-link.active');
+      if (pill && active) window.animateTo(pill, active, immediate);
       var sb = document.getElementById('posSoundBtn');
       if (sb) sb.textContent = window.PosAudio.isMuted() ? '🔇' : '🔊';
       var tb = document.getElementById('posThemeBtn');
       if (tb) tb.textContent = document.documentElement.classList.contains('dt-dark') ? '🌙' : '☀️';
     }
-    window.addEventListener('DOMContentLoaded', function(){ syncAllPills(true); });
-    window.addEventListener('resize', function(){ syncAllPills(true); });
+    window.addEventListener('DOMContentLoaded', function(){ syncSbPill(true); });
+    window.addEventListener('resize', function(){ syncSbPill(true); });
 
-    document.querySelectorAll('#posNavTrack .nav-link').forEach(function(el){
-      el.addEventListener('mouseenter', function(){ window.animateTo(document.getElementById('posNavSliderPill'), el); });
+    document.querySelectorAll('#sbLinksTrack .sb-link').forEach(function(el){
+      el.addEventListener('mouseenter', function(){ window.animateTo(document.getElementById('sbSliderPill'), el); });
+      el.addEventListener('click', function(){ window.closeMobileSidebar(); });
     });
-    var navTrack = document.getElementById('posNavTrack');
-    if (navTrack) navTrack.addEventListener('mouseleave', function(){
-      var act = document.querySelector('#posNavTrack .nav-link.active') || document.getElementById('moreRoutesBtn');
-      window.animateTo(document.getElementById('posNavSliderPill'), act);
+    var track = document.getElementById('sbLinksTrack');
+    if (track) track.addEventListener('mouseleave', function(){
+      var act = document.querySelector('#sbLinksTrack .sb-link.active');
+      if (act) window.animateTo(document.getElementById('sbSliderPill'), act);
     });
 
-    document.querySelectorAll('#posSideDock .dock-item').forEach(function(el){
-      el.addEventListener('mouseenter', function(){ window.animateTo(document.getElementById('dockSliderPill'), el); });
-    });
-    var sideDock = document.getElementById('posSideDock');
-    if (sideDock) sideDock.addEventListener('mouseleave', function(){
-      var act = document.querySelector('#posSideDock .dock-item.dock-active');
-      if (act) window.animateTo(document.getElementById('dockSliderPill'), act);
-    });
+    /* ── Helper for CARTO Dark Matter / Voyager Map Tiles (zero 403!) ── */
+    window.dtTileUrl = function() {
+      return document.documentElement.classList.contains('dt-dark')
+        ? 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png'
+        : 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png';
+    };
   })();
   </script>
 
-  <main class="max-w-screen-2xl mx-auto px-2 sm:px-4 lg:px-6 py-4 sm:py-6 w-full dt-with-dock dt-reveal">
+  <main class="max-w-screen-2xl mx-auto px-3 sm:px-5 lg:px-6 py-5 sm:py-6 w-full dt-shell-main">

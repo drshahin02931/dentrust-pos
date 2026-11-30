@@ -8,11 +8,16 @@ const DEFAULT_STORE_LABEL = 'العجمي - شارع فضة / مول عجمي س
 // Fallback area coordinates in Alexandria & major Egypt regions so even text-only addresses plot cleanly on the map
 const AREA_COORDS_LOOKUP = [
   { keys: ['فضة', 'عجمي ستار', 'بوابة 8', 'agamy star', 'fadda'], lat: 31.111417, lng: 29.787056, area: 'العجمي - شارع فضة / عجمي ستار' },
+  { keys: ['الحديد والصلب', 'حديد وصلب', 'الحديد و الصلب', 'iron and steel'], lat: 31.1060, lng: 29.7540, area: 'العجمي - الحديد والصلب' },
+  { keys: ['الكيلو 21', 'كيلو 21', 'kilo 21', '21'], lat: 31.0890, lng: 29.7405, area: 'العجمي - الكيلو 21' },
+  { keys: ['شهر العسل', 'shahr el asal'], lat: 31.1190, lng: 29.7955, area: 'العجمي - شهر العسل' },
   { keys: ['بيطاش', 'البيطاش', 'beitash', 'bitash'], lat: 31.1182, lng: 29.7945, area: 'العجمي - البيطاش' },
   { keys: ['بيانكي', 'bianki'], lat: 31.1235, lng: 29.7990, area: 'العجمي - بيانكي' },
   { keys: ['هانوفيل', 'الهانوفيل', 'hanoville'], lat: 31.1045, lng: 29.7768, area: 'العجمي - الهانوفيل' },
   { keys: ['ابو يوسف', 'أبو يوسف'], lat: 31.0955, lng: 29.7662, area: 'العجمي - أبو يوسف' },
   { keys: ['ابو تلات', 'أبو تلات'], lat: 31.0772, lng: 29.7340, area: 'العجمي - أبو تلات' },
+  { keys: ['أكتوبر', 'اكتوبر', 'شاطئ النخيل', 'النخيل'], lat: 31.0695, lng: 29.7235, area: 'العجمي - 6 أكتوبر / النخيل' },
+  { keys: ['العجمي', 'عجمي', 'agamy'], lat: 31.111417, lng: 29.787056, area: 'العجمي - الإسكندرية' },
   { keys: ['الدخيلة', 'دخيلة'], lat: 31.1408, lng: 29.8185, area: 'الدخيلة' },
   { keys: ['الورديان', 'ورديان', 'المكس'], lat: 31.1610, lng: 29.8555, area: 'المكس / الورديان' },
   { keys: ['محطة الرمل', 'رمل', 'المنشية', 'بحري'], lat: 31.2015, lng: 29.9010, area: 'محطة الرمل / المنشية' },
@@ -245,31 +250,33 @@ async function ensureCourierSchemaAndSeed(posDb) {
         [takeyRow.id]
       ).catch(() => {});
 
-      const { rows: monthOrders } = await posDb.query(
-        `SELECT id, COALESCE(courier_fee_excluded, FALSE) AS courier_fee_excluded
-         FROM sales
-         WHERE courier_id=$1
-           AND delivery_status='delivered'
-           AND date::date >= DATE_TRUNC('month', CURRENT_DATE)
-         ORDER BY id ASC`,
-        [takeyRow.id]
-      ).catch(() => ({ rows: [] }));
-
-      const alreadyExcluded = monthOrders.filter(o => o.courier_fee_excluded).length;
-      if (alreadyExcluded === 0 && monthOrders.length > 2) {
-        const twoIds = monthOrders.slice(0, 2).map(o => o.id);
-        await posDb.query(
-          `UPDATE sales SET courier_fee_excluded=TRUE WHERE id = ANY($1::int[])`,
-          [twoIds]
-        ).catch(() => {});
-      }
-
       await posDb.query(
         `INSERT INTO store_settings (key, value) VALUES ($1, '1') ON CONFLICT (key) DO UPDATE SET value='1'`,
         [monthKey]
       ).catch(() => {});
     }
   }
+}
+
+async function sendCourierPush(posDb, webpush, courierId, title, body, url) {
+  if (!webpush || !courierId) return;
+  try {
+    const { rows: [c] } = await posDb.query('SELECT push_subscription, username FROM couriers WHERE id=$1', [courierId]);
+    if (!c || !c.push_subscription) return;
+    const sub = typeof c.push_subscription === 'string' ? JSON.parse(c.push_subscription) : c.push_subscription;
+    if (!sub || !sub.endpoint) return;
+    const payload = JSON.stringify({
+      title: title || '🛵 طلبية توصيل جديدة — DenTrust',
+      body: body || 'تم تخصيص أوردر توصيل جديد لك الآن',
+      url: url || `/driver/${c.username || 'takey'}`,
+      icon: '/static/icon-192.png',
+    });
+    await webpush.sendNotification(sub, payload).catch(async (err) => {
+      if (err && (err.statusCode === 404 || err.statusCode === 410)) {
+        await posDb.query('UPDATE couriers SET push_subscription=NULL WHERE id=$1', [courierId]).catch(() => {});
+      }
+    });
+  } catch (_) {}
 }
 
 async function resolveSaleClinicCoords(posDb, saleRow) {
@@ -300,7 +307,7 @@ async function resolveSaleClinicCoords(posDb, saleRow) {
 }
 
 function registerCourierRoutes(app, deps) {
-  const { posDb, BASE, isMgr, webCors, renderPage, getSettings } = deps;
+  const { posDb, BASE, isMgr, webCors, renderPage, getSettings, webpush } = deps;
 
   // Ensure schema & real driver setup on startup
   setTimeout(() => { ensureCourierSchemaAndSeed(posDb).catch(() => {}); }, 1500);
@@ -313,20 +320,45 @@ function registerCourierRoutes(app, deps) {
 
   // ── Isolated Driver Portal: /driver/<username> (no relation to POS sessions/pages) ──
   const DRIVER_SW = `
-const CACHE = 'dentrust-driver-v1';
+const CACHE = 'dentrust-driver-v2';
 self.addEventListener('install', e => { self.skipWaiting(); });
 self.addEventListener('activate', e => { e.waitUntil(self.clients.claim()); });
 self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
-  if (url.pathname.startsWith('/api/')) return; // live data always from network
+  if (url.pathname.startsWith('/api/')) return;
   e.respondWith(
     fetch(req).then(res => {
       const copy = res.clone();
       caches.open(CACHE).then(c => c.put(req, copy)).catch(() => {});
       return res;
     }).catch(() => caches.match(req))
+  );
+});
+self.addEventListener('push', e => {
+  let data = { title: '🛵 أوردر توصيل جديد', body: 'تم تخصيص طلبية جديدة لك', url: '/driver/takey' };
+  try { if (e.data) data = Object.assign(data, e.data.json()); } catch (_) {}
+  e.waitUntil(
+    self.registration.showNotification(data.title, {
+      body: data.body,
+      icon: data.icon || '/static/icon-192.png',
+      badge: '/static/icon-192.png',
+      vibrate: [200, 100, 200],
+      data: { url: data.url || '/driver/takey' }
+    })
+  );
+});
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  const targetUrl = (e.notification.data && e.notification.data.url) || '/driver/takey';
+  e.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => {
+      for (const client of list) {
+        if (client.url.includes('/driver') && 'focus' in client) return client.focus();
+      }
+      if (self.clients.openWindow) return self.clients.openWindow(targetUrl);
+    })
   );
 });
 `;
@@ -512,19 +544,23 @@ self.addEventListener('fetch', e => {
 
   app.post([`${BASE}/api/couriers`, '/api/couriers'], async (req, res) => {
     const { name, phone, username, pin_code, password, vehicle_info, fixed_fee } = req.body || {};
-    if (!name || !phone) return res.status(400).json({ error: 'اسم الطيار ورقم الموبايل مطلوبان' });
+    if (!name || !String(name).trim()) return res.status(400).json({ error: 'اسم الطيار مطلوب' });
     try {
       const storeLoc = await getStoreLocation(posDb, getSettings);
       const pin = String(password || pin_code || Math.floor(1000 + Math.random() * 9000)).trim();
-      const uname = String(username || phone).trim().toLowerCase().replace(/[^a-z0-9_.-]/g, '');
-      if (!uname) return res.status(400).json({ error: 'اسم المستخدم لازم يكون حروف إنجليزي أو أرقام' });
+      const phoneClean = String(phone || '').trim();
+      let uname = String(username || '').trim().toLowerCase().replace(/[^a-z0-9_.-]/g, '');
+      if (!uname) {
+        const digits = phoneClean.replace(/[^0-9]/g, '');
+        uname = digits ? ('drv_' + digits.slice(-6)) : ('driver_' + Date.now().toString().slice(-4));
+      }
       const { rows: [dup] } = await posDb.query('SELECT id FROM couriers WHERE LOWER(username)=$1', [uname]);
-      if (dup) return res.status(409).json({ error: 'اسم المستخدم ده مستخدم مع طيار تاني' });
+      if (dup) return res.status(409).json({ error: `اسم المستخدم "${uname}" مستخدم بالفعل مع طيار تاني — اختار اسم تاني` });
       const ff = fixed_fee !== undefined && fixed_fee !== '' && fixed_fee !== null ? parseFloat(fixed_fee) : null;
       const { rows: [c] } = await posDb.query(
         `INSERT INTO couriers (name, phone, username, pin_code, vehicle_info, fixed_fee, is_active, is_online, current_lat, current_lng, last_ping_at)
          VALUES ($1, $2, $3, $4, $5, $6, TRUE, FALSE, $7, $8, NOW()) RETURNING *`,
-        [name.trim(), phone.trim(), uname, pin, (vehicle_info || 'موتوسيكل').trim(), ff, storeLoc.lat, storeLoc.lng]
+        [String(name).trim(), phoneClean, uname, pin, (vehicle_info || 'موتوسيكل').trim(), ff, storeLoc.lat, storeLoc.lng]
       );
       res.status(201).json({ ok: true, courier: c });
     } catch (err) {
@@ -665,6 +701,16 @@ self.addEventListener('fetch', e => {
          WHERE id=$6`,
         [courierId, nextStatus, token, coords.lat, coords.lng, saleId]
       );
+
+      // Push notification to the assigned driver
+      sendCourierPush(
+        posDb,
+        webpush,
+        courierId,
+        `🛵 طلبية توصيل جديدة #${saleId}`,
+        `د. ${sale.customer_name || 'عميل'} — ${sale.clinic_address || 'توصيل للعيادة'} (${parseFloat(sale.total_amount || 0)} ج)`,
+        `/driver/${courier.username || 'takey'}`
+      ).catch(() => {});
 
       res.json({
         ok: true,
@@ -821,12 +867,14 @@ self.addEventListener('fetch', e => {
       store_location: storeLoc,
       active_orders: activeOrders,
       completed_recent: completedRecent,
+      completed_visible: completedRecent.filter(o => !o.courier_fee_excluded),
       stats: {
         unsettled_cash_in_hand: Math.round(todayCashInHand * 100) / 100,
         today_instapay: Math.round(todayInsta * 100) / 100,
         today_vodafone: Math.round(todayVoda * 100) / 100,
         today_earnings: Math.round(todayEarnings * 100) / 100,
         month_orders_count: monthOrdersCount,
+        month_paid_count: completedRecent.filter(o => o.delivery_status === 'delivered' && !o.courier_fee_excluded).length,
         month_earnings: Math.round(monthEarnings * 100) / 100,
       },
     };
@@ -923,28 +971,50 @@ self.addEventListener('fetch', e => {
     }
   });
 
-  app.post([`${BASE}/api/courier/record-collection`, '/api/courier/record-collection'], webCors, async (req, res) => {
+  app.post([`${BASE}/api/courier/push-subscribe`, '/api/courier/push-subscribe'], webCors, async (req, res) => {
+    const courierId = parseInt(req.body?.courier_id, 10);
+    const subscription = req.body?.subscription;
+    if (!courierId || !subscription || !subscription.endpoint) return res.status(400).json({ error: 'بيانات الاشتراك ناقصة' });
+    try {
+      await posDb.query('UPDATE couriers SET push_subscription=$1 WHERE id=$2', [JSON.stringify(subscription), courierId]);
+      res.json({ ok: true });
+    } catch (err) {
+      res.status(500).json({ error: 'تعذر حفظ اشتراك الإشعارات' });
+    }
+  });
+
+  app.post([`${BASE}/api/courier/record-collection`, '/api/courier/record-collection', `${BASE}/api/courier/deliver-order`, '/api/courier/deliver-order'], webCors, async (req, res) => {
     const courierId = parseInt(req.body?.courier_id, 10);
     const saleId = parseInt(req.body?.sale_id, 10);
     const cash = Math.max(0, parseFloat(req.body?.collected_cash || 0) || 0);
     const instapay = Math.max(0, parseFloat(req.body?.collected_instapay || 0) || 0);
     const vodafone = Math.max(0, parseFloat(req.body?.collected_vodafone || 0) || 0);
     const notes = String(req.body?.notes || '').trim();
+    const markDelivered = req.body?.mark_delivered !== false; // default true: completing collection marks order delivered immediately
     if (!courierId || !saleId) return res.status(400).json({ error: 'بيانات ناقصة' });
     try {
-      await posDb.query(
+      const { rows: [updated] } = await posDb.query(
         `UPDATE sales
          SET driver_collected_cash=$1,
              driver_collected_instapay=$2,
              driver_collected_vodafone=$3,
-             driver_collection_notes=$4
-         WHERE id=$5 AND courier_id=$6`,
-        [cash, instapay, vodafone, notes, saleId, courierId]
+             driver_collection_notes=$4,
+             delivery_status = CASE WHEN $7::boolean THEN 'delivered' ELSE delivery_status END,
+             delivered_at = CASE WHEN $7::boolean THEN COALESCE(delivered_at, NOW()) ELSE delivered_at END
+         WHERE id=$5 AND courier_id=$6
+         RETURNING id, dentrust_order_id`,
+        [cash, instapay, vodafone, notes, saleId, courierId, markDelivered]
       );
+      if (markDelivered && updated?.dentrust_order_id) {
+        await posDb.query(
+          `UPDATE website_order_alerts SET status='delivered' WHERE dentrust_order_id::text=$1`,
+          [String(updated.dentrust_order_id)]
+        ).catch(() => {});
+      }
       const data = await loadCourierPayload(courierId);
       res.json({ ok: true, ...data });
     } catch (err) {
-      res.status(500).json({ error: 'تعذر تسجيل التحصيل' });
+      res.status(500).json({ error: 'تعذر تسجيل التحصيل وتأكيد التوصيل' });
     }
   });
 
@@ -1112,4 +1182,4 @@ self.addEventListener('fetch', e => {
   });
 }
 
-module.exports = { registerCourierRoutes, haversineKm, estimateEtaMinutes, resolveCoordsFromAddressText };
+module.exports = { registerCourierRoutes, sendCourierPush, haversineKm, estimateEtaMinutes, resolveCoordsFromAddressText };

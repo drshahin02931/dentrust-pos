@@ -161,7 +161,7 @@ async function fetchTracking() {
     const centerLng = data.courier ? data.courier.lng : data.store.lng;
     if (!trackMap) {
       trackMap = L.map('doctorTrackMap').setView([centerLat, centerLng], 13);
-      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '&copy; OpenStreetMap' }).addTo(trackMap);
+      L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', { attribution: '&copy; OpenStreetMap &copy; CARTO', subdomains: 'abcd', maxZoom: 20 }).addTo(trackMap);
       trackLayer = L.layerGroup().addTo(trackMap);
     }
     trackLayer.clearLayers();

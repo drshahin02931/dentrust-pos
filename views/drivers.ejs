@@ -40,18 +40,16 @@
   .dt-tab-btn:hover:not(.active) { color: #cbd5e1; }
 
   .dt-card {
-    background: linear-gradient(180deg, rgba(14, 27, 63, 0.52) 0%, rgba(8, 17, 42, 0.60) 100%);
-    backdrop-filter: blur(20px) saturate(150%);
-    -webkit-backdrop-filter: blur(20px) saturate(150%);
+    background: rgba(11, 15, 25, 0.82);
     border: 1px solid rgba(255, 255, 255, 0.07);
-    box-shadow: 0 16px 38px -14px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.07);
-    transition: transform 0.35s var(--dt-power3), border-color 0.25s ease;
+    box-shadow: 0 14px 36px -14px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    transition: transform 0.3s var(--dt-power3), border-color 0.25s ease;
   }
-  .dt-card:hover { border-color: rgba(147, 197, 253, 0.22); }
+  .dt-card:hover { border-color: rgba(147, 197, 253, 0.20); }
   html.dt-light .dt-card {
-    background: rgba(255, 255, 255, 0.85);
+    background: rgba(255, 255, 255, 0.92);
     border-color: rgba(15, 23, 42, 0.08);
-    box-shadow: 0 10px 28px -10px rgba(15, 23, 42, 0.1);
+    box-shadow: 0 10px 28px -10px rgba(15, 23, 42, 0.08);
   }
   .dt-card-stagger { opacity: 0; transform: translateY(12px) scale(0.992); transition: opacity 0.42s var(--dt-power3), transform 0.42s var(--dt-power3); }
   .dt-card-stagger.show { opacity: 1; transform: translateY(0) scale(1); }
@@ -273,7 +271,7 @@
       </div>
       <div class="grid grid-cols-2 gap-2">
         <div>
-          <label class="font-bold text-slate-300 block mb-1">رقم الموبايل *</label>
+          <label class="font-bold text-slate-300 block mb-1">رقم الموبايل (اختياري)</label>
           <input id="dm-phone" class="w-full rounded-xl px-3 py-2 text-sm font-mono" placeholder="01xxxxxxxxx"/>
         </div>
         <div>
@@ -285,6 +283,7 @@
         <label class="font-bold text-slate-300 block mb-1">المركبة</label>
         <input id="dm-vehicle" class="w-full rounded-xl px-3 py-2 text-sm" placeholder="موتوسيكل"/>
       </div>
+      <div id="dm-err" class="hidden text-xs text-rose-200 bg-rose-500/15 border border-rose-400/35 rounded-xl px-3 py-2 font-bold"></div>
     </div>
     <div class="flex gap-2 pt-2">
       <button onclick="saveDriver()" class="flex-1 bg-blue-600 hover:bg-blue-500 text-white font-bold py-2.5 rounded-xl text-xs">حفظ الطيار</button>
@@ -419,51 +418,95 @@ function renderDashboard() {
     if (prev && couriers.some(c => String(c.id) === prev)) cohSel.value = prev;
   }
 
-  // Drivers Cards
+  // Drivers Cards (includes active orders, tracking/emergency controls, masked password, and collection mismatch alerts)
   document.getElementById('driversCardsGrid').innerHTML = couriers.map((c, idx) => {
     const ts = c.today_stats || {};
     const ms = c.month_stats || {};
+    const orders = c.active_orders || [];
     const slug = (c.username || c.phone || '').toLowerCase();
     const driverUrl = `${window.location.origin}${BASE}/driver/${encodeURIComponent(slug)}`;
     const rateTxt = c.fixed_fee != null ? `${fmt(c.fixed_fee)} ج / أوردر` : '100% توصيل';
+    const mismatchRecent = (c.recent_orders || []).filter(o => {
+      if (o.delivery_status !== 'delivered' || o.payment_method === 'credit') return false;
+      const col = (parseFloat(o.driver_collected_cash||0) + parseFloat(o.driver_collected_instapay||0) + parseFloat(o.driver_collected_vodafone||0));
+      const tot = parseFloat(o.total_amount || 0);
+      return col > 0 && Math.abs(col - tot) > 1;
+    }).slice(0, 2);
+
     return `
-    <div class="dt-card rounded-2xl p-5 space-y-4 dt-card-stagger show" style="transition-delay:${idx * 0.05}s">
+    <div class="dt-card dt-spotlight rounded-2xl p-5 space-y-4 dt-card-stagger show" style="transition-delay:${idx * 0.05}s">
       <div class="flex items-start justify-between gap-2">
         <div>
-          <div class="flex items-center gap-2 flex-wrap">
+          <div class="flex items-center gap-2.5 flex-wrap">
             <span class="w-8 h-8 rounded-xl bg-blue-600/20 border border-blue-400/25 flex items-center justify-center text-sky-300">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>
             </span>
             <div>
-              <h3 class="text-sm font-black text-white">${c.name}</h3>
-              <div class="text-[11px] text-slate-400 font-mono" dir="ltr">User: ${c.username || c.phone} • Pass: ${c.pin_code}</div>
+              <h3 class="text-sm font-bold text-white">${c.name}</h3>
+              <div class="text-[11px] text-slate-400 font-mono flex items-center gap-1.5" dir="ltr">
+                <span>User: ${c.username || c.phone}</span>
+                <span>•</span>
+                <span>Pass: <span id="pin-mask-${c.id}">••••</span></span>
+                ${IS_MGR ? `<button type="button" onclick="togglePinReveal(${c.id}, '${String(c.pin_code||'').replace(/'/g,'')}')" class="text-[10px] text-sky-400 hover:underline px-1">إظهار</button>` : ''}
+              </div>
             </div>
           </div>
           <div class="flex items-center gap-2 mt-2 flex-wrap text-[11px]">
-            <span class="px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-400/25 text-emerald-300 font-bold">${rateTxt}</span>
+            <span class="px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-400/25 text-emerald-300 font-semibold">${rateTxt}</span>
             <a href="${driverUrl}" target="_blank" class="font-mono text-sky-300 hover:underline" dir="ltr">/driver/${slug}</a>
-            <button onclick="navigator.clipboard?.writeText('${driverUrl}');this.textContent='تم النسخ ✓'" class="px-2 py-0.5 rounded-full bg-white/[0.06] text-slate-300 font-bold">نسخ الرابط</button>
+            <button onclick="navigator.clipboard?.writeText('${driverUrl}');this.textContent='تم النسخ ✓'" class="px-2 py-0.5 rounded-full bg-white/[0.06] text-slate-300 font-semibold">نسخ الرابط</button>
           </div>
         </div>
-        <span class="text-[11px] font-bold px-2.5 py-1 rounded-full ${c.is_online ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-400/25' : 'bg-white/[0.05] text-slate-400 border border-white/[0.08]'}">
+        <span class="text-[11px] font-semibold px-2.5 py-1 rounded-full ${c.is_online ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-400/25' : 'bg-white/[0.05] text-slate-400 border border-white/[0.08]'}">
           ${c.eta_to_store_min != null ? c.eta_to_store_min + ' د للمحل' : 'متاح'}
         </span>
       </div>
 
       <div class="grid grid-cols-4 gap-2 text-center bg-white/[0.03] border border-white/[0.05] rounded-xl p-2.5 text-xs">
-        <div><div class="text-[10px] text-slate-400">عهدة الكاش</div><div class="font-black text-emerald-400 mt-0.5">${fmt(ts.unsettled_cash)} ج</div></div>
-        <div><div class="text-[10px] text-slate-400">تحويلات اليوم</div><div class="font-black text-sky-300 mt-0.5">${fmt((ts.collected_instapay||0)+(ts.collected_vodafone||0))} ج</div></div>
-        <div><div class="text-[10px] text-slate-400">أجر اليوم</div><div class="font-black text-amber-300 mt-0.5">${fmt(ts.delivery_earnings)} ج</div></div>
-        <div><div class="text-[10px] text-slate-400">مستحقات الشهر (${ms.orders_count || 0})</div><div class="font-black text-white mt-0.5">${fmt(ms.delivery_earnings)} ج</div></div>
+        <div><div class="text-[10px] text-slate-400">عهدة الكاش</div><div class="font-semibold text-emerald-400 mt-0.5">${fmt(ts.unsettled_cash)} ج</div></div>
+        <div><div class="text-[10px] text-slate-400">تحويلات اليوم</div><div class="font-semibold text-sky-300 mt-0.5">${fmt((ts.collected_instapay||0)+(ts.collected_vodafone||0))} ج</div></div>
+        <div><div class="text-[10px] text-slate-400">أجر اليوم</div><div class="font-semibold text-amber-300 mt-0.5">${fmt(ts.delivery_earnings)} ج</div></div>
+        <div><div class="text-[10px] text-slate-400">مستحقات الشهر (${ms.orders_count || 0})</div><div class="font-semibold text-white mt-0.5">${fmt(ms.delivery_earnings)} ج</div></div>
       </div>
 
-      <div class="flex flex-wrap gap-2 pt-1">
+      <!-- Active Orders Directly Inside Driver Card -->
+      <div class="space-y-2">
+        <div class="text-[11px] font-semibold text-slate-400">الأوردرات الجارية مع الكابتن (${orders.length}):</div>
+        ${orders.length === 0 ? '<div class="text-xs text-slate-500 bg-white/[0.02] rounded-xl py-2.5 text-center border border-white/[0.04]">لا توجد طلبات نشطة حالياً</div>' : orders.map(o => `
+          <div class="rounded-xl p-3 bg-white/[0.03] border border-white/[0.07] space-y-2 text-xs">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-semibold text-white">#${o.id} — د. ${o.customer_name} (${fmt(o.total_amount)} ج)</span>
+              <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full ${o.delivery_status === 'picked_up' ? 'bg-emerald-500/15 text-emerald-300' : 'bg-amber-500/15 text-amber-300'}">
+                ${o.delivery_status === 'picked_up' ? 'في الطريق' : 'في المحل'}
+              </span>
+            </div>
+            <div class="text-[11px] text-slate-400">${o.clinic_address || o.area_label || 'توصيل للعيادة'}</div>
+            <div class="flex flex-wrap items-center gap-2 pt-0.5">
+              <a href="${BASE}/track-order?token=${encodeURIComponent(o.tracking_token || '')}" target="_blank"
+                class="px-2.5 py-1 rounded-lg bg-blue-600/20 hover:bg-blue-600/35 border border-blue-400/25 text-sky-200 text-[11px] font-semibold">
+                👁️ تتبع الطيار مباشر
+              </a>
+              ${IS_MGR ? `<button onclick="emergencyComplete(${o.id})" class="px-2.5 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/30 border border-rose-400/25 text-rose-200 text-[11px] font-semibold">🔒 إنهاء التتبع</button>` : ''}
+            </div>
+          </div>`).join('')}
+      </div>
+
+      ${mismatchRecent.length ? mismatchRecent.map(m => {
+        const col = (parseFloat(m.driver_collected_cash||0) + parseFloat(m.driver_collected_instapay||0) + parseFloat(m.driver_collected_vodafone||0));
+        const diff = Math.round((parseFloat(m.total_amount||0) - col) * 100) / 100;
+        return `<div class="rounded-xl px-3 py-2 bg-amber-500/12 border border-amber-400/30 text-[11px] text-amber-200 flex items-center justify-between gap-2">
+          <span>⚠️ فاتورة #${m.id}: المحصّل (${fmt(col)} ج) مختلف عن الإجمالي (${fmt(m.total_amount)} ج) — فرق ${fmt(Math.abs(diff))} ج</span>
+          <a href="${BASE}/invoices" class="underline font-bold text-amber-300 shrink-0">مراجعة/آجل</a>
+        </div>`;
+      }).join('') : ''}
+
+      <div class="flex flex-wrap gap-2 pt-1 border-t border-white/[0.06]">
         <button onclick="document.getElementById('cohCourierSelect').value='${c.id}';switchDriversView('cohorts')"
-          class="px-3 py-1.5 rounded-xl bg-blue-600/25 hover:bg-blue-600/40 border border-blue-400/30 text-sky-200 text-xs font-bold transition">
+          class="px-3 py-1.5 rounded-xl bg-blue-600/20 hover:bg-blue-600/35 border border-blue-400/25 text-sky-200 text-xs font-semibold transition">
           كشف الشهر والاستثناءات (${ms.orders_count || 0})
         </button>
-        ${ts.unsettled_cash > 0 ? `<button onclick="settleCustody(${c.id}, ${ts.unsettled_cash})" class="px-3 py-1.5 rounded-xl bg-emerald-600/80 hover:bg-emerald-500 text-white text-xs font-bold">تصفية العهدة (${fmt(ts.unsettled_cash)} ج)</button>` : ''}
-        <button onclick="openEditDriverModal(${c.id})" class="px-3 py-1.5 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] text-slate-300 text-xs font-bold">تعديل</button>
+        ${ts.unsettled_cash > 0 ? `<button onclick="settleCustody(${c.id}, ${ts.unsettled_cash})" class="px-3 py-1.5 rounded-xl bg-emerald-600/80 hover:bg-emerald-500 text-white text-xs font-semibold">تصفية العهدة (${fmt(ts.unsettled_cash)} ج)</button>` : ''}
+        <button onclick="openEditDriverModal(${c.id})" class="px-3 py-1.5 rounded-xl bg-white/[0.05] hover:bg-white/[0.10] text-slate-300 text-xs font-semibold">تعديل</button>
       </div>
     </div>`;
   }).join('');
@@ -556,13 +599,19 @@ function renderDashboard() {
   }
 }
 
+let _posTileLayer = null;
 function renderMapMarkers() {
   if (!_couriersData) return;
   const { store_location: store, couriers } = _couriersData;
   if (!_posMap) {
     _posMap = L.map('posDriversMap').setView([store.lat, store.lng], 13);
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '&copy; OpenStreetMap' }).addTo(_posMap);
+    _posTileLayer = L.tileLayer(window.dtTileUrl ? window.dtTileUrl() : 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+      attribution: '&copy; OpenStreetMap &copy; CARTO', subdomains: 'abcd', maxZoom: 20
+    }).addTo(_posMap);
     _posMapLayer = L.layerGroup().addTo(_posMap);
+    window.addEventListener('dt-theme-change', () => {
+      if (_posTileLayer && window.dtTileUrl) _posTileLayer.setUrl(window.dtTileUrl());
+    });
   }
   _posMapLayer.clearLayers();
   L.marker([store.lat, store.lng], {
@@ -673,6 +722,12 @@ async function emergencyComplete(saleId) {
   if (res.ok) await loadCouriers();
 }
 
+function togglePinReveal(id, pin) {
+  const el = document.getElementById('pin-mask-' + id);
+  if (!el) return;
+  el.textContent = el.textContent === '••••' ? pin : '••••';
+}
+
 function openAddDriverModal() {
   _editDriverId = null;
   document.getElementById('drvModalTitle').textContent = 'إضافة طيار جديد';
@@ -682,6 +737,7 @@ function openAddDriverModal() {
   document.getElementById('dm-fee').value = '';
   document.getElementById('dm-pin').value = Math.floor(1000 + Math.random() * 9000);
   document.getElementById('dm-vehicle').value = 'موتوسيكل';
+  document.getElementById('dm-err')?.classList.add('hidden');
   document.getElementById('driverModal').classList.remove('hidden');
 }
 function openEditDriverModal(id) {
@@ -695,11 +751,14 @@ function openEditDriverModal(id) {
   document.getElementById('dm-fee').value = c.fixed_fee != null ? c.fixed_fee : '';
   document.getElementById('dm-pin').value = c.pin_code;
   document.getElementById('dm-vehicle').value = c.vehicle_info || '';
+  document.getElementById('dm-err')?.classList.add('hidden');
   document.getElementById('driverModal').classList.remove('hidden');
 }
 function closeDriverModal() { document.getElementById('driverModal').classList.add('hidden'); }
 
 async function saveDriver() {
+  const errEl = document.getElementById('dm-err');
+  if (errEl) errEl.classList.add('hidden');
   const feeVal = document.getElementById('dm-fee').value.trim();
   const payload = {
     name: document.getElementById('dm-name').value.trim(),
@@ -709,10 +768,21 @@ async function saveDriver() {
     password: document.getElementById('dm-pin').value.trim(),
     vehicle_info: document.getElementById('dm-vehicle').value.trim(),
   };
+  if (!payload.name) {
+    if (errEl) { errEl.textContent = 'اكتب اسم الطيار أولاً'; errEl.classList.remove('hidden'); }
+    return;
+  }
   const url = _editDriverId ? `${BASE}/api/couriers/${_editDriverId}` : `${BASE}/api/couriers`;
   const method = _editDriverId ? 'PUT' : 'POST';
   const res = await fetch(url, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
-  if (res.ok) { closeDriverModal(); await loadCouriers(); }
+  const data = await res.json().catch(() => ({}));
+  if (res.ok) {
+    closeDriverModal();
+    await loadCouriers();
+  } else if (errEl) {
+    errEl.textContent = data.error || 'تعذر حفظ بيانات الطيار';
+    errEl.classList.remove('hidden');
+  }
 }
 
 function openStoreLocationModal() {
