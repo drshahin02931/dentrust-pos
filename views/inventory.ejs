@@ -1060,16 +1060,24 @@ function editProduct(id) {
   const whSec = document.getElementById("whQuickSection");
   whSec.classList.remove("hidden");
   document.getElementById("whQuickAvailQty").textContent = "جارٍ الفحص...";
-  
-  fetch(`${BASE}/api/warehouse/products`)
+  _whItemForEdit = null;
+
+  window._whFetchPromise = fetch(`${BASE}/api/warehouse/products`)
     .then(r => r.json())
     .then(data => {
-      const whItem = (data.items || []).find(w => w.product_id === p.id || (w.product_name || '').toLowerCase() === p.product_name.toLowerCase());
-      _whItemForEdit = whItem;
-      const whQty = whItem ? parseInt(whItem.quantity || 0) : 0;
+      const targetName = String(p.product_name || '').trim().toLowerCase();
+      const whItem = (data.items || []).find(w =>
+        (w.product_id != null && Number(w.product_id) === Number(p.id)) ||
+        String(w.product_name || '').trim().toLowerCase() === targetName
+      );
+      _whItemForEdit = whItem || null;
+      const whQty = whItem ? parseInt(whItem.quantity || 0, 10) : 0;
       document.getElementById("whQuickAvailQty").textContent = whQty;
+      return _whItemForEdit;
     }).catch(() => {
+      _whItemForEdit = null;
       document.getElementById("whQuickAvailQty").textContent = "0";
+      return null;
     });
 
   // Load Cost Batches Breakdown
@@ -1343,6 +1351,17 @@ function _whFlattenStocks(cbv) {
 }
 
 // يرجّع خطة التحويل لو الكمية زادت والمنتج له رصيد في المستودع، وإلا null
+function _whFindOptMatch(whMap, key) {
+  if (whMap[key] != null) return { whKey: key, avail: whMap[key] };
+  const norm = s => String(s || '').trim().toLowerCase();
+  const tail = s => { const p = norm(s); return p.includes('::') ? p.split('::').pop().trim() : p; };
+  const nk = norm(key), tk = tail(key);
+  for (const wk of Object.keys(whMap)) {
+    if (norm(wk) === nk || tail(wk) === tk) return { whKey: wk, avail: whMap[wk] };
+  }
+  return null;
+}
+
 function buildWhIncreasePlan(body) {
   if (!_currentEditProd || !_whItemForEdit) return null;
   const whAvail = parseInt(_whItemForEdit.quantity || 0, 10);
@@ -1358,15 +1377,20 @@ function buildWhIncreasePlan(body) {
   const items = [];
   let totalIncrease = delta;
 
-  if (Object.keys(newMap).length > 0) {
+  if (Object.keys(newMap).length > 0 && Object.keys(whMap).length > 0) {
     totalIncrease = 0;
     for (const k of Object.keys(newMap)) {
       const d = newMap[k] - (oldMap[k] || 0);
       if (d <= 0) continue;
       totalIncrease += d;
-      const avail = whMap[k] || 0;
+      const match = _whFindOptMatch(whMap, k);
+      const avail = match ? parseInt(match.avail || 0, 10) : 0;
       const t = Math.min(d, avail);
-      if (t > 0) items.push({ opt: k, delta: d, transfer: t, avail });
+      if (t > 0) items.push({ opt: match.whKey, delta: d, transfer: t, avail });
+    }
+    // If no option-level key matched but warehouse still has available stock, fall back to general transfer
+    if (items.length === 0 && totalIncrease > 0 && whAvail > 0) {
+      items.push({ opt: null, delta: totalIncrease, transfer: Math.min(totalIncrease, whAvail), avail: whAvail });
     }
   } else {
     items.push({ opt: null, delta, transfer: Math.min(delta, whAvail), avail: whAvail });
@@ -1481,6 +1505,9 @@ async function saveProduct(e) {
 
     // لو الكمية زادت والمنتج له رصيد في المستودع → اسأل المستخدم
     if (id && _currentEditProd && String(_currentEditProd.id) === String(id)) {
+      if (window._whFetchPromise) {
+        try { await window._whFetchPromise; } catch (_) {}
+      }
       const whPlan = buildWhIncreasePlan(body);
       if (whPlan) {
         const choice = await showWhIncreaseModal(whPlan);
