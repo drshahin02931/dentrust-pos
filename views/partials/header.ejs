@@ -353,14 +353,22 @@
       </a>
 
       <div class="sb-sec-title">المالية والإدارة</div>
-      <% if (!currentUser || (typeof userPerms !== 'undefined' && userPerms.accounting !== false)) { %>
-      <a href="<%= base %>/accounting" class="sb-link <%= reqPath.includes('/accounting') ? 'active' : '' %>" title="المحاسبة">
+      <% if (!currentUser || isMgr || (typeof userPerms !== 'undefined' && userPerms.accounting !== false)) { %>
+      <a href="<%= base %>/accounting" class="sb-link <%= reqPath.includes('/accounting') ? 'active' : '' %>" title="المحاسبة والخزنة">
         <span class="sb-ico"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg></span>
-        <span class="sb-lbl">المحاسبة والأصول</span>
+        <span class="sb-lbl">المحاسبة والخزنة</span>
       </a>
-      <a href="<%= base %>/reports" class="sb-link <%= reqPath.includes('/reports') ? 'active' : '' %>" title="التقارير">
+      <% } %>
+      <% if (!currentUser || isMgr || (typeof userPerms !== 'undefined' && userPerms.reports)) { %>
+      <a href="<%= base %>/reports" class="sb-link <%= reqPath.includes('/reports') ? 'active' : '' %>" title="التقارير اليومية">
         <span class="sb-ico"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/></svg></span>
         <span class="sb-lbl">التقارير</span>
+      </a>
+      <% } %>
+      <% if (!currentUser || isMgr || (typeof userPerms !== 'undefined' && userPerms.doctor_profits)) { %>
+      <a href="<%= base %>/doctor-profits" class="sb-link <%= reqPath.includes('/doctor-profits') ? 'active' : '' %>" title="ربح الدكاترة">
+        <span class="sb-ico"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg></span>
+        <span class="sb-lbl">ربح الدكاترة</span>
       </a>
       <% } %>
       <a href="<%= base %>/rewards" class="sb-link <%= reqPath.includes('/rewards') ? 'active' : '' %>" title="هدايا النقاط">
@@ -387,20 +395,62 @@
 
       <% if (typeof isMgr !== 'undefined' && isMgr) { %>
       <div class="sb-sec-title">إعدادات المدير</div>
-      <a href="<%= base %>/warehouse" class="sb-link <%= reqPath.includes('/warehouse') ? 'active' : '' %>" title="المستودع"><span class="sb-ico">🏢</span><span class="sb-lbl">المستودع</span></a>
-      <a href="<%= base %>/cash-register" class="sb-link <%= reqPath.includes('/cash-register') ? 'active' : '' %>" title="الخزينة"><span class="sb-ico">💰</span><span class="sb-lbl">الخزينة</span></a>
-      <a href="<%= base %>/suppliers" class="sb-link <%= reqPath.includes('/suppliers') ? 'active' : '' %>" title="الموردين"><span class="sb-ico">🏭</span><span class="sb-lbl">الموردين</span></a>
-      <a href="<%= base %>/promo-codes" class="sb-link <%= reqPath.includes('/promo-codes') ? 'active' : '' %>" title="أكواد الخصم"><span class="sb-ico">🎟️</span><span class="sb-lbl">أكواد الخصم</span></a>
-      <a href="<%= base %>/website-settings" class="sb-link <%= reqPath.includes('/website-settings') ? 'active' : '' %>" title="إعدادات الموقع"><span class="sb-ico">🌐</span><span class="sb-lbl">إعدادات الموقع</span></a>
-      <a href="<%= base %>/push-notifications" class="sb-link <%= reqPath.includes('/push-notifications') ? 'active' : '' %>" title="إشعارات الويب"><span class="sb-ico">📲</span><span class="sb-lbl">إشعارات الويب</span></a>
-      <a href="<%= base %>/bot-knowledge" class="sb-link <%= reqPath.includes('/bot-knowledge') ? 'active' : '' %>" title="تعليمات البوت"><span class="sb-ico">🤖</span><span class="sb-lbl">تعليمات البوت</span></a>
-      <a href="<%= base %>/product-movements" class="sb-link <%= reqPath.includes('/product-movements') ? 'active' : '' %>" title="حركة المنتجات"><span class="sb-ico">📜</span><span class="sb-lbl">حركة المنتجات</span></a>
-      <a href="<%= base %>/top-selling" class="sb-link <%= reqPath.includes('/top-selling') ? 'active' : '' %>" title="الأكثر مبيعاً"><span class="sb-ico">🔥</span><span class="sb-lbl">الأكثر مبيعاً</span></a>
-      <a href="<%= base %>/admin/price-tracker" class="sb-link <%= reqPath.includes('/admin/price-tracker') ? 'active' : '' %>" title="مراقبة الأسعار"><span class="sb-ico">💹</span><span class="sb-lbl">مراقبة الأسعار</span></a>
-      <a href="<%= base %>/admin/users" class="sb-link <%= reqPath.includes('/admin/users') ? 'active' : '' %>" title="المستخدمون"><span class="sb-ico">👤</span><span class="sb-lbl">المستخدمون</span></a>
-      <a href="<%= base %>/admin/attendance" class="sb-link <%= reqPath.includes('/admin/attendance') ? 'active' : '' %>" title="الحضور"><span class="sb-ico">📅</span><span class="sb-lbl">الحضور</span></a>
-      <a href="<%= base %>/sync" class="sb-link <%= reqPath.includes('/sync') ? 'active' : '' %>" title="مزامنة"><span class="sb-ico">🔄</span><span class="sb-lbl">مزامنة</span></a>
-      <a href="<%= base %>/settings" class="sb-link <%= reqPath.includes('/settings') ? 'active' : '' %>" title="الإعدادات"><span class="sb-ico">⚙️</span><span class="sb-lbl">الإعدادات</span></a>
+      <a href="<%= base %>/warehouse" class="sb-link <%= reqPath.includes('/warehouse') ? 'active' : '' %>" title="المستودع">
+        <span class="sb-ico"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 21V8l9-5 9 5v13"/><path d="M9 21v-6h6v6"/><path d="M3 12h18"/></svg></span>
+        <span class="sb-lbl">المستودع</span>
+      </a>
+      <a href="<%= base %>/cash-register" class="sb-link <%= reqPath.includes('/cash-register') ? 'active' : '' %>" title="الخزينة">
+        <span class="sb-ico"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01M18 12h.01"/></svg></span>
+        <span class="sb-lbl">الخزينة</span>
+      </a>
+      <a href="<%= base %>/suppliers" class="sb-link <%= reqPath.includes('/suppliers') ? 'active' : '' %>" title="الموردين">
+        <span class="sb-ico"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M1 3h15v13H1z"/><path d="M16 8h4l3 3v5h-7V8z"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg></span>
+        <span class="sb-lbl">الموردين</span>
+      </a>
+      <a href="<%= base %>/promo-codes" class="sb-link <%= reqPath.includes('/promo-codes') ? 'active' : '' %>" title="أكواد الخصم">
+        <span class="sb-ico"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M9 15 15 9"/><circle cx="9.5" cy="9.5" r=".7"/><circle cx="14.5" cy="14.5" r=".7"/></svg></span>
+        <span class="sb-lbl">أكواد الخصم</span>
+      </a>
+      <a href="<%= base %>/website-settings" class="sb-link <%= reqPath.includes('/website-settings') ? 'active' : '' %>" title="إعدادات الموقع">
+        <span class="sb-ico"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></span>
+        <span class="sb-lbl">إعدادات الموقع</span>
+      </a>
+      <a href="<%= base %>/push-notifications" class="sb-link <%= reqPath.includes('/push-notifications') ? 'active' : '' %>" title="إشعارات الويب">
+        <span class="sb-ico"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg></span>
+        <span class="sb-lbl">إشعارات الويب</span>
+      </a>
+      <a href="<%= base %>/bot-knowledge" class="sb-link <%= reqPath.includes('/bot-knowledge') ? 'active' : '' %>" title="تعليمات البوت">
+        <span class="sb-ico"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="11" width="18" height="10" rx="2"/><circle cx="12" cy="5" r="2"/><path d="M12 7v4"/><line x1="8" y1="16" x2="8" y2="16.01"/><line x1="16" y1="16" x2="16" y2="16.01"/></svg></span>
+        <span class="sb-lbl">تعليمات البوت</span>
+      </a>
+      <a href="<%= base %>/product-movements" class="sb-link <%= reqPath.includes('/product-movements') ? 'active' : '' %>" title="حركة المنتجات">
+        <span class="sb-ico"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg></span>
+        <span class="sb-lbl">حركة المنتجات</span>
+      </a>
+      <a href="<%= base %>/top-selling" class="sb-link <%= reqPath.includes('/top-selling') ? 'active' : '' %>" title="الأكثر مبيعاً">
+        <span class="sb-ico"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg></span>
+        <span class="sb-lbl">الأكثر مبيعاً</span>
+      </a>
+      <a href="<%= base %>/admin/price-tracker" class="sb-link <%= reqPath.includes('/admin/price-tracker') ? 'active' : '' %>" title="مراقبة الأسعار">
+        <span class="sb-ico"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg></span>
+        <span class="sb-lbl">مراقبة الأسعار</span>
+      </a>
+      <a href="<%= base %>/admin/users" class="sb-link <%= reqPath.includes('/admin/users') ? 'active' : '' %>" title="المستخدمون">
+        <span class="sb-ico"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>
+        <span class="sb-lbl">المستخدمون</span>
+      </a>
+      <a href="<%= base %>/admin/attendance" class="sb-link <%= reqPath.includes('/admin/attendance') ? 'active' : '' %>" title="الحضور">
+        <span class="sb-ico"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></span>
+        <span class="sb-lbl">الحضور</span>
+      </a>
+      <a href="<%= base %>/sync" class="sb-link <%= reqPath.includes('/sync') ? 'active' : '' %>" title="مزامنة">
+        <span class="sb-ico"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg></span>
+        <span class="sb-lbl">مزامنة</span>
+      </a>
+      <a href="<%= base %>/settings" class="sb-link <%= reqPath.includes('/settings') ? 'active' : '' %>" title="الإعدادات">
+        <span class="sb-ico"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span>
+        <span class="sb-lbl">الإعدادات</span>
+      </a>
       <% } %>
     </div>
   </aside>

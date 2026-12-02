@@ -64,7 +64,13 @@
             <input type="checkbox" id="p-customers" class="rounded"/> <span class="text-sm">👤 العملاء</span>
           </label>
           <label class="flex items-center gap-2 bg-gray-50 rounded-xl px-3 py-2.5 cursor-pointer hover:bg-gray-100">
-            <input type="checkbox" id="p-accounting" class="rounded"/> <span class="text-sm">📊 المحاسبة</span>
+            <input type="checkbox" id="p-accounting" class="rounded"/> <span class="text-sm">📊 المحاسبة والخزنة</span>
+          </label>
+          <label class="flex items-center gap-2 bg-gray-50 rounded-xl px-3 py-2.5 cursor-pointer hover:bg-gray-100">
+            <input type="checkbox" id="p-reports" class="rounded"/> <span class="text-sm">📑 التقارير اليومية</span>
+          </label>
+          <label class="flex items-center gap-2 bg-emerald-50 rounded-xl px-3 py-2.5 cursor-pointer hover:bg-emerald-100 border border-emerald-100">
+            <input type="checkbox" id="p-doctor_profits" class="rounded"/> <span class="text-sm font-medium text-emerald-800">🏆 ربح الدكاترة</span>
           </label>
           <label class="flex items-center gap-2 bg-gray-50 rounded-xl px-3 py-2.5 cursor-pointer hover:bg-gray-100">
             <input type="checkbox" id="p-invoices" class="rounded"/> <span class="text-sm">🧾 الفواتير</span>
@@ -92,8 +98,8 @@
 </div>
 <script>
 const BASE = "<%- base %>";
-const PERM_KEYS = ["pos","inventory","expiry","customers","accounting","invoices","edit_prices","process_returns","reviews"];
-const PERM_LABELS = { pos:"نقطة البيع", inventory:"المخزون", expiry:"الصلاحية", customers:"العملاء", accounting:"المحاسبة", invoices:"الفواتير", edit_prices:"تعديل الأسعار", process_returns:"المردودات", reviews:"التقييمات والبرومو" };
+const PERM_KEYS = ["pos","inventory","expiry","customers","accounting","reports","doctor_profits","invoices","edit_prices","process_returns","reviews"];
+const PERM_LABELS = { pos:"نقطة البيع", inventory:"المخزون", expiry:"الصلاحية", customers:"العملاء", accounting:"المحاسبة والخزنة", reports:"التقارير اليومية", doctor_profits:"ربح الدكاترة", invoices:"الفواتير", edit_prices:"تعديل الأسعار", process_returns:"المردودات", reviews:"التقييمات والبرومو" };
 
 async function loadUsers() {
   const res = await fetch(`${BASE}/api/users`);

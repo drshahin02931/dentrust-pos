@@ -18,6 +18,15 @@ const { posDb, dentrustDb, sessionDb, initDb, seedManager, verifyPassword, hashP
 const { EGYPT_GOVERNORATES, normalizeArabicText, parseEgyptianAddress, normalizeEgyptianAddresses } = require('./address-parser');
 const { processAndUploadProductImage } = require('./image-uploader');
 const { registerCourierRoutes, sendCourierPush, resolveCoordsFromAddressText } = require('./courier-routes');
+const {
+  ensureTreasuryTables,
+  recordTreasuryTx,
+  recordSaleToTreasury,
+  recordReturnToTreasury,
+  reverseSaleInTreasury,
+  recordCustomerPaymentToTreasury,
+  registerTreasuryRoutes,
+} = require('./treasury-routes');
 
 const BASE = (process.env.BASE_PATH || '').replace(/\/$/, '');
 const PORT = parseInt(process.env.PORT || '5000', 10);
@@ -253,7 +262,7 @@ app.get([`${BASE}/accounting`, '/accounting'], (req, res) => {
   return renderPage(req, res, 'accounting');
 });
 app.get([`${BASE}/reports`, '/reports'], (req, res) => {
-  if (!hasPerm(req, 'accounting')) return res.redirect(`${BASE}/`);
+  if (!isMgr(req) && !hasPerm(req, 'reports')) return res.redirect(`${BASE}/`);
   return renderPage(req, res, 'reports');
 });
 app.get([`${BASE}/invoices`, '/invoices'], (req, res) => {
@@ -2617,6 +2626,24 @@ app.post(`${BASE}/api/sales`, async (req, res) => {
         await client.query('ROLLBACK TO SAVEPOINT sp_promo_use');
       }
     }
+    await client.query('SAVEPOINT sp_treasury_sale');
+    try {
+      await ensureTreasuryTables(posDb);
+      await recordSaleToTreasury(client, {
+        saleId,
+        totalAmount: total,
+        paymentMethod: method,
+        paymentSplit: splitJson,
+        amountReceived: amtReceived,
+        deliveryAmount,
+        customerName: customerNameFree || '',
+        userName: req.session?.username || 'الكاشير',
+      });
+      await client.query('RELEASE SAVEPOINT sp_treasury_sale');
+    } catch (trErr) {
+      await client.query('ROLLBACK TO SAVEPOINT sp_treasury_sale');
+      console.warn('[Treasury Sale Hook Error]:', trErr.message);
+    }
     await client.query('COMMIT');
     if (assignedCourierInfo && assignedCourierInfo.id) {
       sendCourierPush(
@@ -2737,6 +2764,20 @@ app.post(`${BASE}/api/sales/:sid/mark-credit-paid`, async (req, res) => {
       );
       await clearManualDebtsIfZero(posDb, sale.customer_id, req.session?.username || 'الكاشير');
     }
+    try {
+      await ensureTreasuryTables(posDb);
+      await recordCustomerPaymentToTreasury(posDb, {
+        customerId: sale.customer_id || sid,
+        customerName: sale.customer_name || `فاتورة #${sid}`,
+        cashAmount,
+        instapayAmount,
+        vodafoneAmount,
+        vodafoneFee,
+        discountAmount: 0,
+        notes: `سداد فاتورة آجل #${sid}`,
+        userName: req.session?.username || 'الكاشير',
+      });
+    } catch (_trErr) {}
     res.json({
       ok: true,
       debt_reduced: Math.round(actualPay * 100) / 100,
@@ -2874,6 +2915,10 @@ app.post(`${BASE}/api/sales/:sid/convert-to-credit`, async (req, res) => {
 app.delete(`${BASE}/api/sales/:sid`, async (req, res) => {
   if (!isMgr(req)) return res.status(403).json({ error: 'مسموح للمدير فقط' });
   const sid = parseInt(req.params.sid, 10);
+  const deleteReason = String(req.body?.reason || req.query?.reason || '').trim();
+  if (!deleteReason) {
+    return res.status(400).json({ error: 'سبب حذف الفاتورة إجباري — يرجى كتابة سبب الحذف أولاً' });
+  }
   try {
     const { rows: [sale] } = await posDb.query('SELECT * FROM sales WHERE id=$1', [sid]);
     if (!sale) return res.status(404).json({ error: 'الفاتورة غير موجودة' });
@@ -3004,6 +3049,16 @@ app.delete(`${BASE}/api/sales/:sid`, async (req, res) => {
     }
     await posDb.query('DELETE FROM sale_items WHERE sale_id=$1', [sid]);
     await posDb.query('DELETE FROM sales WHERE id=$1', [sid]);
+    try {
+      await ensureTreasuryTables(posDb);
+      await reverseSaleInTreasury(posDb, {
+        sale,
+        deleteReason,
+        userName: req.session?.username || 'المدير',
+      });
+    } catch (trDelErr) {
+      console.warn('[Treasury Delete Sale Hook Error]:', trDelErr.message);
+    }
     // Also delete linked online order from website DB and POS alerts
     if (sale.dentrust_order_id) {
       try {
@@ -4908,6 +4963,24 @@ app.post(`${BASE}/api/customers/:cid/pay`, async (req, res) => {
     // 4. Clear manual debts automatically if customer's remaining debt reached 0
     const clearedCount = await clearManualDebtsIfZero(posDb, cid, req.session?.username || 'الكاشير');
 
+    // 5. Record actual received payment (NOT settlement discount) into Treasury wallets
+    try {
+      await ensureTreasuryTables(posDb);
+      await recordCustomerPaymentToTreasury(posDb, {
+        customerId: cid,
+        customerName: custRow?.name || '',
+        cashAmount: cashAmt,
+        instapayAmount: instaAmt,
+        vodafoneAmount: vodaAmt,
+        vodafoneFee: vodaFee,
+        discountAmount: discAmt,
+        notes: d.note || '',
+        userName: req.session?.username || 'الكاشير',
+      });
+    } catch (trPayErr) {
+      console.warn('[Treasury Customer Pay Hook Error]:', trPayErr.message);
+    }
+
     res.json({
       ok: true,
       realized_profit: r2(totalRealizedProfit),
@@ -5336,18 +5409,46 @@ app.get(`${BASE}/api/expenses`, async (req, res) => {
 
 app.post(`${BASE}/api/expenses`, async (req, res) => {
   const d = req.body;
+  const walletCode = (d.wallet_code || 'cashier_drawer').trim();
+  const amt = parseFloat(d.amount);
+  const expDate = d.date || new Date().toISOString().substring(0, 10);
+  if (!d.title || !(amt > 0)) return res.status(400).json({ error: 'يرجى إدخال بيان ومبلغ صحيح للمصروف' });
   try {
-    await posDb.query(
-      'INSERT INTO expenses (title, amount, date) VALUES ($1,$2,$3)',
-      [d.title, parseFloat(d.amount), d.date || new Date().toISOString().substring(0, 10)]
+    await ensureTreasuryTables(posDb);
+    const { rows: [exp] } = await posDb.query(
+      'INSERT INTO expenses (title, amount, date, wallet_code) VALUES ($1,$2,$3,$4) RETURNING id',
+      [d.title, amt, expDate, walletCode]
     );
-    res.status(201).json({ ok: true });
+    await recordTreasuryTx(posDb, {
+      txType: 'expense',
+      fromWallet: walletCode,
+      amount: amt,
+      title: `مصروف: ${d.title}`,
+      referenceType: 'expense',
+      referenceId: exp.id,
+      userName: req.session?.username || 'المدير',
+    }).catch(() => {});
+    res.status(201).json({ ok: true, id: exp.id });
   } catch (err) { res.status(500).json({ error: 'خطأ داخلي' }); }
 });
 
 app.delete(`${BASE}/api/expenses/:eid`, async (req, res) => {
+  const eid = parseInt(req.params.eid, 10);
   try {
-    await posDb.query('DELETE FROM expenses WHERE id=$1', [parseInt(req.params.eid, 10)]);
+    await ensureTreasuryTables(posDb);
+    const { rows: [exp] } = await posDb.query('SELECT * FROM expenses WHERE id=$1', [eid]);
+    await posDb.query('DELETE FROM expenses WHERE id=$1', [eid]);
+    if (exp && parseFloat(exp.amount || 0) > 0) {
+      await recordTreasuryTx(posDb, {
+        txType: 'expense_delete',
+        toWallet: exp.wallet_code || 'cashier_drawer',
+        amount: parseFloat(exp.amount),
+        title: `إلغاء وحذف مصروف: ${exp.title || '#' + eid}`,
+        referenceType: 'expense',
+        referenceId: eid,
+        userName: req.session?.username || 'المدير',
+      }).catch(() => {});
+    }
     res.json({ ok: true });
   } catch (err) { res.status(500).json({ error: 'خطأ داخلي' }); }
 });
@@ -7114,6 +7215,21 @@ app.post(`${BASE}/api/invoices/:sid/return`, async (req, res) => {
     }
     // Note: Returns are recorded in returns and return_items and are deducted from revenue / profit formulas.
     // They are NOT operating expenses and must NOT be added to expenses table.
+    await client.query('SAVEPOINT sp_treasury_return');
+    try {
+      await ensureTreasuryTables(posDb);
+      await recordReturnToTreasury(client, {
+        sale,
+        returnId,
+        refundAmount: totalRefund,
+        reason,
+        userName: req.session?.username || 'كاشير',
+      });
+      await client.query('RELEASE SAVEPOINT sp_treasury_return');
+    } catch (trRetErr) {
+      await client.query('ROLLBACK TO SAVEPOINT sp_treasury_return');
+      console.warn('[Treasury Return Hook Error]:', trRetErr.message);
+    }
     await client.query('COMMIT');
     syncProductsNow(validated.filter(v => v.item.product_id).map(v => v.item.product_id)).catch(() => {});
     res.status(201).json({ ok: true, refund_amount: totalRefund });
@@ -14937,6 +15053,7 @@ async function backfillHistoricalMovements(force = false) {
 
 // Register W5 Courier, Driver App & Live GPS Tracking Routes
 registerCourierRoutes(app, { posDb, BASE, isMgr, webCors, renderPage, getSettings, webpush });
+registerTreasuryRoutes(app, { posDb, BASE, isMgr, hasPerm, renderPage });
 
 // ── Start Server ──────────────────────────────────────────────────────────────
 

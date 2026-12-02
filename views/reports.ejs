@@ -246,6 +246,48 @@
         </div>
       </div>
 
+      <!-- 🏦 Multi-Wallet Treasury, Expenses-by-Wallet & Non-Store Trusts (1% Vodafone + Per-Courier) -->
+      <div id="reportTreasurySection" class="bg-slate-50 rounded-2xl p-4 border border-slate-200 space-y-4 print-card">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2.5">
+          <div>
+            <div class="text-sm font-black text-slate-900">🏦 الخزنة الفعلية وتوزيع المحافظ والأمانات (الفلوس اللي مش ليا)</div>
+            <div class="text-[11px] text-slate-500">المفروض في الخزنة كام، المصاريف اتسحبت من أنهي محفظة، وتفصيل رسوم 1% فودافون كاش وفلوس كل طيار بالاسم</div>
+          </div>
+          <div class="text-left">
+            <div class="text-[11px] text-slate-500">إجمالي السيولة الفعلية في الخزنة</div>
+            <div id="rep-tr-total" class="text-lg font-black text-blue-900">0.00 ج.م</div>
+          </div>
+        </div>
+
+        <!-- 4 Wallets -->
+        <div id="rep-tr-wallets" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-center text-xs"></div>
+
+        <!-- Expenses by Wallet + Non-Store Funds -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
+          <div class="bg-white rounded-xl p-3 border border-slate-200 space-y-2">
+            <div class="text-xs font-black text-red-700">💸 المصاريف اتسحبت منين (خلال الفترة):</div>
+            <div id="rep-tr-expenses-wallets" class="space-y-1.5 text-xs"></div>
+          </div>
+          <div class="bg-amber-50/80 rounded-xl p-3 border border-amber-200 space-y-2">
+            <div class="text-xs font-black text-amber-900">📌 الفلوس اللي مش ليا (الأمانات ورسوم السحب):</div>
+            <div class="grid grid-cols-2 gap-2 text-xs">
+              <div class="bg-white rounded-lg p-2 border border-amber-200">
+                <div class="text-[11px] text-gray-500">📱 رسوم 1% فودافون كاش (إجمالي)</div>
+                <div id="rep-tr-vfee" class="font-black text-rose-700 text-sm">0.00 ج</div>
+              </div>
+              <div class="bg-white rounded-lg p-2 border border-amber-200">
+                <div class="text-[11px] text-gray-500">🏷️ خصومات تسوية الفترة</div>
+                <div id="rep-tr-sdisc" class="font-black text-purple-700 text-sm">0.00 ج</div>
+              </div>
+            </div>
+            <div class="pt-1">
+              <div class="text-[11px] font-bold text-amber-900 mb-1">🛵 فلوس الطيارين (مقسمة بالاسم):</div>
+              <div id="rep-tr-couriers" class="space-y-1 text-xs"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
       <!-- Customer Debt Payments Table (سداد مديونيات العملاء) -->
       <div id="debtPaymentsWrapper" class="space-y-2 pt-2 border-t border-gray-100">
         <div class="flex items-center justify-between text-xs font-bold text-gray-700">
@@ -572,12 +614,72 @@ async function fetchReportData(params = { period: 'today' }) {
     const data = await res.json();
     reportDataCache = data;
     renderReport(data);
+    loadReportTreasury(params);
   } catch (err) {
     alert('حدث خطأ أثناء تحميل التقرير: ' + err.message);
   } finally {
     loadingEl.classList.add('hidden');
     contentEl.classList.remove('opacity-40', 'pointer-events-none');
   }
+}
+
+async function loadReportTreasury(params = { period: 'today' }) {
+  try {
+    let tUrl = `${BASE}/api/treasury/overview?`;
+    if (params.period) tUrl += `period=${encodeURIComponent(params.period)}`;
+    else if (params.date) tUrl += `date=${encodeURIComponent(params.date)}`;
+    const res = await fetch(tUrl, { credentials: 'include' });
+    if (!res.ok) return;
+    const d = await res.json();
+    const fmt = (n) => Number(n || 0).toLocaleString('ar-EG', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+    const totEl = document.getElementById('rep-tr-total');
+    if (totEl) totEl.textContent = `${fmt(d.total_liquidity)} ج.م`;
+
+    const wEl = document.getElementById('rep-tr-wallets');
+    if (wEl) {
+      wEl.innerHTML = (d.wallets || []).map(w => `
+        <div class="bg-white rounded-xl p-2.5 border border-slate-200">
+          <div class="text-slate-500 font-bold">${w.icon} ${w.name_ar}</div>
+          <div class="text-sm font-black mt-0.5 ${w.balance < 0 ? 'text-rose-600' : 'text-slate-900'}">${fmt(w.balance)} ج.م</div>
+        </div>`).join('');
+    }
+
+    const expEl = document.getElementById('rep-tr-expenses-wallets');
+    if (expEl) {
+      const eItems = d.expenses_items || [];
+      const eByW = d.expenses_by_wallet || [];
+      if (!eByW.length) {
+        expEl.innerHTML = '<div class="text-gray-400 py-2 text-center">لا توجد مصروفات مسجلة في هذه الفترة</div>';
+      } else {
+        expEl.innerHTML = eByW.map(w => `
+          <div class="flex items-center justify-between bg-red-50/70 border border-red-100 rounded-lg px-2.5 py-1.5">
+            <span class="font-bold text-gray-800">${w.wallet_name} (${w.count} مصروف)</span>
+            <span class="font-black text-red-700">${fmt(w.total)} ج</span>
+          </div>`).join('') +
+          (eItems.length ? '<div class="mt-2 pt-2 border-t border-gray-100 space-y-1 max-h-36 overflow-y-auto">' +
+            eItems.map(it => `<div class="flex items-center justify-between text-[11px] text-gray-600"><span>• ${it.title} <span class="text-gray-400">(${it.wallet_name})</span></span><strong class="text-red-600">${fmt(it.amount)} ج</strong></div>`).join('') +
+          '</div>' : '');
+      }
+    }
+
+    const vEl = document.getElementById('rep-tr-vfee');
+    if (vEl) vEl.textContent = `${fmt(d.breakdown?.vodafone_fees_total)} ج`;
+    const sEl = document.getElementById('rep-tr-sdisc');
+    if (sEl) sEl.textContent = `${fmt(d.breakdown?.settlement_discounts_period)} ج`;
+
+    const cEl = document.getElementById('rep-tr-couriers');
+    if (cEl) {
+      const couriers = d.breakdown?.couriers_breakdown || [];
+      cEl.innerHTML = couriers.length
+        ? couriers.map(c => `
+            <div class="flex items-center justify-between bg-white rounded-lg px-2.5 py-1.5 border border-amber-200">
+              <span class="font-bold text-gray-800">🛵 ${c.name}</span>
+              <span class="text-[11px] text-gray-600">اليوم: <strong class="text-indigo-700">${fmt(c.today_fee)} ج</strong> (${c.today_orders}) • الشهر: <strong class="text-emerald-700">${fmt(c.month_fee)} ج</strong> • عهدة: <strong class="text-amber-700">${fmt(c.unsettled_custody)} ج</strong></span>
+            </div>`).join('')
+        : '<div class="text-gray-400">لا يوجد طيارون نشطون</div>';
+    }
+  } catch (e) { console.error('loadReportTreasury error:', e); }
 }
 
 function renderPaymentBreakdown(breakdown) {

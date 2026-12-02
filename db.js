@@ -66,12 +66,12 @@ sessionDb.on('connect', client => {
 
 const ALL_PERMS = {
   pos: true, inventory: true, expiry: true,
-  customers: true, accounting: true, invoices: true,
+  customers: true, accounting: true, reports: true, doctor_profits: true, invoices: true,
   edit_prices: true, process_returns: true, reviews: true,
 };
 const EMPLOYEE_DEFAULT_PERMS = {
   pos: true, inventory: true, expiry: true,
-  customers: true, accounting: false, invoices: false,
+  customers: true, accounting: false, reports: false, doctor_profits: false, invoices: false,
   edit_prices: false, process_returns: false, reviews: false,
 };
 

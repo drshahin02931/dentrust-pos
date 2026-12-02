@@ -1,0 +1,160 @@
+<%- include('partials/header', Object.assign({pageTitle: 'ربح الدكاترة'}, locals)) %>
+<div class="space-y-6">
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <div>
+      <h1 class="text-2xl font-black text-gray-800 flex items-center gap-2">
+        <span>🏆</span>
+        <span>ربح الدكاترة (الفواتير المدفوعة فعلياً فقط)</span>
+      </h1>
+      <p class="text-xs text-gray-500 mt-1">يحسب صافي ربح كل دكتور بنفس منطق المحاسبة (الفواتير المدفوعة أو المدفوعة جزئياً فقط − الفواتير الخسرانة − خصومات التسوية)</p>
+    </div>
+    <div class="flex flex-wrap items-center gap-2">
+      <button id="dp-sort-btn" onclick="toggleSort()" class="px-3.5 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold shadow-sm transition">
+        ⬆️ الترتيب: من تحت لفوق (الأقل أولاً)
+      </button>
+    </div>
+  </div>
+
+  <!-- Summary KPIs -->
+  <div class="grid grid-cols-2 lg:grid-cols-5 gap-3">
+    <div class="bg-white rounded-2xl border shadow-sm p-4">
+      <div class="text-xs text-gray-500 font-semibold">عدد الدكاترة</div>
+      <div id="dp-kpi-cnt" class="text-2xl font-black text-gray-900 mt-1">—</div>
+    </div>
+    <div class="bg-white rounded-2xl border shadow-sm p-4">
+      <div class="text-xs text-sky-600 font-semibold">إجمالي المبيعات المدفوعة</div>
+      <div id="dp-kpi-rev" class="text-2xl font-black text-sky-700 mt-1">—</div>
+    </div>
+    <div class="bg-white rounded-2xl border shadow-sm p-4">
+      <div class="text-xs text-rose-600 font-semibold">إجمالي الفواتير الخسرانة</div>
+      <div id="dp-kpi-loss" class="text-2xl font-black text-rose-600 mt-1">—</div>
+    </div>
+    <div class="bg-white rounded-2xl border shadow-sm p-4">
+      <div class="text-xs text-purple-600 font-semibold">إجمالي خصومات التسوية</div>
+      <div id="dp-kpi-disc" class="text-2xl font-black text-purple-700 mt-1">—</div>
+    </div>
+    <div class="bg-gradient-to-br from-emerald-600 to-teal-700 text-white rounded-2xl shadow-sm p-4 col-span-2 lg:col-span-1">
+      <div class="text-xs text-emerald-100 font-semibold">صافي الربح الكلي</div>
+      <div id="dp-kpi-net" class="text-2xl font-black mt-1">—</div>
+    </div>
+  </div>
+
+  <!-- Filters Bar -->
+  <div class="bg-white rounded-2xl border shadow-sm p-4 flex flex-wrap items-center justify-between gap-3">
+    <div class="flex flex-wrap items-center gap-1.5">
+      <button onclick="setDpPeriod('all')" id="dpp-all" class="dp-pbtn px-3.5 py-1.5 rounded-xl text-xs font-bold bg-blue-700 text-white">كل الوقت</button>
+      <button onclick="setDpPeriod('month')" id="dpp-month" class="dp-pbtn px-3.5 py-1.5 rounded-xl text-xs font-bold bg-gray-100 text-gray-600">هذا الشهر</button>
+      <button onclick="setDpPeriod('3months')" id="dpp-3months" class="dp-pbtn px-3.5 py-1.5 rounded-xl text-xs font-bold bg-gray-100 text-gray-600">آخر 3 شهور</button>
+      <button onclick="setDpPeriod('year')" id="dpp-year" class="dp-pbtn px-3.5 py-1.5 rounded-xl text-xs font-bold bg-gray-100 text-gray-600">هذه السنة</button>
+      <button onclick="setDpPeriod('today')" id="dpp-today" class="dp-pbtn px-3.5 py-1.5 rounded-xl text-xs font-bold bg-gray-100 text-gray-600">اليوم</button>
+    </div>
+    <div class="flex-1 max-w-sm">
+      <input id="dp-search" type="text" oninput="debounceDpLoad()" placeholder="🔍 ابحث باسم الدكتور أو رقم الهاتف..."
+        class="w-full border rounded-xl px-3.5 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-blue-200"/>
+    </div>
+  </div>
+
+  <!-- Ranked Table -->
+  <div class="bg-white rounded-2xl border shadow-sm overflow-hidden">
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm">
+        <thead class="bg-gray-50 border-b text-right text-xs text-gray-600 font-bold">
+          <tr>
+            <th class="px-4 py-3 text-center w-14">#</th>
+            <th class="px-4 py-3">اسم الدكتور</th>
+            <th class="px-4 py-3 text-center">فواتير مدفوعة</th>
+            <th class="px-4 py-3 text-center">إجمالي المدفوع</th>
+            <th class="px-4 py-3 text-center">أرباح الفواتير</th>
+            <th class="px-4 py-3 text-center">خسائر مخصومة</th>
+            <th class="px-4 py-3 text-center">خصم تسوية</th>
+            <th class="px-4 py-3 text-center">صافي الربح الحقيقي</th>
+            <th class="px-4 py-3 text-center">نسبة الربح</th>
+          </tr>
+        </thead>
+        <tbody id="dp-table-body" class="divide-y text-xs"></tbody>
+      </table>
+    </div>
+    <div id="dp-empty" class="hidden text-center text-gray-400 py-12 text-sm">لا توجد بيانات مطابقة</div>
+  </div>
+</div>
+
+<script>
+const BASE = "<%- base %>";
+let dpPeriod = "all";
+let dpSort = "asc"; // من تحت لفوق (الأقل ربحاً أولاً)
+let dpTimer = null;
+
+function setDpPeriod(p) {
+  dpPeriod = p;
+  document.querySelectorAll(".dp-pbtn").forEach(b => {
+    b.className = "dp-pbtn px-3.5 py-1.5 rounded-xl text-xs font-bold bg-gray-100 text-gray-600 hover:bg-gray-200";
+  });
+  const active = document.getElementById("dpp-" + p);
+  if (active) active.className = "dp-pbtn px-3.5 py-1.5 rounded-xl text-xs font-bold bg-blue-700 text-white";
+  loadDoctorProfits();
+}
+
+function toggleSort() {
+  dpSort = dpSort === "asc" ? "desc" : "asc";
+  const btn = document.getElementById("dp-sort-btn");
+  btn.textContent = dpSort === "asc"
+    ? "⬆️ الترتيب: من تحت لفوق (الأقل أولاً)"
+    : "⬇️ الترتيب: من فوق لتحت (الأعلى أولاً)";
+  loadDoctorProfits();
+}
+
+function debounceDpLoad() {
+  clearTimeout(dpTimer);
+  dpTimer = setTimeout(loadDoctorProfits, 220);
+}
+
+async function loadDoctorProfits() {
+  const q = (document.getElementById("dp-search")?.value || "").trim();
+  const tbody = document.getElementById("dp-table-body");
+  const emptyEl = document.getElementById("dp-empty");
+  tbody.innerHTML = '<tr><td colspan="9" class="text-center py-8 text-gray-400">⏳ جاري حساب أرباح الدكاترة...</td></tr>';
+  try {
+    const res = await fetch(`${BASE}/api/doctor-profits?period=${encodeURIComponent(dpPeriod)}&sort=${dpSort}&q=${encodeURIComponent(q)}`, { credentials: "include" });
+    if (!res.ok) throw new Error("تعذر تحميل البيانات");
+    const data = await res.json();
+    const fmt = (n) => Number(n || 0).toLocaleString("ar-EG", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+    document.getElementById("dp-kpi-cnt").textContent = data.summary?.doctors_count || 0;
+    document.getElementById("dp-kpi-rev").textContent = `${fmt(data.summary?.total_paid_revenue)} ج`;
+    document.getElementById("dp-kpi-loss").textContent = `${fmt(data.summary?.total_losses)} ج`;
+    document.getElementById("dp-kpi-disc").textContent = `${fmt(data.summary?.total_settlement_discounts)} ج`;
+    document.getElementById("dp-kpi-net").textContent = `${fmt(data.summary?.total_net_profit)} ج`;
+
+    const docs = data.doctors || [];
+    if (!docs.length) {
+      tbody.innerHTML = "";
+      emptyEl.classList.remove("hidden");
+      return;
+    }
+    emptyEl.classList.add("hidden");
+    tbody.innerHTML = docs.map(d => {
+      const netCls = d.net_profit < 0 ? "text-rose-600 bg-rose-50" : (d.net_profit > 0 ? "text-emerald-700 bg-emerald-50" : "text-gray-500 bg-gray-50");
+      const vipBadge = d.is_vip ? '<span class="mr-1 px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-black">VIP</span>' : '';
+      return `<tr class="hover:bg-gray-50">
+        <td class="px-4 py-3 text-center font-black text-gray-500">${d.rank}</td>
+        <td class="px-4 py-3">
+          <div class="font-bold text-gray-900">${d.name} ${vipBadge}</div>
+          ${d.phone ? `<div class="text-[11px] text-gray-400">${d.phone}</div>` : ''}
+        </td>
+        <td class="px-4 py-3 text-center font-semibold text-gray-700">${d.paid_invoices_count} <span class="text-[10px] text-gray-400">/ ${d.invoices_count}</span></td>
+        <td class="px-4 py-3 text-center font-bold text-sky-700">${fmt(d.paid_revenue)} ج</td>
+        <td class="px-4 py-3 text-center font-semibold text-emerald-700">+${fmt(d.gross_profit_pos)} ج</td>
+        <td class="px-4 py-3 text-center font-bold ${d.loss_total > 0 ? 'text-rose-600' : 'text-gray-300'}">${d.loss_total > 0 ? '−' + fmt(d.loss_total) + ' ج (' + d.loss_invoices_count + ')' : '0'}</td>
+        <td class="px-4 py-3 text-center font-bold ${d.settlement_discounts > 0 ? 'text-purple-700' : 'text-gray-300'}">${d.settlement_discounts > 0 ? '−' + fmt(d.settlement_discounts) + ' ج' : '0'}</td>
+        <td class="px-4 py-3 text-center"><span class="px-2.5 py-1 rounded-xl font-black ${netCls}">${d.net_profit >= 0 ? '+' : ''}${fmt(d.net_profit)} ج</span></td>
+        <td class="px-4 py-3 text-center font-bold text-gray-600">${d.margin_pct}%</td>
+      </tr>`;
+    }).join("");
+  } catch (e) {
+    tbody.innerHTML = `<tr><td colspan="9" class="text-center py-8 text-red-500">${e.message}</td></tr>`;
+  }
+}
+
+loadDoctorProfits();
+</script>
+<%- include('partials/footer', locals) %>

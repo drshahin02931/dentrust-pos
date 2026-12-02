@@ -581,17 +581,27 @@ async function openConvertToCredit(id) {
 
 async function voidInvoice(id) {
   const lang = typeof getCurrentLang === 'function' ? getCurrentLang() : 'ar';
-  const msg = lang === 'en'
-    ? `⚠️ Permanently DELETE invoice #${String(id).padStart(5,'0')}?\n\nThis will remove the invoice, reverse stock, and adjust customer credit.\nThis action CANNOT be undone.`
-    : `⚠️ حذف الفاتورة رقم #${String(id).padStart(5,'0')} نهائياً؟\n\nسيتم إزالة الفاتورة وإعادة المخزون وتعديل ديون العميل.\nهذا الإجراء لا يمكن التراجع عنه.`;
-  if (!confirm(msg)) return;
-  const res = await fetch(`${BASE}/api/sales/${id}`, { method: "DELETE" });
+  const promptMsg = lang === 'en'
+    ? `⚠️ Permanently DELETE invoice #${String(id).padStart(5,'0')}?\n\nEnter mandatory deletion reason (will be recorded in Treasury Audit Log):`
+    : `⚠️ حذف الفاتورة رقم #${String(id).padStart(5,'0')} نهائياً؟\n\nاكتب سبب حذف الفاتورة (إجباري — هيتم تسجيله في سجل الخزنة وإرجاع الفلوس من المحفظة):`;
+  const reason = prompt(promptMsg, "");
+  if (reason === null) return;
+  const cleanReason = String(reason || "").trim();
+  if (!cleanReason) {
+    alert(lang === 'en' ? 'Deletion reason is required!' : '❌ سبب حذف الفاتورة إجباري — لا يمكن الحذف بدون كتابة السبب.');
+    return;
+  }
+  const res = await fetch(`${BASE}/api/sales/${id}`, {
+    method: "DELETE",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ reason: cleanReason })
+  });
   const data = await res.json();
   if (!res.ok) { alert(data.error || (lang === 'en' ? 'Delete failed' : 'فشل الحذف')); return; }
   allInvoices = allInvoices.filter(i => i.id !== id);
   document.getElementById("totalCount").textContent = allInvoices.length;
   applyFilters();
-  alert(lang === 'en' ? `✅ Invoice #${String(id).padStart(5,'0')} deleted.` : `✅ تم حذف الفاتورة #${String(id).padStart(5,'0')} نهائياً.`);
+  alert(lang === 'en' ? `✅ Invoice #${String(id).padStart(5,'0')} deleted.` : `✅ تم حذف الفاتورة #${String(id).padStart(5,'0')} نهائياً وتسجيل السبب في سجل الخزنة.`);
 }
 
 async function openReturn(saleId) {

@@ -729,7 +729,9 @@ self.addEventListener('notificationclick', e => {
 
   app.post([`${BASE}/api/couriers/:id/settle-custody`, '/api/couriers/:id/settle-custody'], async (req, res) => {
     const courierId = parseInt(req.params.id, 10);
+    const walletCode = (req.body?.wallet_code || 'cashier_drawer').trim();
     try {
+      const { rows: [courierRow] } = await posDb.query('SELECT name FROM couriers WHERE id=$1', [courierId]);
       const { rows } = await posDb.query(
         `UPDATE sales
          SET custody_settled=TRUE, custody_settled_at=NOW()
@@ -738,6 +740,22 @@ self.addEventListener('notificationclick', e => {
         [courierId]
       );
       const totalSettled = rows.reduce((s, r) => s + parseFloat(r.driver_collected_cash || 0), 0);
+      if (totalSettled > 0) {
+        try {
+          const { recordTreasuryTx, ensureTreasuryTables } = require('./treasury-routes');
+          await ensureTreasuryTables(posDb);
+          await recordTreasuryTx(posDb, {
+            txType: 'courier_settlement',
+            toWallet: walletCode,
+            amount: totalSettled,
+            title: `تصفية عهدة الطيار ${courierRow?.name || '#' + courierId} (${rows.length} أوردرات)`,
+            referenceType: 'courier',
+            referenceId: courierId,
+            courierAmount: -totalSettled,
+            userName: req.session?.username || 'المدير',
+          });
+        } catch (_trErr) {}
+      }
       res.json({ ok: true, settled_count: rows.length, total_settled: Math.round(totalSettled * 100) / 100 });
     } catch (err) {
       res.status(500).json({ error: 'تعذر تصفية العهدة' });
