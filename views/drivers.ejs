@@ -613,18 +613,29 @@ function renderMapMarkers() {
   }).addTo(_posMapLayer).bindPopup(`<b>مقر المحل</b><br>${store.label}`);
 
   couriers.forEach(c => {
+    const waypoints = [];
+    const hasPicked = (c.active_orders || []).some(o => o.delivery_status === 'picked_up');
+    const color = hasPicked ? '#10b981' : '#2563eb';
     if (c.current_lat != null && c.current_lng != null) {
-      const hasPicked = (c.active_orders || []).some(o => o.delivery_status === 'picked_up');
-      const color = hasPicked ? '#10b981' : '#2563eb';
+      waypoints.push([c.current_lat, c.current_lng]);
       L.marker([c.current_lat, c.current_lng], {
         icon: L.divIcon({ html: `<div style="background:${color};color:#fff;padding:3px 8px;border-radius:999px;border:1.5px solid #fff;font-size:11px;font-weight:800;white-space:nowrap">🛵 ${c.name}</div>`, className: '' })
       }).addTo(_posMapLayer).bindPopup(`<b>${c.name}</b>`);
     }
+    if (!hasPicked && (c.active_orders || []).length > 0 && store.lat != null && store.lng != null) {
+      waypoints.push([store.lat, store.lng]);
+    }
     (c.active_orders || []).forEach(o => {
-      L.marker([o.clinic_lat, o.clinic_lng], {
-        icon: L.divIcon({ html: `<div style="background:#0ea5e9;color:#fff;padding:2px 7px;border-radius:8px;font-size:10px;font-weight:800;white-space:nowrap">🏥 د. ${o.customer_name}</div>`, className: '' })
-      }).addTo(_posMapLayer).bindPopup(`<b>فاتورة #${o.id}</b><br>د. ${o.customer_name}<br>${o.clinic_address}`);
+      if (o.clinic_lat != null && o.clinic_lng != null) {
+        waypoints.push([o.clinic_lat, o.clinic_lng]);
+        L.marker([o.clinic_lat, o.clinic_lng], {
+          icon: L.divIcon({ html: `<div style="background:#0ea5e9;color:#fff;padding:2px 7px;border-radius:8px;font-size:10px;font-weight:800;white-space:nowrap">🏥 د. ${o.customer_name}</div>`, className: '' })
+        }).addTo(_posMapLayer).bindPopup(`<b>فاتورة #${o.id}</b><br>د. ${o.customer_name}<br>${o.clinic_address}`);
+      }
     });
+    if (waypoints.length >= 2 && window.dtDrawRoadRoute) {
+      window.dtDrawRoadRoute(L, _posMapLayer, waypoints, color, c.name);
+    }
   });
 }
 

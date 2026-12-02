@@ -696,6 +696,52 @@
       L.control.layers({ '🚦 شوارع + زحمة لايف': traffic, '🗺️ شوارع': roads, '🛰️ قمر صناعي': satellite }, null, { position: 'topleft' }).addTo(map);
       return traffic;
     };
+
+    /* ── inDrive-style OSRM Road Route Drawer (Cached, Zero API Key) ── */
+    var _dtRouteCache = {};
+    window.dtDrawRoadRoute = async function(L, layer, waypoints, color, labelPrefix) {
+      if (!L || !layer || !Array.isArray(waypoints) || waypoints.length < 2) return;
+      var clean = waypoints.filter(function(p){ return p && !isNaN(p[0]) && !isNaN(p[1]); });
+      if (clean.length < 2) return;
+      var cacheKey = clean.map(function(p){ return Number(p[0]).toFixed(4) + ',' + Number(p[1]).toFixed(4); }).join(';');
+      var stroke = color || '#10b981';
+
+      function renderGeo(coordsLatLng, distM, durS) {
+        L.polyline(coordsLatLng, { color: stroke, weight: 9, opacity: 0.22, lineCap: 'round', lineJoin: 'round' }).addTo(layer);
+        L.polyline(coordsLatLng, { color: stroke, weight: 4.5, opacity: 0.95, lineCap: 'round', lineJoin: 'round' }).addTo(layer);
+        if (distM > 0 && coordsLatLng.length > 1) {
+          var mid = coordsLatLng[Math.floor(coordsLatLng.length / 2)];
+          var km = (distM / 1000).toFixed(1);
+          var mins = Math.max(1, Math.round(durS / 60));
+          L.marker(mid, {
+            interactive: false,
+            icon: L.divIcon({
+              className: '',
+              html: '<div style="background:#0f172a;color:#fff;padding:2px 8px;border-radius:999px;border:1.5px solid ' + stroke + ';font-size:10px;font-weight:800;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.35)">🛣️ ' + (labelPrefix ? labelPrefix + ' • ' : '') + km + ' كم • ~' + mins + ' د</div>'
+            })
+          }).addTo(layer);
+        }
+      }
+
+      if (_dtRouteCache[cacheKey]) {
+        var c = _dtRouteCache[cacheKey];
+        renderGeo(c.coords, c.dist, c.dur);
+        return;
+      }
+      try {
+        var coordStr = clean.map(function(p){ return p[1] + ',' + p[0]; }).join(';');
+        var res = await fetch('https://router.project-osrm.org/route/v1/driving/' + coordStr + '?overview=full&geometries=geojson');
+        var data = await res.json();
+        if (data && data.routes && data.routes[0] && data.routes[0].geometry && data.routes[0].geometry.coordinates) {
+          var route = data.routes[0];
+          var latLngs = route.geometry.coordinates.map(function(pt){ return [pt[1], pt[0]]; });
+          _dtRouteCache[cacheKey] = { coords: latLngs, dist: route.distance || 0, dur: route.duration || 0 };
+          renderGeo(latLngs, route.distance || 0, route.duration || 0);
+          return;
+        }
+      } catch(_) {}
+      L.polyline(clean, { color: stroke, weight: 3.5, opacity: 0.75, dashArray: '8, 8' }).addTo(layer);
+    };
   })();
   </script>
 

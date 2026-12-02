@@ -839,11 +839,50 @@ function initOrUpdateMap() {
     icon: L.divIcon({ html: '<div style="background:#2563eb;border:2.5px solid #fff;border-radius:999px;width:28px;height:28px;display:flex;align-items:center;justify-content:center;font-size:14px">🛵</div>', className: '', iconSize: [28, 28] })
   }).addTo(driverMarkersLayer).bindPopup(`<b>موقعك الحالي</b>`);
 
+  const routePts = [];
+  if (c.current_lat != null && c.current_lng != null) routePts.push([c.current_lat, c.current_lng]);
+  const anyPicked = (driverState.active_orders || []).some(o => o.delivery_status === 'picked_up');
+  if (!anyPicked && (driverState.active_orders || []).length > 0 && store.lat != null && store.lng != null) {
+    routePts.push([store.lat, store.lng]);
+  }
   (driverState.active_orders || []).forEach(o => {
-    L.marker([o.clinic_lat, o.clinic_lng], {
-      icon: L.divIcon({ html: '<div style="background:#0ea5e9;color:#fff;padding:2px 7px;border-radius:999px;font-size:11px;font-weight:800;white-space:nowrap">🏥 د. ' + o.customer_name + '</div>', className: '' })
-    }).addTo(driverMarkersLayer).bindPopup(`<b>د. ${o.customer_name}</b><br>${o.clinic_address}`);
+    if (o.clinic_lat != null && o.clinic_lng != null) {
+      routePts.push([o.clinic_lat, o.clinic_lng]);
+      L.marker([o.clinic_lat, o.clinic_lng], {
+        icon: L.divIcon({ html: '<div style="background:#0ea5e9;color:#fff;padding:2px 7px;border-radius:999px;font-size:11px;font-weight:800;white-space:nowrap">🏥 د. ' + o.customer_name + '</div>', className: '' })
+      }).addTo(driverMarkersLayer).bindPopup(`<b>د. ${o.customer_name}</b><br>${o.clinic_address}`);
+    }
   });
+  if (routePts.length >= 2) {
+    drawDriverRoadRoute(routePts, anyPicked ? '#10b981' : '#2563eb');
+  }
+}
+
+const _drvRouteCache = {};
+async function drawDriverRoadRoute(pts, color) {
+  const key = pts.map(p => Number(p[0]).toFixed(4) + ',' + Number(p[1]).toFixed(4)).join(';');
+  const paint = (coords, dist, dur) => {
+    L.polyline(coords, { color, weight: 9, opacity: 0.22, lineCap: 'round' }).addTo(driverMarkersLayer);
+    L.polyline(coords, { color, weight: 4.5, opacity: 0.95, lineCap: 'round' }).addTo(driverMarkersLayer);
+    if (dist > 0 && coords.length > 1) {
+      const mid = coords[Math.floor(coords.length / 2)];
+      L.marker(mid, {
+        interactive: false,
+        icon: L.divIcon({ className: '', html: `<div style="background:#0f172a;color:#fff;padding:2px 8px;border-radius:999px;border:1.5px solid ${color};font-size:10px;font-weight:800;white-space:nowrap">🛣️ ${(dist/1000).toFixed(1)} كم • ~${Math.max(1, Math.round(dur/60))} د</div>` })
+      }).addTo(driverMarkersLayer);
+    }
+  };
+  if (_drvRouteCache[key]) return paint(_drvRouteCache[key].c, _drvRouteCache[key].d, _drvRouteCache[key].t);
+  try {
+    const r = await fetch('https://router.project-osrm.org/route/v1/driving/' + pts.map(p => p[1] + ',' + p[0]).join(';') + '?overview=full&geometries=geojson');
+    const j = await r.json();
+    if (j?.routes?.[0]?.geometry?.coordinates) {
+      const c = j.routes[0].geometry.coordinates.map(pt => [pt[1], pt[0]]);
+      _drvRouteCache[key] = { c, d: j.routes[0].distance || 0, t: j.routes[0].duration || 0 };
+      return paint(c, _drvRouteCache[key].d, _drvRouteCache[key].t);
+    }
+  } catch (_) {}
+  L.polyline(pts, { color, weight: 3.5, dashArray: '8, 8' }).addTo(driverMarkersLayer);
 }
 
 (async function bootstrap() {

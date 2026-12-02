@@ -184,6 +184,32 @@ async function fetchTracking() {
       bounds.push([data.courier.lat, data.courier.lng]);
     }
 
+    const routePts = [];
+    if (data.courier) {
+      routePts.push([data.courier.lat, data.courier.lng]);
+      if (!isPicked && data.store) routePts.push([data.store.lat, data.store.lng]);
+      stops.forEach(s => { if (s.lat != null && s.lng != null) routePts.push([s.lat, s.lng]); });
+      if (routePts.length >= 2) {
+        const col = isPicked ? '#16a34a' : '#2563eb';
+        fetch('https://router.project-osrm.org/route/v1/driving/' + routePts.map(p => p[1] + ',' + p[0]).join(';') + '?overview=full&geometries=geojson')
+          .then(r => r.json())
+          .then(j => {
+            if (j?.routes?.[0]?.geometry?.coordinates) {
+              const c = j.routes[0].geometry.coordinates.map(pt => [pt[1], pt[0]]);
+              L.polyline(c, { color: col, weight: 9, opacity: 0.22, lineCap: 'round' }).addTo(trackLayer);
+              L.polyline(c, { color: col, weight: 4.5, opacity: 0.95, lineCap: 'round' }).addTo(trackLayer);
+              const mid = c[Math.floor(c.length / 2)];
+              L.marker(mid, {
+                interactive: false,
+                icon: L.divIcon({ className: '', html: `<div style="background:#0f172a;color:#fff;padding:2px 8px;border-radius:999px;border:1.5px solid ${col};font-size:10px;font-weight:800;white-space:nowrap">🛣️ ${(j.routes[0].distance/1000).toFixed(1)} كم • ~${Math.max(1, Math.round(j.routes[0].duration/60))} د</div>` })
+              }).addTo(trackLayer);
+            } else {
+              L.polyline(routePts, { color: col, weight: 3.5, dashArray: '8, 8' }).addTo(trackLayer);
+            }
+          }).catch(() => { L.polyline(routePts, { color: col, weight: 3.5, dashArray: '8, 8' }).addTo(trackLayer); });
+      }
+    }
+
     stops.forEach(s => {
       const bg = s.is_current_doctor ? '#0284c7' : '#f59e0b';
       L.marker([s.lat, s.lng], {
