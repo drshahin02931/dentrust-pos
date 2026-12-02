@@ -708,7 +708,7 @@ function registerTreasuryRoutes(app, { posDb, BASE, isMgr, hasPerm, renderPage }
         LEFT JOIN (
           SELECT
             si.sale_id,
-            SUM(GREATEST(0, si.quantity - COALESCE(ri_s.ret_qty, 0)) * COALESCE(si.cost_price, p.purchase_price, 0)) AS net_cost
+            SUM(GREATEST(0, si.quantity - COALESCE(ri_s.ret_qty, 0)) * COALESCE(si.snapshot_purchase_price, p.purchase_price, 0)) AS net_cost
           FROM sale_items si
           LEFT JOIN products p ON p.id = si.product_id
           LEFT JOIN (
