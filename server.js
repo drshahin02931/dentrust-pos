@@ -2339,7 +2339,7 @@ app.post(`${BASE}/api/sales`, async (req, res) => {
     const clinicAddress  = (d.clinic_address || '').trim() || null;
     const promoCode      = (d.promo_code || '').trim() || null;
     const reqCourierId   = (deliveryType === 'delivery' && d.courier_id) ? parseInt(d.courier_id, 10) : null;
-    const trackingToken  = reqCourierId ? uuidv4().replace(/-/g, '').slice(0, 20) : null;
+    const trackingToken  = (deliveryType === 'delivery') ? uuidv4().replace(/-/g, '').slice(0, 20) : null;
     const deliveryStatus = reqCourierId ? 'assigned' : 'none';
     const { rows: [sale] } = await client.query(
       `INSERT INTO sales (total_amount, payment_method, customer_id, cashier_id, customer_name, amount_received, change_due, payment_split, discount_amount, delivery_amount, delivery_type, clinic_address, promo_code)
@@ -2377,6 +2377,14 @@ app.post(`${BASE}/api/sales`, async (req, res) => {
         await client.query('RELEASE SAVEPOINT sp_sale_courier');
       } catch (_scErr) {
         await client.query('ROLLBACK TO SAVEPOINT sp_sale_courier');
+      }
+    } else if (trackingToken) {
+      await client.query('SAVEPOINT sp_sale_track_only');
+      try {
+        await client.query(`UPDATE sales SET tracking_token=$1 WHERE id=$2`, [trackingToken, saleId]);
+        await client.query('RELEASE SAVEPOINT sp_sale_track_only');
+      } catch (_stErr) {
+        await client.query('ROLLBACK TO SAVEPOINT sp_sale_track_only');
       }
     }
     const vodafoneFee = parseFloat(d.vodafone_fee ?? d.payment_split?.vodafone_fee ?? 0) || 0;
@@ -2685,7 +2693,7 @@ app.post(`${BASE}/api/sales`, async (req, res) => {
       low_stock: lowStock,
       points_earned: earnedPoints,
       qr_claim_token: qrClaimToken,
-      tracking_token: assignedCourierInfo ? trackingToken : null,
+      tracking_token: trackingToken || null,
       courier_id: assignedCourierInfo?.id || null,
       courier_name: assignedCourierInfo?.name || null,
       courier_phone: assignedCourierInfo?.phone || null,

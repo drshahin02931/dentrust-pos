@@ -1231,6 +1231,8 @@ async function sendInvoiceWhatsApp(id) {
       deliverySection += `🛵 التوصيل: توصيل للعيادة\n`;
       if (addr) deliverySection += `📍 العنوان: ${addr}\n`;
       if (delivAmt > 0) deliverySection += `🚚 مصاريف التوصيل: ${fmtEg(delivAmt)} ج.م\n`;
+      if (inv.courier_name) deliverySection += `👨‍✈️ كابتن التوصيل: ${inv.courier_name}\n`;
+      if (inv.tracking_token) deliverySection += `🗺️ تتبع الطيار مباشر على الخريطة:\nhttps://dentrust.site/track-order?token=${inv.tracking_token}\n`;
     } else {
       deliverySection += `🏪 الاستلام: من الفرع\n`;
     }
