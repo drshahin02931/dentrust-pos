@@ -9198,8 +9198,8 @@ app.post(`${BASE}/api/sync/order-placed`, async (req, res) => {
       autoRouteOrderToClinicInventory(insertedAlert.id, alertItems).catch(e => console.error('[AutoRoute immediate online order error]:', e.message));
     }
 
-    // 🔔 Send push notification to all staff devices
-    sendPushToAll(
+    // 🔔 Send push notification to POS staff & managers ONLY (never customers!)
+    sendPushToStaff(
       '🛒 طلب جديد من الموقع!',
       `العميل: ${d.customer_name || 'عميل'} — الإجمالي: ${alertTotal.toFixed(2)} ج.م`,
       `${BASE}/website-orders`,
@@ -11810,6 +11810,10 @@ async function sendPushNotification({
       query = `SELECT DISTINCT ps.* FROM push_subscriptions ps
                JOIN users u ON u.id = ps.user_id
                WHERE (u.role = 'manager' OR u.role = 'admin') AND (u.is_active = 1 OR u.is_active IS NULL)`;
+    } else if (targetType === 'staff') {
+      query = `SELECT DISTINCT ps.* FROM push_subscriptions ps
+               JOIN users u ON u.id = ps.user_id
+               WHERE ps.user_id IS NOT NULL AND (u.is_active = 1 OR u.is_active IS NULL)`;
     } else if (targetType === 'reviews_authorized') {
       query = `SELECT DISTINCT ps.* FROM push_subscriptions ps
                JOIN users u ON u.id = ps.user_id
@@ -11948,6 +11952,11 @@ async function sendPushNotification({
 // Helper: send push to all subscribed devices
 async function sendPushToAll(title, body, url = null, tag = 'dentrust-notif', image = null) {
   return sendPushNotification({ title, body, url, image, tag, targetType: 'all', sentBy: 'system' });
+}
+
+// Helper: send push strictly to active POS staff & managers (never website customers)
+async function sendPushToStaff(title, body, url = null, tag = 'dentrust-notif', image = null) {
+  return sendPushNotification({ title, body, url, image, tag, targetType: 'staff', sentBy: 'system' });
 }
 
 // Helper: send low-stock push notification (to managers only)
@@ -12342,7 +12351,7 @@ app.post(`${BASE}/api/push/test`, async (req, res) => {
   if (!isMgr(req)) return res.status(403).json({ error: 'مسموح للمدير فقط' });
   if (!VAPID_PUBLIC_KEY) return res.status(503).json({ error: 'Push notifications غير مفعّلة' });
   try {
-    await sendPushToAll('🔔 اختبار الإشعارات', 'إشعارات الـ Push تعمل بنجاح! ✅', `${BASE}/`, 'test-notif');
+    await sendPushToStaff('🔔 اختبار الإشعارات', 'إشعارات الـ Push تعمل بنجاح! ✅', `${BASE}/`, 'test-notif');
     res.json({ ok: true });
   } catch (err) { res.status(500).json({ error: err.message }); }
 });
