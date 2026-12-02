@@ -2103,6 +2103,34 @@ loadCustomers();
         </button>
       </div>
 
+      <!-- 📍 Clinic Location Pin Picker (Google Maps Coordinates for Drivers) -->
+      <div class="bg-sky-50/80 border border-sky-200 rounded-xl p-3.5 space-y-2.5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <label class="text-xs font-black text-sky-900 flex items-center gap-1.5">
+            <span>📍</span> لوكيشن وإحداثيات العيادة (لمساعدة الطيار)
+          </label>
+          <span id="ec-coords-badge" class="text-[11px] font-mono font-bold text-sky-700 bg-white px-2 py-0.5 rounded-lg border border-sky-200">غير محدد</span>
+        </div>
+        <input id="ec-coords-paste" type="text" oninput="parseEcCoordsInput(this.value)"
+          placeholder="الصق رابط Google Maps أو الإحداثيات (مثال: 31.1114, 29.7870)"
+          class="w-full border border-sky-200 rounded-xl px-3 py-2 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-sky-300"/>
+        <div class="grid grid-cols-2 gap-2">
+          <input id="ec-lat" type="number" step="any" placeholder="Latitude (مثال 31.1114)" oninput="syncEcPinFromInputs()"
+            class="w-full border border-sky-200 rounded-xl px-3 py-1.5 text-xs font-mono bg-white"/>
+          <input id="ec-lng" type="number" step="any" placeholder="Longitude (مثال 29.7870)" oninput="syncEcPinFromInputs()"
+            class="w-full border border-sky-200 rounded-xl px-3 py-1.5 text-xs font-mono bg-white"/>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button type="button" onclick="toggleEcPinMap()" class="flex-1 py-2 px-3 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl transition cursor-pointer">🗺️ اختار الموقع بالدبوس على الخريطة</button>
+          <button type="button" onclick="captureEcGps()" class="py-2 px-3 bg-white border border-sky-300 hover:bg-sky-100 text-sky-800 font-bold text-xs rounded-xl transition cursor-pointer">📡 موقعي الحالي</button>
+          <button type="button" onclick="clearEcCoords()" class="py-2 px-3 bg-white border border-gray-200 hover:bg-gray-100 text-gray-500 font-bold text-xs rounded-xl transition cursor-pointer">مسح</button>
+        </div>
+        <div id="ec-map-wrap" class="hidden space-y-1">
+          <div id="ec-pin-map" class="w-full h-56 rounded-xl border border-sky-300 overflow-hidden z-0"></div>
+          <div class="text-[11px] text-sky-700 text-center">اضغط على أي نقطة على الخريطة لتحديد مكان العيادة بدقة للطيار</div>
+        </div>
+      </div>
+
       <div>
         <label class="text-xs font-bold text-gray-700 block mb-1">⭐ رصيد نقاط الولاء</label>
         <input id="ec-points" type="number" min="0" step="1" class="w-full border rounded-xl px-3 py-2 text-sm font-mono font-bold text-amber-800 focus:outline-none focus:ring-2 focus:ring-amber-300" placeholder="0"/>
@@ -2221,6 +2249,18 @@ function openEditCustomerModal() {
   document.getElementById('ec-plan').value    = currentCustomer.installment_plan || '';
   document.getElementById('ec-points').value  = parseInt(currentCustomer.points_balance || 0, 10);
   document.getElementById('ecErr').classList.add('hidden');
+  // Populate saved clinic coordinates
+  const latInp = document.getElementById('ec-lat');
+  const lngInp = document.getElementById('ec-lng');
+  const pasteInp = document.getElementById('ec-coords-paste');
+  const mapWrap = document.getElementById('ec-map-wrap');
+  if (pasteInp) pasteInp.value = '';
+  if (mapWrap) mapWrap.classList.add('hidden');
+  if (latInp && lngInp) {
+    latInp.value = currentCustomer.clinic_lat != null ? currentCustomer.clinic_lat : '';
+    lngInp.value = currentCustomer.clinic_lng != null ? currentCustomer.clinic_lng : '';
+    updateEcCoordsBadge();
+  }
 
   // Populate Extra Phones in Edit Modal
   const phonesContainer = document.getElementById('ecExtraPhonesContainer');
@@ -2271,6 +2311,123 @@ function openEditCustomerModal() {
 
 function closeEditCustomerModal() {
   document.getElementById('editCustomerModal').classList.add('hidden');
+}
+
+// ── Customer Clinic Map Pin Picker (Google Maps Arabic) ────────────────────
+let _ecMap = null, _ecMarker = null;
+
+function updateEcCoordsBadge() {
+  const lat = parseFloat(document.getElementById('ec-lat')?.value);
+  const lng = parseFloat(document.getElementById('ec-lng')?.value);
+  const badge = document.getElementById('ec-coords-badge');
+  if (!badge) return;
+  if (!isNaN(lat) && !isNaN(lng)) {
+    badge.textContent = `${lat.toFixed(5)}, ${lng.toFixed(5)} ✓`;
+    badge.className = 'text-[11px] font-mono font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-lg border border-emerald-200';
+  } else {
+    badge.textContent = 'غير محدد';
+    badge.className = 'text-[11px] font-mono font-bold text-sky-700 bg-white px-2 py-0.5 rounded-lg border border-sky-200';
+  }
+}
+
+function setEcPin(lat, lng, recenter) {
+  if (isNaN(lat) || isNaN(lng)) return;
+  document.getElementById('ec-lat').value = Number(lat).toFixed(6);
+  document.getElementById('ec-lng').value = Number(lng).toFixed(6);
+  updateEcCoordsBadge();
+  if (_ecMap && window.L) {
+    if (_ecMarker) _ecMarker.setLatLng([lat, lng]);
+    else _ecMarker = window.L.marker([lat, lng]).addTo(_ecMap);
+    if (recenter) _ecMap.setView([lat, lng], 16);
+  }
+}
+
+function syncEcPinFromInputs() {
+  updateEcCoordsBadge();
+  const lat = parseFloat(document.getElementById('ec-lat')?.value);
+  const lng = parseFloat(document.getElementById('ec-lng')?.value);
+  if (!isNaN(lat) && !isNaN(lng) && _ecMap && window.L) {
+    if (_ecMarker) _ecMarker.setLatLng([lat, lng]);
+    else _ecMarker = window.L.marker([lat, lng]).addTo(_ecMap);
+    _ecMap.setView([lat, lng], 16);
+  }
+}
+
+function parseEcCoordsInput(raw) {
+  if (!raw) return;
+  const s = String(raw).trim();
+  const m = s.match(/(-?\d{1,2}\.\d{3,})\s*[,\s\/@]+\s*(-?\d{1,3}\.\d{3,})/);
+  if (m) {
+    const lat = parseFloat(m[1]), lng = parseFloat(m[2]);
+    if (lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180) {
+      setEcPin(lat, lng, true);
+    }
+  }
+}
+
+function clearEcCoords() {
+  document.getElementById('ec-lat').value = '';
+  document.getElementById('ec-lng').value = '';
+  document.getElementById('ec-coords-paste').value = '';
+  if (_ecMarker && _ecMap) { _ecMap.removeLayer(_ecMarker); _ecMarker = null; }
+  updateEcCoordsBadge();
+}
+
+function captureEcGps() {
+  if (!navigator.geolocation) { alert('المتصفح لا يدعم تحديد الموقع'); return; }
+  navigator.geolocation.getCurrentPosition(
+    pos => setEcPin(pos.coords.latitude, pos.coords.longitude, true),
+    err => alert('تعذر تحديد الموقع: ' + err.message),
+    { enableHighAccuracy: true }
+  );
+}
+
+function loadLeafletForCustomers(cb) {
+  if (window.L) return cb(window.L);
+  if (!document.getElementById('dt-leaflet-css')) {
+    const lnk = document.createElement('link');
+    lnk.id = 'dt-leaflet-css'; lnk.rel = 'stylesheet';
+    lnk.href = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';
+    document.head.appendChild(lnk);
+  }
+  const sc = document.createElement('script');
+  sc.src = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
+  sc.onload = () => cb(window.L);
+  document.head.appendChild(sc);
+}
+
+function toggleEcPinMap() {
+  const wrap = document.getElementById('ec-map-wrap');
+  if (!wrap) return;
+  const opening = wrap.classList.contains('hidden');
+  wrap.classList.toggle('hidden', !opening);
+  if (!opening) return;
+  loadLeafletForCustomers((L) => {
+    const curLat = parseFloat(document.getElementById('ec-lat').value) || 31.111417;
+    const curLng = parseFloat(document.getElementById('ec-lng').value) || 29.787056;
+    if (!_ecMap) {
+      _ecMap = L.map('ec-pin-map').setView([curLat, curLng], 14);
+      if (window.dtAttachGoogleMaps) {
+        window.dtAttachGoogleMaps(L, _ecMap);
+      } else {
+        L.tileLayer('https://mt{s}.google.com/vt/lyrs=m,traffic&hl=ar&x={x}&y={y}&z={z}', {
+          attribution: '&copy; Google Maps', subdomains: ['0','1','2','3'], maxZoom: 20
+        }).addTo(_ecMap);
+      }
+      _ecMap.on('click', (e) => setEcPin(e.latlng.lat, e.latlng.lng, false));
+    } else {
+      _ecMap.setView([curLat, curLng], 14);
+    }
+    const savedLat = parseFloat(document.getElementById('ec-lat').value);
+    const savedLng = parseFloat(document.getElementById('ec-lng').value);
+    if (!isNaN(savedLat) && !isNaN(savedLng)) {
+      if (_ecMarker) _ecMarker.setLatLng([savedLat, savedLng]);
+      else _ecMarker = L.marker([savedLat, savedLng]).addTo(_ecMap);
+    } else if (_ecMarker) {
+      _ecMap.removeLayer(_ecMarker); _ecMarker = null;
+    }
+    setTimeout(() => { _ecMap.invalidateSize(); }, 90);
+  });
 }
 
 async function saveEditCustomer(e) {
@@ -2336,6 +2493,9 @@ async function saveEditCustomer(e) {
     defaultFullAddr = finalAddresses[0].address;
   }
 
+  const latVal = document.getElementById('ec-lat')?.value?.trim() || '';
+  const lngVal = document.getElementById('ec-lng')?.value?.trim() || '';
+
   const body = {
     name,
     phone,
@@ -2346,7 +2506,9 @@ async function saveEditCustomer(e) {
     city: defaultCity,
     region: defaultRegion,
     address: defaultFullAddr,
-    addresses: finalAddresses
+    addresses: finalAddresses,
+    clinic_lat: latVal !== '' ? parseFloat(latVal) : null,
+    clinic_lng: lngVal !== '' ? parseFloat(lngVal) : null
   };
 
   const res  = await fetch(`${BASE}/api/customers/${currentCustomer.id}`, {

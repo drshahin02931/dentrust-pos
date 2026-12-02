@@ -5194,6 +5194,16 @@ app.patch([`${BASE}/api/customers/:cid`, '/api/customers/:cid'], async (req, res
       await posDb.query('UPDATE customers SET total_debt=$1 WHERE id=$2', [newDebt, cid]);
     }
 
+    if (req.body.clinic_lat !== undefined && req.body.clinic_lng !== undefined) {
+      const latVal = (req.body.clinic_lat === '' || req.body.clinic_lat === null) ? null : parseFloat(req.body.clinic_lat);
+      const lngVal = (req.body.clinic_lng === '' || req.body.clinic_lng === null) ? null : parseFloat(req.body.clinic_lng);
+      if ((latVal === null && lngVal === null) || (!isNaN(latVal) && !isNaN(lngVal))) {
+        await posDb.query('ALTER TABLE customers ADD COLUMN IF NOT EXISTS clinic_lat NUMERIC').catch(() => {});
+        await posDb.query('ALTER TABLE customers ADD COLUMN IF NOT EXISTS clinic_lng NUMERIC').catch(() => {});
+        await posDb.query('UPDATE customers SET clinic_lat=$1, clinic_lng=$2 WHERE id=$3', [latVal, lngVal, cid]);
+      }
+    }
+
     res.json({ ok: true });
   } catch (err) {
     console.error('[PATCH /api/customers/:cid] Error:', err);
