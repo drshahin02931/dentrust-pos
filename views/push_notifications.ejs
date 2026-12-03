@@ -6,17 +6,17 @@
   <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 bg-gradient-to-l from-blue-800 to-indigo-900 text-white p-6 rounded-3xl shadow-xl">
     <div class="space-y-1">
       <div class="flex items-center gap-3">
-        <span class="text-3xl">📲</span>
+        <span class="text-3xl"></span>
         <h1 class="text-2xl font-black tracking-tight">مركز إشعارات الويب الذكية (Web Push)</h1>
       </div>
       <p class="text-blue-200 text-sm">إدارة البث المباشر والحملات التلقائية المجدولة للأطباء وعملاء DenTrust</p>
     </div>
     <div class="flex items-center gap-3">
       <button onclick="loadStats()" class="bg-white/10 hover:bg-white/20 text-white font-medium px-4 py-2.5 rounded-xl border border-white/20 transition flex items-center gap-2 text-sm backdrop-blur">
-        <span>🔄</span> تحديث الإحصائيات
+        <span></span> تحديث الإحصائيات
       </button>
       <button onclick="switchTab('broadcast')" class="bg-amber-400 hover:bg-amber-500 text-blue-950 font-bold px-5 py-2.5 rounded-xl shadow-lg transition flex items-center gap-2 text-sm">
-        <span>⚡</span> إرسال إشعار فوري
+        <span></span> إرسال إشعار فوري
       </button>
     </div>
   </div>
@@ -25,7 +25,7 @@
   <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
     <div class="bg-white rounded-2xl p-5 border border-gray-100 shadow-sm flex items-center gap-4">
       <div class="w-12 h-12 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center text-2xl font-bold">
-        📱
+        
       </div>
       <div>
         <p class="text-xs text-gray-500 font-semibold">إجمالي الأجهزة المشتركة</p>
@@ -36,7 +36,7 @@
 
     <div class="bg-white rounded-2xl p-5 border border-gray-100 shadow-sm flex items-center gap-4">
       <div class="w-12 h-12 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center text-2xl font-bold">
-        🩺
+        
       </div>
       <div>
         <p class="text-xs text-gray-500 font-semibold">أطباء بحسابات مرتبطة</p>
@@ -47,7 +47,7 @@
 
     <div class="bg-white rounded-2xl p-5 border border-gray-100 shadow-sm flex items-center gap-4">
       <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-2xl font-bold">
-        🤖
+        
       </div>
       <div>
         <p class="text-xs text-gray-500 font-semibold">الحملات التلقائية النشطة</p>
@@ -58,7 +58,7 @@
 
     <div class="bg-white rounded-2xl p-5 border border-gray-100 shadow-sm flex items-center gap-4">
       <div class="w-12 h-12 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center text-2xl font-bold">
-        📨
+        
       </div>
       <div>
         <p class="text-xs text-gray-500 font-semibold">إجمالي الإشعارات المرسلة</p>
@@ -71,13 +71,13 @@
   <!-- Navigation Tabs -->
   <div class="flex border-b border-gray-200 gap-3 text-sm font-bold">
     <button id="tabBtn-broadcast" onclick="switchTab('broadcast')" class="tab-btn active pb-3 px-4 border-b-2 border-blue-600 text-blue-600 flex items-center gap-2">
-      <span>📣</span> إرسال إشعار فوري (Broadcast)
+      <span></span> إرسال إشعار فوري (Broadcast)
     </button>
     <button id="tabBtn-automations" onclick="switchTab('automations')" class="tab-btn pb-3 px-4 border-b-2 border-transparent text-gray-500 hover:text-gray-700 flex items-center gap-2">
-      <span>🤖</span> الحملات الذكية والمجدولة (Smart Campaigns)
+      <span></span> الحملات الذكية والمجدولة (Smart Campaigns)
     </button>
     <button id="tabBtn-logs" onclick="switchTab('logs')" class="tab-btn pb-3 px-4 border-b-2 border-transparent text-gray-500 hover:text-gray-700 flex items-center gap-2">
-      <span>📜</span> سجل الإشعارات (History Log)
+      <span></span> سجل الإشعارات (History Log)
     </button>
   </div>
 
@@ -89,7 +89,7 @@
       <div class="lg:col-span-7 bg-white rounded-3xl p-6 border border-gray-200 shadow-sm space-y-5">
         <div class="border-b pb-4">
           <h2 class="text-lg font-black text-gray-800 flex items-center gap-2">
-            <span>✍️</span> صياغة إشعار جديد
+            <span></span> صياغة إشعار جديد
           </h2>
           <p class="text-xs text-gray-500">أرسل تنبيهاً فورياً يظهر مباشرة على شاشات هواتف وأجهزة الأطباء</p>
         </div>
@@ -101,7 +101,7 @@
             <label class="flex items-center gap-2 p-3 border rounded-xl cursor-pointer hover:bg-blue-50/50 has-[:checked]:border-blue-600 has-[:checked]:bg-blue-50">
               <input type="radio" name="targetType" value="all" checked onchange="handleTargetChange(this.value)" class="text-blue-600 focus:ring-0">
               <div>
-                <div class="font-bold text-gray-800">🌐 جميع الأجهزة والمشتركين</div>
+                <div class="font-bold text-gray-800">جميع الأجهزة والمشتركين</div>
                 <div class="text-[10px] text-gray-500">بث عام لكل من سمح بالإشعارات</div>
               </div>
             </label>
@@ -109,7 +109,7 @@
             <label class="flex items-center gap-2 p-3 border rounded-xl cursor-pointer hover:bg-blue-50/50 has-[:checked]:border-blue-600 has-[:checked]:bg-blue-50">
               <input type="radio" name="targetType" value="customer" onchange="handleTargetChange(this.value)" class="text-blue-600 focus:ring-0">
               <div>
-                <div class="font-bold text-gray-800">🩺 دكتور محدد (رقم / كود)</div>
+                <div class="font-bold text-gray-800">دكتور محدد (رقم / كود)</div>
                 <div class="text-[10px] text-gray-500">إرسال خاص لطبيب معين</div>
               </div>
             </label>
@@ -117,7 +117,7 @@
             <label class="flex items-center gap-2 p-3 border rounded-xl cursor-pointer hover:bg-blue-50/50 has-[:checked]:border-blue-600 has-[:checked]:bg-blue-50">
               <input type="radio" name="targetType" value="debtors" onchange="handleTargetChange(this.value)" class="text-blue-600 focus:ring-0">
               <div>
-                <div class="font-bold text-gray-800">💼 أصحاب المديونيات المعلقة</div>
+                <div class="font-bold text-gray-800">أصحاب المديونيات المعلقة</div>
                 <div class="text-[10px] text-gray-500">تذكير للعملاء الذين عليهم حساب</div>
               </div>
             </label>
@@ -125,7 +125,7 @@
             <label class="flex items-center gap-2 p-3 border rounded-xl cursor-pointer hover:bg-blue-50/50 has-[:checked]:border-blue-600 has-[:checked]:bg-blue-50">
               <input type="radio" name="targetType" value="loyalty" onchange="handleTargetChange(this.value)" class="text-blue-600 focus:ring-0">
               <div>
-                <div class="font-bold text-gray-800">🎁 أصحاب نقاط المكافآت</div>
+                <div class="font-bold text-gray-800">أصحاب نقاط المكافآت</div>
                 <div class="text-[10px] text-gray-500">العملاء الذين لديهم 50 نقطة أو أكثر</div>
               </div>
             </label>
@@ -151,10 +151,10 @@
         <div>
           <span class="text-xs text-gray-500 font-semibold mb-2 block">قوالب سريعة مقترحة:</span>
           <div class="flex flex-wrap gap-2 text-xs">
-            <button type="button" onclick="applyTemplate('flash')" class="bg-gray-100 hover:bg-gray-200 text-gray-700 px-3 py-1.5 rounded-lg transition font-medium">⚡ عرض خاطف</button>
-            <button type="button" onclick="applyTemplate('restock')" class="bg-gray-100 hover:bg-gray-200 text-gray-700 px-3 py-1.5 rounded-lg transition font-medium">📦 نواقص الأسبوع</button>
-            <button type="button" onclick="applyTemplate('points')" class="bg-gray-100 hover:bg-gray-200 text-gray-700 px-3 py-1.5 rounded-lg transition font-medium">🎁 نقاط مكافآتك</button>
-            <button type="button" onclick="applyTemplate('debt')" class="bg-gray-100 hover:bg-gray-200 text-gray-700 px-3 py-1.5 rounded-lg transition font-medium">💼 تذكير ودي بالحساب</button>
+            <button type="button" onclick="applyTemplate('flash')" class="bg-gray-100 hover:bg-gray-200 text-gray-700 px-3 py-1.5 rounded-lg transition font-medium">عرض خاطف</button>
+            <button type="button" onclick="applyTemplate('restock')" class="bg-gray-100 hover:bg-gray-200 text-gray-700 px-3 py-1.5 rounded-lg transition font-medium">نواقص الأسبوع</button>
+            <button type="button" onclick="applyTemplate('points')" class="bg-gray-100 hover:bg-gray-200 text-gray-700 px-3 py-1.5 rounded-lg transition font-medium">نقاط مكافآتك</button>
+            <button type="button" onclick="applyTemplate('debt')" class="bg-gray-100 hover:bg-gray-200 text-gray-700 px-3 py-1.5 rounded-lg transition font-medium">تذكير ودي بالحساب</button>
           </div>
         </div>
 
@@ -164,7 +164,7 @@
             <label class="text-xs font-bold text-gray-700">عنوان الإشعار (Title)</label>
             <span id="titleCount" class="text-[11px] text-gray-400">0 / 60</span>
           </div>
-          <input type="text" id="notifTitle" maxlength="60" oninput="updatePreview()" placeholder="مثال: خصم 5% فوري لأول أوردر كاش النهاردة! 🏁"
+          <input type="text" id="notifTitle" maxlength="60" oninput="updatePreview()" placeholder="مثال: خصم 5% فوري لأول أوردر كاش النهاردة! "
             class="w-full border border-gray-300 rounded-xl px-4 py-2.5 text-sm font-bold text-gray-800 focus:ring-2 focus:ring-blue-500 focus:outline-none">
         </div>
 
@@ -201,11 +201,11 @@
         <!-- Action Button -->
         <div class="pt-3 border-t flex items-center justify-between">
           <button type="button" onclick="sendTestToMe()" class="bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold px-4 py-2.5 rounded-xl text-sm transition flex items-center gap-2">
-            <span>🧪</span> تجربة على هذا المتصفح
+            <span></span> تجربة على هذا المتصفح
           </button>
 
           <button type="button" id="sendBroadcastBtn" onclick="confirmAndSendBroadcast()" class="bg-blue-700 hover:bg-blue-800 text-white font-bold px-8 py-2.5 rounded-xl text-sm shadow-lg transition flex items-center gap-2">
-            <span>🚀</span> إرسال الإشعار الآن
+            <span></span> إرسال الإشعار الآن
           </button>
         </div>
       </div>
@@ -214,7 +214,7 @@
       <div class="lg:col-span-5 flex flex-col items-center">
         <div class="sticky top-20 w-full max-w-sm">
           <div class="text-xs font-bold text-gray-500 mb-3 text-center flex items-center justify-center gap-2">
-            <span>📱</span> معاينة حية لشكل الإشعار على هاتف الطبيب
+            <span></span> معاينة حية لشكل الإشعار على هاتف الطبيب
           </div>
 
           <!-- Phone Frame -->
@@ -230,8 +230,8 @@
                 <img src="https://dentrust.site/badge-monochrome.png" alt="Status Badge" class="w-3.5 h-3.5 object-contain inline-block brightness-200" title="أيقونة شريط الحالة في الموبايل">
               </div>
               <div class="flex items-center gap-1 text-xs">
-                <span>📶</span>
-                <span>🔋 95%</span>
+                <span></span>
+                <span>95%</span>
               </div>
             </div>
 
@@ -271,7 +271,7 @@
               <!-- Action Bar -->
               <div class="text-[11px] text-blue-400 font-bold flex items-center justify-between pt-1 border-t border-slate-700/50">
                 <span class="flex items-center gap-1">
-                  <span>فتح المتجر</span> 🔗
+                  <span>فتح المتجر</span> 
                 </span>
                 <span class="text-[10px] text-slate-400 font-mono">dentrust.site</span>
               </div>
@@ -282,7 +282,7 @@
           </div>
 
           <div class="mt-4 p-3 bg-blue-50 rounded-2xl border border-blue-200 text-[11px] text-blue-800">
-            💡 <strong>ملاحظة هامة:</strong> تظهر الإشعارات للأطباء حتى لو كان المتصفح مغلقاً، بمجرد فتح الهاتف أو الاتصال بالإنترنت.
+            <strong>ملاحظة هامة:</strong> تظهر الإشعارات للأطباء حتى لو كان المتصفح مغلقاً، بمجرد فتح الهاتف أو الاتصال بالإنترنت.
           </div>
         </div>
       </div>
@@ -295,7 +295,7 @@
     <div class="bg-white rounded-3xl p-6 border border-gray-200 shadow-sm space-y-6">
       <div class="border-b pb-4">
         <h2 class="text-lg font-black text-gray-800 flex items-center gap-2">
-          <span>🤖</span> حملات الجدولة الذكية (Automated Campaigns)
+          <span></span> حملات الجدولة الذكية (Automated Campaigns)
         </h2>
         <p class="text-xs text-gray-500">الحملات الأوتوماتيكية المبرمجة لزيادة المبيعات وتحفيز الطلبات الدورية دون أي تدخل يدوي</p>
       </div>
@@ -307,9 +307,9 @@
           <div class="flex items-start justify-between">
             <div>
               <span class="inline-block bg-blue-100 text-blue-800 text-[11px] font-black px-2.5 py-1 rounded-full mb-2">
-                📅 كل خميس — 3:30 عصراً
+                كل خميس — 3:30 عصراً
               </span>
-              <h3 class="text-base font-bold text-gray-800">تذكير نواقص الويك إند والتوصيل السريع ⚡</h3>
+              <h3 class="text-base font-bold text-gray-800">تذكير نواقص الويك إند والتوصيل السريع </h3>
               <p class="text-xs text-gray-500">تذكير الأطباء بالطلب قبل بداية الأسبوع مع ميزة التوصيل في غمضة عين</p>
             </div>
             <label class="relative inline-flex items-center cursor-pointer">
@@ -321,20 +321,20 @@
           <div class="space-y-2">
             <div>
               <span class="text-[11px] text-gray-500 font-bold">العنوان:</span>
-              <input type="text" id="autoTitle-thursday_restock" value="دكتورنا العزيز.. شيكت على نواقص عيادتك؟ 🩺" class="w-full border rounded-xl px-3 py-2 text-xs font-bold text-gray-800 bg-white">
+              <input type="text" id="autoTitle-thursday_restock" value="دكتورنا العزيز.. شيكت على نواقص عيادتك؟ " class="w-full border rounded-xl px-3 py-2 text-xs font-bold text-gray-800 bg-white">
             </div>
             <div>
               <span class="text-[11px] text-gray-500 font-bold">نص الرسالة:</span>
-              <textarea id="autoBody-thursday_restock" rows="2" class="w-full border rounded-xl p-2.5 text-xs text-gray-700 bg-white">اطلب نواقصك الآن من DenTrust وطلبيتك توصلك في غمضة عين قبل زحمة بداية الأسبوع ⚡</textarea>
+              <textarea id="autoBody-thursday_restock" rows="2" class="w-full border rounded-xl p-2.5 text-xs text-gray-700 bg-white">اطلب نواقصك الآن من DenTrust وطلبيتك توصلك في غمضة عين قبل زحمة بداية الأسبوع </textarea>
             </div>
           </div>
 
           <div class="pt-2 flex items-center justify-between border-t border-blue-100">
             <button onclick="saveCampaignSettings('thursday_restock')" class="bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs px-4 py-2 rounded-xl transition">
-              💾 حفظ التعديل
+              حفظ التعديل
             </button>
             <button onclick="testCampaignNow('thursday_restock')" class="bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold text-xs px-3 py-2 rounded-xl transition flex items-center gap-1">
-              <span>🧪</span> تجربة الإرسال الآن
+              <span></span> تجربة الإرسال الآن
             </button>
           </div>
         </div>
@@ -344,9 +344,9 @@
           <div class="flex items-start justify-between">
             <div>
               <span class="inline-block bg-amber-100 text-amber-800 text-[11px] font-black px-2.5 py-1 rounded-full mb-2">
-                🏁 كل سبت — 1:00 ظهراً (حتى 3:00 عصراً)
+                كل سبت — 1:00 ظهراً (حتى 3:00 عصراً)
               </span>
-              <h3 class="text-base font-bold text-gray-800">سباق أسرع دكتور — خصم 5% كاش 🚀</h3>
+              <h3 class="text-base font-bold text-gray-800">سباق أسرع دكتور — خصم 5% كاش </h3>
               <p class="text-xs text-gray-500">أول أوردر كاش يطلبه أي دكتور في اليوم يأخذ خصم 5% فوري يطبقه الكاشير على الفاتورة</p>
             </div>
             <label class="relative inline-flex items-center cursor-pointer">
@@ -362,20 +362,20 @@
           <div class="space-y-2">
             <div>
               <span class="text-[11px] text-gray-500 font-bold">العنوان:</span>
-              <input type="text" id="autoTitle-saturday_race" value="سباق أسرع دكتور بدأ الآن! 🏁⚡" class="w-full border rounded-xl px-3 py-2 text-xs font-bold text-gray-800 bg-white">
+              <input type="text" id="autoTitle-saturday_race" value="سباق أسرع دكتور بدأ الآن! " class="w-full border rounded-xl px-3 py-2 text-xs font-bold text-gray-800 bg-white">
             </div>
             <div>
               <span class="text-[11px] text-gray-500 font-bold">نص الرسالة:</span>
-              <textarea id="autoBody-saturday_race" rows="2" class="w-full border rounded-xl p-2.5 text-xs text-gray-700 bg-white">أول أوردر كاش هيتطلب على DenTrust النهاردة هياخد خصم 5% فوري! السباق ساري حتى الساعة 3:00 عصراً.. مين الدكتور الأسرع النهاردة؟ 🚀</textarea>
+              <textarea id="autoBody-saturday_race" rows="2" class="w-full border rounded-xl p-2.5 text-xs text-gray-700 bg-white">أول أوردر كاش هيتطلب على DenTrust النهاردة هياخد خصم 5% فوري! السباق ساري حتى الساعة 3:00 عصراً.. مين الدكتور الأسرع النهاردة؟ </textarea>
             </div>
           </div>
 
           <div class="pt-2 flex items-center justify-between border-t border-amber-100">
             <button onclick="saveCampaignSettings('saturday_race')" class="bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs px-4 py-2 rounded-xl transition">
-              💾 حفظ التعديل
+              حفظ التعديل
             </button>
             <button onclick="testCampaignNow('saturday_race')" class="bg-amber-50 hover:bg-amber-100 text-amber-700 font-bold text-xs px-3 py-2 rounded-xl transition flex items-center gap-1">
-              <span>🧪</span> تجربة الإرسال الآن
+              <span></span> تجربة الإرسال الآن
             </button>
           </div>
         </div>
@@ -385,9 +385,9 @@
           <div class="flex items-start justify-between">
             <div>
               <span class="inline-block bg-indigo-100 text-indigo-800 text-[11px] font-black px-2.5 py-1 rounded-full mb-2">
-                💼 أسبوعياً (الأحد 2:00 ظهراً) أو عند الطلب
+                أسبوعياً (الأحد 2:00 ظهراً) أو عند الطلب
               </span>
-              <h3 class="text-base font-bold text-gray-800">تذكير المديونيات الودي والرسمي ✨</h3>
+              <h3 class="text-base font-bold text-gray-800">تذكير المديونيات الودي والرسمي </h3>
               <p class="text-xs text-gray-500">رسالة لطيفة لأصحاب المديونيات توضح الرصيد وطرق السداد (إنستاباي / فودافون كاش / مع المندوب)</p>
             </div>
             <label class="relative inline-flex items-center cursor-pointer">
@@ -399,20 +399,20 @@
           <div class="space-y-2">
             <div>
               <span class="text-[11px] text-gray-500 font-bold">العنوان:</span>
-              <input type="text" id="autoTitle-debt_reminder" value="تذكير ودي بحسابك لدى DenTrust 💼" class="w-full border rounded-xl px-3 py-2 text-xs font-bold text-gray-800 bg-white">
+              <input type="text" id="autoTitle-debt_reminder" value="تذكير ودي بحسابك لدى DenTrust " class="w-full border rounded-xl px-3 py-2 text-xs font-bold text-gray-800 bg-white">
             </div>
             <div>
               <span class="text-[11px] text-gray-500 font-bold">نص الرسالة (يتضمن تلقائياً اسم الطبيب والمبلغ):</span>
-              <textarea id="autoBody-debt_reminder" rows="2" class="w-full border rounded-xl p-2.5 text-xs text-gray-700 bg-white">دكتور {name}، رصيد الحساب المتبقي طرفكم {debt} ج.م. متاح السداد عبر إنستاباي، فودافون كاش، أو نقداً مع مندوب الطلبية القادمة ✨</textarea>
+              <textarea id="autoBody-debt_reminder" rows="2" class="w-full border rounded-xl p-2.5 text-xs text-gray-700 bg-white">دكتور {name}، رصيد الحساب المتبقي طرفكم {debt} ج.م. متاح السداد عبر إنستاباي، فودافون كاش، أو نقداً مع مندوب الطلبية القادمة </textarea>
             </div>
           </div>
 
           <div class="pt-2 flex items-center justify-between border-t border-indigo-100">
             <button onclick="saveCampaignSettings('debt_reminder')" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs px-4 py-2 rounded-xl transition">
-              💾 حفظ التعديل
+              حفظ التعديل
             </button>
             <button onclick="testCampaignNow('debt_reminder')" class="bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold text-xs px-3 py-2 rounded-xl transition flex items-center gap-1">
-              <span>🧪</span> تجربة الإرسال الآن
+              <span></span> تجربة الإرسال الآن
             </button>
           </div>
         </div>
@@ -422,9 +422,9 @@
           <div class="flex items-start justify-between">
             <div>
               <span class="inline-block bg-purple-100 text-purple-800 text-[11px] font-black px-2.5 py-1 rounded-full mb-2">
-                🎁 يومياً — 10:30 مساءً
+                يومياً — 10:30 مساءً
               </span>
-              <h3 class="text-base font-bold text-gray-800">تذكير نقاط المكافآت الليلي 🌙</h3>
+              <h3 class="text-base font-bold text-gray-800">تذكير نقاط المكافآت الليلي </h3>
               <p class="text-xs text-gray-500">تذكير مسائي للأطباء أصحاب رصيد النقاط (>= 50 نقطة) لتحفيز الطلب وتذكيرهم بالخصم</p>
             </div>
             <label class="relative inline-flex items-center cursor-pointer">
@@ -436,20 +436,20 @@
           <div class="space-y-2">
             <div>
               <span class="text-[11px] text-gray-500 font-bold">العنوان:</span>
-              <input type="text" id="autoTitle-loyalty_points" value="يا دكتور.. نقاط مكافآتك في انتظارك! 🎁" class="w-full border rounded-xl px-3 py-2 text-xs font-bold text-gray-800 bg-white">
+              <input type="text" id="autoTitle-loyalty_points" value="يا دكتور.. نقاط مكافآتك في انتظارك! " class="w-full border rounded-xl px-3 py-2 text-xs font-bold text-gray-800 bg-white">
             </div>
             <div>
               <span class="text-[11px] text-gray-500 font-bold">نص الرسالة:</span>
-              <textarea id="autoBody-loyalty_points" rows="2" class="w-full border rounded-xl p-2.5 text-xs text-gray-700 bg-white">عندك {points} نقطة مكافأة في حسابك لدى DenTrust! متسيبهمش واستخدمهم كاش في طلبك القادم ووفر فوراً ⚡</textarea>
+              <textarea id="autoBody-loyalty_points" rows="2" class="w-full border rounded-xl p-2.5 text-xs text-gray-700 bg-white">عندك {points} نقطة مكافأة في حسابك لدى DenTrust! متسيبهمش واستخدمهم كاش في طلبك القادم ووفر فوراً </textarea>
             </div>
           </div>
 
           <div class="pt-2 flex items-center justify-between border-t border-purple-100">
             <button onclick="saveCampaignSettings('loyalty_points')" class="bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs px-4 py-2 rounded-xl transition">
-              💾 حفظ التعديل
+              حفظ التعديل
             </button>
             <button onclick="testCampaignNow('loyalty_points')" class="bg-purple-50 hover:bg-purple-100 text-purple-700 font-bold text-xs px-3 py-2 rounded-xl transition flex items-center gap-1">
-              <span>🧪</span> تجربة الإرسال الآن
+              <span></span> تجربة الإرسال الآن
             </button>
           </div>
         </div>
@@ -464,12 +464,12 @@
       <div class="flex items-center justify-between border-b pb-4">
         <div>
           <h2 class="text-lg font-black text-gray-800 flex items-center gap-2">
-            <span>📜</span> سجل الإشعارات المرسلة
+            <span></span> سجل الإشعارات المرسلة
           </h2>
           <p class="text-xs text-gray-500">أحدث العمليات التي تمت بنجاح وعدد الأجهزة المستلمة</p>
         </div>
         <button onclick="loadLogs()" class="text-xs bg-gray-100 hover:bg-gray-200 text-gray-700 px-3 py-2 rounded-xl font-bold transition">
-          🔄 تحديث السجل
+          تحديث السجل
         </button>
       </div>
 
@@ -500,7 +500,7 @@
 
 <!-- Modal / Toast Alert Container -->
 <div id="alertToast" class="fixed bottom-6 left-6 z-50 transform translate-y-20 opacity-0 transition-all duration-300 max-w-md bg-slate-900 text-white px-5 py-3.5 rounded-2xl shadow-2xl flex items-center gap-3 border border-slate-700 text-sm">
-  <span id="toastIcon" class="text-xl">✅</span>
+  <span id="toastIcon" class="text-xl"></span>
   <span id="toastMsg" class="font-medium">تم بنجاح</span>
 </div>
 
@@ -566,17 +566,17 @@ function updatePreview() {
 
 function applyTemplate(type) {
   if (type === 'flash') {
-    document.getElementById('notifTitle').value = '⚡ عرض خاطف لفترة محدودة على DenTrust!';
-    document.getElementById('notifBody').value = 'خصومات استثنائية على أهم مستلزمات الأسنان اليوم فقط.. اطلب الآن قبل انتهاء الكمية 🩺';
+    document.getElementById('notifTitle').value = 'عرض خاطف لفترة محدودة على DenTrust!';
+    document.getElementById('notifBody').value = 'خصومات استثنائية على أهم مستلزمات الأسنان اليوم فقط.. اطلب الآن قبل انتهاء الكمية ';
   } else if (type === 'restock') {
-    document.getElementById('notifTitle').value = 'دكتورنا العزيز.. شيكت على نواقص عيادتك؟ 🩺';
-    document.getElementById('notifBody').value = 'اطلب نواقصك الآن من DenTrust وطلبيتك توصلك في غمضة عين قبل زحمة بداية الأسبوع ⚡';
+    document.getElementById('notifTitle').value = 'دكتورنا العزيز.. شيكت على نواقص عيادتك؟ ';
+    document.getElementById('notifBody').value = 'اطلب نواقصك الآن من DenTrust وطلبيتك توصلك في غمضة عين قبل زحمة بداية الأسبوع ';
   } else if (type === 'points') {
-    document.getElementById('notifTitle').value = 'يا دكتور.. نقاط مكافآتك في انتظارك! 🎁';
-    document.getElementById('notifBody').value = 'عندك {points} نقطة مكافأة في حسابك لدى DenTrust! متسيبهمش واستخدمهم كاش في طلبك القادم ووفر فوراً ⚡';
+    document.getElementById('notifTitle').value = 'يا دكتور.. نقاط مكافآتك في انتظارك! ';
+    document.getElementById('notifBody').value = 'عندك {points} نقطة مكافأة في حسابك لدى DenTrust! متسيبهمش واستخدمهم كاش في طلبك القادم ووفر فوراً ';
   } else if (type === 'debt') {
-    document.getElementById('notifTitle').value = 'تذكير ودي بحسابك لدى DenTrust 💼';
-    document.getElementById('notifBody').value = 'دكتور {name}، رصيد الحساب المتبقي طرفكم {debt} ج.م. متاح السداد عبر إنستاباي، فودافون كاش، أو نقداً مع مندوب الطلبية القادمة ✨';
+    document.getElementById('notifTitle').value = 'تذكير ودي بحسابك لدى DenTrust ';
+    document.getElementById('notifBody').value = 'دكتور {name}، رصيد الحساب المتبقي طرفكم {debt} ج.م. متاح السداد عبر إنستاباي، فودافون كاش، أو نقداً مع مندوب الطلبية القادمة ';
   }
   updatePreview();
 }
@@ -585,7 +585,7 @@ function showToast(msg, isError = false) {
   const toast = document.getElementById('alertToast');
   const icon = document.getElementById('toastIcon');
   const text = document.getElementById('toastMsg');
-  icon.textContent = isError ? '❌' : '✅';
+  icon.textContent = isError ? '' : '';
   text.textContent = msg;
   toast.classList.remove('translate-y-20', 'opacity-0');
   setTimeout(() => {
@@ -664,7 +664,7 @@ async function loadLogs() {
         <td colspan="7" class="p-8 text-center space-y-2">
           <p class="text-red-500 font-bold text-sm">لم يتم تحميل السجل (${err.message})</p>
           <button onclick="loadLogs()" class="bg-blue-600 text-white text-xs px-4 py-1.5 rounded-xl hover:bg-blue-700 font-bold transition">
-            🔄 إعادة المحاولة الآن
+            إعادة المحاولة الآن
           </button>
         </td>
       </tr>
@@ -705,7 +705,7 @@ async function confirmAndSendBroadcast() {
 
   const btn = document.getElementById('sendBroadcastBtn');
   btn.disabled = true;
-  btn.innerHTML = '<span>⏳</span> جارٍ الإرسال...';
+  btn.innerHTML = '<span></span> جارٍ الإرسال...';
 
   try {
     const res = await fetch(`${BASE}/api/admin/push/send`, {
@@ -724,13 +724,13 @@ async function confirmAndSendBroadcast() {
     showToast('حدث خطأ في الاتصال بالسيرفر', true);
   } finally {
     btn.disabled = false;
-    btn.innerHTML = '<span>🚀</span> إرسال الإشعار الآن';
+    btn.innerHTML = '<span></span> إرسال الإشعار الآن';
   }
 }
 
 // Send Test Notification to Current Device
 async function sendTestToMe() {
-  const title = document.getElementById('notifTitle').value.trim() || '🔔 تجربة إشعار DenTrust';
+  const title = document.getElementById('notifTitle').value.trim() || 'تجربة إشعار DenTrust';
   const body = document.getElementById('notifBody').value.trim() || 'هذا إشعار تجريبي لاختبار ظهور الإشعارات على جهازك!';
   const url = document.getElementById('notifUrl').value.trim() || 'https://dentrust.site';
   const image = document.getElementById('notifImage').value.trim() || null;
@@ -784,7 +784,7 @@ async function saveCampaignSettings(key) {
     });
     const result = await res.json();
     if (result.ok) {
-      showToast('تم حفظ إعدادات الحملة بنجاح ✅');
+      showToast('تم حفظ إعدادات الحملة بنجاح ');
     } else {
       showToast(result.error || 'فشل الحفظ', true);
     }

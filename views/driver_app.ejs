@@ -121,7 +121,7 @@
 
     @keyframes floatUp {
       from { opacity: 0; transform: translateY(10px) scale(0.992); }
-      to   { opacity: 1; transform: translateY(0) scale(1); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
     }
     .stagger-item { animation: floatUp 0.44s var(--dt-power3) both; }
     .stagger-1 { animation-delay: 0.03s; }
@@ -220,7 +220,7 @@ document.addEventListener('pointerdown', (e) => {
       <div class="border-t border-white/[0.07] pt-3.5 space-y-2">
         <button type="button" id="installPwaLoginBtn" onclick="triggerInstallPwa()"
           class="w-full bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/30 text-emerald-200 font-bold py-2.5 rounded-xl text-xs flex items-center justify-center gap-2 transition">
-          <span>📲 تثبيت التطبيق على الشاشة الرئيسية</span>
+          <span>تثبيت التطبيق على الشاشة الرئيسية</span>
         </button>
         <p class="text-[10px] text-slate-500 text-center">تطبيق مستقل للطيار فقط — بدون أي صلاحية أو دخول لنظام الكاشير</p>
       </div>
@@ -247,9 +247,9 @@ document.addEventListener('pointerdown', (e) => {
       </div>
     </div>
     <div class="flex items-center gap-1.5 shrink-0">
-      <button onclick="subscribeDriverPush(true)" id="drvPushBtn" class="w-8 h-8 rounded-lg bg-blue-500/15 hover:bg-blue-500/25 border border-blue-400/30 flex items-center justify-center text-xs transition" title="تفعيل إشعارات الأوردرات">🔔</button>
-      <button onclick="triggerInstallPwa()" id="installPwaTopBtn" class="px-2.5 h-8 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/30 text-emerald-200 text-[11px] font-bold transition">📲 تثبيت</button>
-      <button onclick="toggleSoundBtn()" id="drvSoundBtn" class="w-8 h-8 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.08] flex items-center justify-center text-xs transition" title="الأصوات">🔊</button>
+      <button onclick="subscribeDriverPush(true)" id="drvPushBtn" class="w-8 h-8 rounded-lg bg-blue-500/15 hover:bg-blue-500/25 border border-blue-400/30 flex items-center justify-center text-xs transition" title="تفعيل إشعارات الأوردرات"></button>
+      <button onclick="triggerInstallPwa()" id="installPwaTopBtn" class="px-2.5 h-8 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/30 text-emerald-200 text-[11px] font-bold transition">تثبيت</button>
+      <button onclick="toggleSoundBtn()" id="drvSoundBtn" class="w-8 h-8 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.08] flex items-center justify-center text-xs transition" title="الأصوات"></button>
       <button onclick="refreshDriverState()" class="w-8 h-8 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.08] flex items-center justify-center text-xs transition" title="تحديث">↻</button>
       <button onclick="logoutDriver()" class="px-2.5 h-8 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-200 border border-rose-400/25 text-[11px] font-bold transition">خروج</button>
     </div>
@@ -375,7 +375,7 @@ document.addEventListener('pointerdown', (e) => {
     </div>
 
     <div id="colCreditBanner" class="hidden bg-amber-500/15 border border-amber-400/30 rounded-xl p-2.5 text-[11px] text-amber-200 font-bold text-center">
-      📋 هذه الفاتورة مسجلة (آجل) — اضغط تسليم آجل بدون تحصيل، أو اكتب أي دفعة استلمتها
+      هذه الفاتورة مسجلة (آجل) — اضغط تسليم آجل بدون تحصيل، أو اكتب أي دفعة استلمتها
     </div>
 
     <div class="grid grid-cols-3 gap-1.5">
@@ -406,7 +406,7 @@ document.addEventListener('pointerdown', (e) => {
     </div>
 
     <button onclick="submitCollection()" id="colSaveBtn" class="w-full btn-primary-glass font-black py-3 rounded-xl text-xs">
-      ✅ تأكيد توصيل الأوردر وحفظ التحصيل
+      تأكيد توصيل الأوردر وحفظ التحصيل
     </button>
   </div>
 </div>
@@ -414,7 +414,7 @@ document.addEventListener('pointerdown', (e) => {
 <!-- Install Instructions Modal -->
 <div id="iosInstallModal" class="hidden fixed inset-0 bg-black/80 backdrop-blur-md z-50 flex items-center justify-center p-4">
   <div class="w-full max-w-sm glass-surface rounded-3xl p-5 space-y-3 text-center stagger-item">
-    <div class="text-2xl">📲</div>
+    <div class="text-2xl"></div>
     <h3 class="text-sm font-black text-white">تثبيت تطبيق الطيار على الشاشة الرئيسية</h3>
     <div class="text-xs text-slate-300 leading-relaxed space-y-2 text-right bg-white/[0.04] border border-white/[0.07] rounded-xl p-3">
       <div>• <b>أندرويد (Chrome):</b> اضغط القائمة ⋮ ثم <b>«إضافة إلى الشاشة الرئيسية / Install App»</b>.</div>
@@ -459,12 +459,12 @@ async function triggerInstallPwa() {
 function toggleSoundBtn() {
   const muted = DriverAudio.isMuted();
   localStorage.setItem('dt_driver_sound', muted ? '1' : '0');
-  document.getElementById('drvSoundBtn').textContent = muted ? '🔊' : '🔇';
+  document.getElementById('drvSoundBtn').textContent = muted ? '' : '';
   if (muted) DriverAudio.playSuccess();
 }
 (function syncSoundIcon() {
   const el = document.getElementById('drvSoundBtn');
-  if (el) el.textContent = DriverAudio.isMuted() ? '🔇' : '🔊';
+  if (el) el.textContent = DriverAudio.isMuted() ? '' : '';
 })();
 
 /* ── Exact Stretchy animateTo() from reference video (leading edge 0s, trailing edge +0.08s, power3.out) ── */
@@ -573,7 +573,7 @@ async function subscribeDriverPush(interactive) {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ courier_id: parseInt(cid, 10), subscription: sub })
     });
-    if (btn) { btn.textContent = '🔔✓'; btn.classList.add('bg-emerald-500/20', 'border-emerald-400/40'); }
+    if (btn) { btn.textContent = '✓'; btn.classList.add('bg-emerald-500/20', 'border-emerald-400/40'); }
     if (interactive) DriverAudio.playSuccess();
   } catch (_) {}
 }
@@ -657,7 +657,7 @@ function renderDriverState() {
         const storeLoc = driverState?.store_location || { lat: 31.111417, lng: 29.787056 };
         const navLat = isPicked ? o.clinic_lat : storeLoc.lat;
         const navLng = isPicked ? o.clinic_lng : storeLoc.lng;
-        const navLabel = isPicked ? '🗺️ المسار للعيادة' : '🗺️ المسار للمحل';
+        const navLabel = isPicked ? 'المسار للعيادة' : 'المسار للمحل';
         const totalDue = parseFloat(o.total_amount || 0);
         const fee = o.driver_fee != null ? o.driver_fee : (o.delivery_amount || 0);
         const safeCustName = (o.customer_name || 'دكتور').replace(/'/g, "\\'");
@@ -696,7 +696,7 @@ function renderDriverState() {
             </button>` : `
             <button onclick="openCollectModal(${o.id}, '${safeCustName}', ${totalDue}, ${o.driver_collected_cash || 0}, ${o.driver_collected_instapay || 0}, ${o.driver_collected_vodafone || 0}, '${(o.driver_collection_notes || '').replace(/'/g, "\\'")}', '${o.payment_method || ''}')"
               class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-black py-2.5 rounded-xl text-xs transition">
-              ✅ تم توصيل الأوردر وتأكيد التحصيل
+              تم توصيل الأوردر وتأكيد التحصيل
             </button>`}
           </div>
         </div>`;
@@ -836,7 +836,7 @@ function startGpsBackground() {
     try {
       bgPlugin.addWatcher(
         {
-          backgroundTitle: 'DenTrust Driver 🛵 — التتبع الحي نشط',
+          backgroundTitle: 'DenTrust Driver — التتبع الحي نشط',
           backgroundMessage: 'جاري مشاركة موقعك المباشر لتوصيل أوردرات DenTrust حتى مع قفل الشاشة',
           requestPermissions: true,
           stale: false,
@@ -912,21 +912,21 @@ function initOrUpdateMap() {
     driverMap = L.map('driverMiniMap').setView([startLat, startLng], 14);
     const gmTraffic = L.tileLayer('https://mt{s}.google.com/vt/lyrs=m,traffic&hl=ar&x={x}&y={y}&z={z}', { attribution: '&copy; Google Maps', subdomains: ['0','1','2','3'], maxZoom: 20 }).addTo(driverMap);
     const gmSat = L.tileLayer('https://mt{s}.google.com/vt/lyrs=y&hl=ar&x={x}&y={y}&z={z}', { attribution: '&copy; Google Maps', subdomains: ['0','1','2','3'], maxZoom: 20 });
-    L.control.layers({ '🚦 زحمة لايف': gmTraffic, '🛰️ قمر صناعي': gmSat }, null, { position: 'topleft' }).addTo(driverMap);
+    L.control.layers({ 'زحمة لايف': gmTraffic, 'قمر صناعي': gmSat }, null, { position: 'topleft' }).addTo(driverMap);
     driverMarkersLayer = L.layerGroup().addTo(driverMap);
     _drvRouteLayer = L.layerGroup().addTo(driverMap);
   }
   setTimeout(() => { try { driverMap.invalidateSize(); } catch(_) {} }, 120);
   driverMarkersLayer.clearLayers();
   L.marker([store.lat, store.lng], {
-    icon: L.divIcon({ html: '<div style="background:#020612;color:#fff;padding:3px 8px;border-radius:999px;border:1.5px solid #60a5fa;font-size:11px;font-weight:800;white-space:nowrap">🏪 DenTrust HQ</div>', className: '' })
+    icon: L.divIcon({ html: '<div style="background:#020612;color:#fff;padding:3px 8px;border-radius:999px;border:1.5px solid #60a5fa;font-size:11px;font-weight:800;white-space:nowrap">DenTrust HQ</div>', className: '' })
   }).addTo(driverMarkersLayer).bindPopup(`<b>مقر DenTrust</b><br>${store.label}`);
 
   // Smooth gliding scooter marker (persists across GPS pings just like inDrive!)
   if (!_drvScooterMarker) {
     _drvScooterMarker = L.marker([c.current_lat, c.current_lng], {
       zIndexOffset: 1000,
-      icon: L.divIcon({ html: '<div style="background:#2563eb;border:2.5px solid #fff;border-radius:999px;width:30px;height:30px;display:flex;align-items:center;justify-content:center;font-size:15px;box-shadow:0 4px 12px rgba(37,99,235,.55)">🛵</div>', className: '', iconSize: [30, 30] })
+      icon: L.divIcon({ html: '<div style="background:#2563eb;border:2.5px solid #fff;border-radius:999px;width:30px;height:30px;display:flex;align-items:center;justify-content:center;font-size:15px;box-shadow:0 4px 12px rgba(37,99,235,.55)"></div>', className: '', iconSize: [30, 30] })
     }).addTo(driverMap).bindPopup(`<b>موقعك الحالي</b>`);
   } else {
     glideMarkerTo(_drvScooterMarker, c.current_lat, c.current_lng, 750);
@@ -940,16 +940,16 @@ function initOrUpdateMap() {
   if (!anyPicked && activeOrders.length > 0 && store.lat != null && store.lng != null) {
     // Before pickup: route strictly from Driver -> Store HQ
     routePts.push([store.lat, store.lng]);
-    destLabel = '🏪 في الطريق لمقر DenTrust لاستلام الأوردر';
+    destLabel = 'في الطريق لمقر DenTrust لاستلام الأوردر';
   }
   activeOrders.forEach(o => {
     if (o.clinic_lat != null && o.clinic_lng != null) {
       if (anyPicked) {
         routePts.push([o.clinic_lat, o.clinic_lng]);
-        if (!destLabel) destLabel = `🏥 في الطريق إلى عيادة د. ${o.customer_name}`;
+        if (!destLabel) destLabel = `في الطريق إلى عيادة د. ${o.customer_name}`;
       }
       L.marker([o.clinic_lat, o.clinic_lng], {
-        icon: L.divIcon({ html: '<div style="background:#0ea5e9;color:#fff;padding:2px 7px;border-radius:999px;font-size:11px;font-weight:800;white-space:nowrap">🏥 د. ' + o.customer_name + '</div>', className: '' })
+        icon: L.divIcon({ html: '<div style="background:#0ea5e9;color:#fff;padding:2px 7px;border-radius:999px;font-size:11px;font-weight:800;white-space:nowrap">د. ' + o.customer_name + '</div>', className: '' })
       }).addTo(driverMarkersLayer).bindPopup(`<b>د. ${o.customer_name}</b><br>${o.clinic_address}`);
     }
   });

@@ -1,15 +1,15 @@
 <%- include('partials/header', Object.assign({pageTitle: 'إدارة المخزون'}, locals)) %>
 <div class="space-y-6">
   <div class="flex flex-wrap items-center justify-between gap-3">
-    <h1 class="text-2xl font-bold text-gray-800" data-ar="📦 إدارة المخزون" data-en="📦 Inventory">📦 إدارة المخزون</h1>
+    <h1 class="text-2xl font-bold text-gray-800" data-ar="إدارة المخزون" data-en="Inventory">إدارة المخزون</h1>
     <div class="flex items-center gap-2">
       <!-- Direct Excel Export Buttons -->
       <button type="button" onclick="downloadExcelFile('pricelist', this)" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 py-2 rounded-xl font-bold shadow flex items-center gap-1.5 text-xs sm:text-sm transition-all cursor-pointer">
-        <span>📋</span>
+        <span></span>
         <span>قائمة أسعار (Excel)</span>
       </button>
       <button type="button" onclick="downloadExcelFile('warehouse_full', this)" class="bg-indigo-700 hover:bg-indigo-800 text-white px-3.5 py-2 rounded-xl font-bold shadow flex items-center gap-1.5 text-xs sm:text-sm transition-all cursor-pointer">
-        <span>🏢</span>
+        <span></span>
         <span>جرد المخزن الشامل (Excel)</span>
       </button>
       <button onclick="openModal()" class="bg-blue-700 text-white px-4 py-2 rounded-xl font-bold hover:bg-blue-800 shadow text-xs sm:text-sm" data-ar="+ إضافة منتج" data-en="+ Add Product">+ إضافة منتج</button>
@@ -18,19 +18,19 @@
 
   <!-- Financial Summary (Manager Only) -->
   <div id="financialCard" data-is-mgr="<%= isMgr ? 'true' : 'false' %>" style="<%= !isMgr ? 'display:none' : '' %>" class="bg-gradient-to-l from-blue-700 to-blue-900 text-white rounded-2xl shadow p-4">
-    <div class="text-xs font-bold text-blue-200 mb-3">📊 الملخص المالي للمخزون</div>
+    <div class="text-xs font-bold text-blue-200 mb-3">الملخص المالي للمخزون</div>
     <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-center">
       <div class="bg-white/10 rounded-xl p-3">
         <div id="fin-cost" class="text-xl font-black">—</div>
-        <div class="text-xs text-blue-200 mt-1">💰 رأس المال المستثمر</div>
+        <div class="text-xs text-blue-200 mt-1">رأس المال المستثمر</div>
       </div>
       <div class="bg-white/10 rounded-xl p-3">
         <div id="fin-revenue" class="text-xl font-black text-green-300">—</div>
-        <div class="text-xs text-blue-200 mt-1">📈 البيع المحتمل</div>
+        <div class="text-xs text-blue-200 mt-1">البيع المحتمل</div>
       </div>
       <div class="bg-white/10 rounded-xl p-3">
         <div id="fin-profit" class="text-xl font-black text-yellow-300">—</div>
-        <div class="text-xs text-blue-200 mt-1">💹 الربح الصافي المحتمل</div>
+        <div class="text-xs text-blue-200 mt-1">الربح الصافي المحتمل</div>
       </div>
     </div>
     <div id="fin-zero-note" style="display:none" class="text-center text-xs text-blue-300 mt-3">
@@ -55,7 +55,7 @@
     <div class="bg-white rounded-2xl border shadow-sm p-4 text-center cursor-pointer hover:border-amber-400 hover:bg-amber-50/40 transition-all group" onclick="setWebsiteFilter('hidden')" title="اضغط لعرض الأصناف المخفية من الموقع فقط">
       <div id="stat-hidden" class="text-2xl font-black text-amber-600 group-hover:scale-105 transition-transform">—</div>
       <div class="text-xs text-gray-500 mt-1 flex items-center justify-center gap-1">
-        <span>🙈</span> <span class="font-medium text-amber-700">مخفي من الموقع</span>
+        <span></span> <span class="font-medium text-amber-700">مخفي من الموقع</span>
       </div>
     </div>
   </div>
@@ -76,7 +76,7 @@
     <div class="flex flex-col md:flex-row gap-3 items-stretch md:items-center">
       <!-- Search Input -->
       <div class="relative flex-1">
-        <span class="absolute inset-y-0 right-3.5 flex items-center pointer-events-none text-gray-400 text-sm">🔍</span>
+        <span class="absolute inset-y-0 right-3.5 flex items-center pointer-events-none text-gray-400 text-sm"></span>
         <input id="searchBox" type="text"
           data-ar-placeholder="ابحث بالاسم أو الباركود..." data-en-placeholder="Search by name or barcode..."
           placeholder="ابحث بالاسم أو الباركود..."
@@ -88,17 +88,17 @@
       <!-- Sort By Dropdown -->
       <div class="flex items-center gap-2 flex-shrink-0">
         <label for="sortBySelect" class="text-xs font-bold text-gray-600 flex items-center gap-1 whitespace-nowrap">
-          <span>↕️</span> <span>ترتيب حسب:</span>
+          <span></span> <span>ترتيب حسب:</span>
         </label>
         <select id="sortBySelect" onchange="applyFilters()"
           class="border rounded-xl px-3 py-2 text-xs font-semibold text-gray-700 bg-gray-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-200 cursor-pointer">
-          <option value="newest">📅 الأحدث إضافةً (من الأحدث للأقدم)</option>
-          <option value="oldest">📅 الأقدم إضافةً (من الأقدم للأحدث)</option>
-          <option value="price_desc">💰 السعر: من الأغلى للأرخص</option>
-          <option value="price_asc">🏷️ السعر: من الأرخص للأغلى</option>
-          <option value="name_asc">🔤 أبجدي: أ إلى ي (A-Z)</option>
-          <option value="name_desc">🔤 أبجدي: ي إلى أ (Z-A)</option>
-          <option value="qty_desc">📦 الكمية: الأكثر توفراً</option>
+          <option value="newest">الأحدث إضافةً (من الأحدث للأقدم)</option>
+          <option value="oldest">الأقدم إضافةً (من الأقدم للأحدث)</option>
+          <option value="price_desc">السعر: من الأغلى للأرخص</option>
+          <option value="price_asc">السعر: من الأرخص للأغلى</option>
+          <option value="name_asc">أبجدي: أ إلى ي (A-Z)</option>
+          <option value="name_desc">أبجدي: ي إلى أ (Z-A)</option>
+          <option value="qty_desc">الكمية: الأكثر توفراً</option>
           <option value="qty_asc">⚠️ الكمية: الأقل توفراً</option>
         </select>
       </div>
@@ -112,34 +112,34 @@
         
         <button type="button" onclick="setWebsiteFilter('all')" data-filter="all"
           class="web-filter-btn text-xs px-3 py-1.5 rounded-xl border font-bold transition-all bg-blue-700 text-white border-blue-700 shadow-sm flex items-center gap-1.5">
-          <span>📋 الكل</span>
+          <span>الكل</span>
           <span id="badge-all-count" class="bg-white/20 text-white text-[10px] px-1.5 py-0.5 rounded-full font-mono">0</span>
         </button>
 
         <button type="button" onclick="setWebsiteFilter('visible')" data-filter="visible"
           class="web-filter-btn text-xs px-3 py-1.5 rounded-xl border font-medium transition-all bg-white text-gray-600 border-gray-200 hover:border-gray-300 hover:bg-gray-50 flex items-center gap-1.5">
-          <span>🌐 معروض بالموقع</span>
+          <span>معروض بالموقع</span>
           <span id="badge-visible-count" class="bg-emerald-100 text-emerald-700 text-[10px] px-1.5 py-0.5 rounded-full font-mono font-bold">0</span>
         </button>
 
         <button type="button" onclick="setWebsiteFilter('hidden')" data-filter="hidden"
           class="web-filter-btn text-xs px-3 py-1.5 rounded-xl border font-medium transition-all bg-white text-gray-600 border-gray-200 hover:border-amber-300 hover:bg-amber-50/50 flex items-center gap-1.5"
           title="عرض المنتجات غير المعروضة على الموقع فقط">
-          <span>🙈 غير معروض بالموقع (مخفي)</span>
+          <span>غير معروض بالموقع (مخفي)</span>
           <span id="badge-hidden-count" class="bg-amber-100 text-amber-700 text-[10px] px-1.5 py-0.5 rounded-full font-mono font-bold">0</span>
         </button>
 
         <button type="button" onclick="setWebsiteFilter('offers')" data-filter="offers"
           class="web-filter-btn text-xs px-3 py-1.5 rounded-xl border font-medium transition-all bg-white text-gray-600 border-gray-200 hover:border-red-300 hover:bg-red-50/50 flex items-center gap-1.5"
           title="عرض منتجات العروض الخاصة والتخفيضات فقط">
-          <span>🔥 العروض الخاصة</span>
+          <span>العروض الخاصة</span>
           <span id="badge-offers-count" class="bg-red-100 text-red-700 text-[10px] px-1.5 py-0.5 rounded-full font-mono font-bold">0</span>
         </button>
 
         <button type="button" onclick="openCatImagesModal()"
           class="text-xs px-3 py-1.5 rounded-xl border font-bold transition-all bg-purple-50 text-purple-800 border-purple-200 hover:bg-purple-100 flex items-center gap-1.5"
           title="تغيير صور التصنيفات التي تظهر على الموقع">
-          <span>🖼️ صور التصنيفات</span>
+          <span>صور التصنيفات</span>
         </button>
       </div>
 
@@ -148,7 +148,7 @@
         <span id="filteredCount" class="text-xs font-semibold text-gray-500"></span>
         <button id="resetFiltersBtn" type="button" onclick="resetAllFilters()"
           class="hidden text-xs text-red-600 bg-red-50 hover:bg-red-100 border border-red-200 px-2.5 py-1 rounded-lg font-bold transition-colors flex items-center gap-1">
-          <span>🔄</span> <span>إعادة ضبط</span>
+          <span></span> <span>إعادة ضبط</span>
         </button>
       </div>
     </div>
@@ -192,7 +192,7 @@
   <div class="bg-white rounded-2xl w-full max-w-2xl shadow-2xl max-h-[85vh] flex flex-col overflow-hidden">
     <div class="p-4 border-b flex items-center justify-between bg-purple-50">
       <div>
-        <h3 class="font-bold text-purple-950 text-base">🖼️ إدارة صور التصنيفات بالموقع</h3>
+        <h3 class="font-bold text-purple-950 text-base">إدارة صور التصنيفات بالموقع</h3>
         <p class="text-xs text-purple-700">ارفع صورة أو حط رابط صورة لأي تصنيف عشان يتحدّث على الموقع فوراً</p>
       </div>
       <button onclick="document.getElementById('catImagesModal').classList.add('hidden')" class="text-gray-500 hover:text-gray-700 text-2xl leading-none">×</button>
@@ -212,7 +212,7 @@
       <input type="hidden" id="editId"/>
       <!-- صور المنتج — للعرض فقط، الإضافة/التعديل من لوحة التحكم -->
       <div id="photoPreviewSection" class="hidden">
-        <label class="text-xs font-medium text-gray-600 block mb-2">🖼️ صور المنتج</label>
+        <label class="text-xs font-medium text-gray-600 block mb-2">صور المنتج</label>
         <div id="photosGrid" class="flex gap-2 flex-wrap"></div>
         <p class="text-xs text-gray-400 mt-1">لإضافة أو تعديل الصور، استخدم لوحة التحكم</p>
       </div>
@@ -231,7 +231,7 @@
             <input id="f-barcode" class="flex-1 border rounded-xl px-3 py-2 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-200" placeholder="اختياري أو توليد تلقائي"/>
             <button type="button" onclick="generateBarcode()"
               class="bg-amber-500 hover:bg-amber-600 text-white px-3 py-2 rounded-xl text-xs font-semibold whitespace-nowrap flex items-center gap-1">
-              🎲 توليد
+              توليد
             </button>
           </div>
         </div>
@@ -260,11 +260,11 @@
         <!-- Wholesale Pricing Settings (Optional) -->
         <div class="col-span-2 bg-purple-50/70 border border-purple-200 rounded-2xl p-3 grid grid-cols-2 gap-3">
           <div>
-            <label class="text-xs font-bold text-purple-900">📦 أقل عدد لبيع الجملة (اختياري)</label>
+            <label class="text-xs font-bold text-purple-900">أقل عدد لبيع الجملة (اختياري)</label>
             <input id="f-wholesale-min-qty" type="number" min="0" class="w-full border border-purple-200 rounded-xl px-3 py-2 text-sm mt-1 bg-white focus:outline-none focus:ring-2 focus:ring-purple-300 font-mono font-bold text-purple-900" placeholder="اتركه فارغاً أو 0 لو بدون جملة"/>
           </div>
           <div>
-            <label class="text-xs font-bold text-purple-900">💰 سعر الجملة العام (جنيه - اختياري)</label>
+            <label class="text-xs font-bold text-purple-900">سعر الجملة العام (جنيه - اختياري)</label>
             <input id="f-wholesale-price" type="number" step="0.01" min="0" class="w-full border border-purple-200 rounded-xl px-3 py-2 text-sm mt-1 bg-white focus:outline-none focus:ring-2 focus:ring-purple-300 font-mono font-bold text-purple-900" placeholder="0.00"/>
           </div>
         </div>
@@ -273,7 +273,7 @@
         <div id="whQuickSection" class="col-span-2 hidden bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-200 rounded-2xl p-4 space-y-3">
           <div class="flex items-center justify-between">
             <div class="flex items-center gap-2">
-              <span class="text-lg">🏢</span>
+              <span class="text-lg"></span>
               <div>
                 <span class="text-xs font-bold text-gray-800 block">المستودع الرئيسي والشحنات:</span>
                 <span id="whQuickStockText" class="text-[11px] text-gray-500">المتاح بالمستودع: <strong id="whQuickAvailQty" class="text-blue-700">0</strong> قطعة</span>
@@ -282,11 +282,11 @@
             <div class="flex items-center gap-2">
               <button type="button" onclick="openQuickWhTransfer()"
                 class="bg-blue-600 hover:bg-blue-700 text-white font-bold px-3 py-1.5 rounded-xl text-xs shadow-sm transition-all flex items-center gap-1.5 cursor-pointer">
-                <span>🚚</span> سحب من المخزن
+                <span></span> سحب من المخزن
               </button>
               <button type="button" onclick="openTransferToWhModal()"
                 class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-3 py-1.5 rounded-xl text-xs shadow-sm transition-all flex items-center gap-1.5 cursor-pointer">
-                <span>📦</span> تحويل إلى المخزن
+                <span></span> تحويل إلى المخزن
               </button>
             </div>
           </div>
@@ -294,7 +294,7 @@
           <!-- Batches Table Preview -->
           <div id="whBatchesContainer" class="hidden space-y-1.5 border-t border-blue-200/60 pt-2.5">
             <div class="text-[11px] font-bold text-gray-700 flex items-center justify-between">
-              <span>📦 تفصيل شحنات التكلفة وتواريخ الصلاحية:</span>
+              <span>تفصيل شحنات التكلفة وتواريخ الصلاحية:</span>
               <span class="text-[10px] text-gray-400 font-normal">نظام FIFO التلقائي</span>
             </div>
             <div id="whBatchesList" class="space-y-1.5 max-h-32 overflow-y-auto"></div>
@@ -320,7 +320,7 @@
 
         <!-- Product Image Upload Card -->
         <div class="col-span-2 bg-gradient-to-br from-blue-50/50 to-indigo-50/40 border-2 border-dashed border-blue-200 hover:border-blue-400 rounded-2xl p-4 transition-all text-center">
-          <label class="block text-xs font-bold text-gray-700 mb-2">📸 صورة المنتج (معالجة WebP سريعة ورفع سحابي تلقائي للموقع)</label>
+          <label class="block text-xs font-bold text-gray-700 mb-2">صورة المنتج (معالجة WebP سريعة ورفع سحابي تلقائي للموقع)</label>
           
           <div id="imagePreviewContainer" class="hidden mb-3">
             <div class="relative inline-block">
@@ -331,7 +331,7 @@
           </div>
 
           <div id="imageUploadDropzone" class="cursor-pointer py-3" onclick="document.getElementById('f-image-file').click()">
-            <div class="text-3xl mb-1">📸</div>
+            <div class="text-3xl mb-1"></div>
             <div class="text-xs text-gray-700 font-semibold">اضغط لاختيار صورة للمنتج من جهازك أو اسحبها هنا</div>
             <div class="text-[10px] text-gray-400 mt-1">تدعم كافة الصيغ (PNG, JPG, WebP) وتتحول WebP خفيفة وفائقة السرعة</div>
           </div>
@@ -347,14 +347,14 @@
             <label class="flex-1 flex items-center gap-2.5 border-2 rounded-xl px-4 py-3 cursor-pointer transition-colors section-opt" id="sec-dental-lbl">
               <input type="radio" name="f-section" id="sec-dental" value="dental" checked onchange="onSectionChange()" class="w-4 h-4 accent-blue-700 flex-shrink-0"/>
               <div>
-                <div class="text-sm font-semibold text-gray-800">🦷 منتج أسنان</div>
+                <div class="text-sm font-semibold text-gray-800">منتج أسنان</div>
                 <div class="text-xs text-gray-500">يظهر في قسم Products</div>
               </div>
             </label>
             <label class="flex-1 flex items-center gap-2.5 border-2 rounded-xl px-4 py-3 cursor-pointer transition-colors section-opt" id="sec-medical-lbl">
               <input type="radio" name="f-section" id="sec-medical" value="medical" onchange="onSectionChange()" class="w-4 h-4 accent-teal-600 flex-shrink-0"/>
               <div>
-                <div class="text-sm font-semibold text-gray-800">🩺 ملابس طبية</div>
+                <div class="text-sm font-semibold text-gray-800">ملابس طبية</div>
                 <div class="text-xs text-gray-500">يظهر في قسم Medical Wear</div>
               </div>
             </label>
@@ -364,21 +364,21 @@
         <!-- Gender Selector (Only visible when section === 'medical') -->
         <div id="medicalGenderSection" class="col-span-2 hidden bg-teal-50/70 border border-teal-200 rounded-2xl p-3.5 transition-all">
           <label class="text-xs font-bold text-teal-800 block mb-2 flex items-center gap-1.5">
-            <span>👕 الفئة المستهدفة للسكرابز (الجنس)</span>
+            <span>الفئة المستهدفة للسكرابز (الجنس)</span>
             <span class="text-[10px] text-teal-600 font-normal">(يحدد ظهور المنتج في تابات For Women / For Men وعلى الموقع)</span>
           </label>
           <div class="flex gap-2.5">
             <label class="flex-1 flex items-center justify-center gap-2 border-2 rounded-xl px-3 py-2.5 cursor-pointer transition-all bg-white hover:bg-pink-50/50 border-gray-200" id="gender-women-lbl">
               <input type="radio" name="f-gender" id="gender-women" value="women" onchange="onGenderChange()" class="w-4 h-4 accent-pink-600"/>
-              <span class="text-xs font-bold text-pink-700">♀ نسائي (Women)</span>
+              <span class="text-xs font-bold text-pink-700">نسائي (Women)</span>
             </label>
             <label class="flex-1 flex items-center justify-center gap-2 border-2 rounded-xl px-3 py-2.5 cursor-pointer transition-all bg-white hover:bg-sky-50/50 border-gray-200" id="gender-men-lbl">
               <input type="radio" name="f-gender" id="gender-men" value="men" onchange="onGenderChange()" class="w-4 h-4 accent-sky-600"/>
-              <span class="text-xs font-bold text-sky-700">♂ رجالي (Men)</span>
+              <span class="text-xs font-bold text-sky-700">رجالي (Men)</span>
             </label>
             <label class="flex-1 flex items-center justify-center gap-2 border-2 rounded-xl px-3 py-2.5 cursor-pointer transition-all bg-teal-50 border-teal-600" id="gender-unisex-lbl">
               <input type="radio" name="f-gender" id="gender-unisex" value="unisex" checked onchange="onGenderChange()" class="w-4 h-4 accent-teal-600"/>
-              <span class="text-xs font-bold text-teal-800">⚥ للجنسين (Unisex)</span>
+              <span class="text-xs font-bold text-teal-800">للجنسين (Unisex)</span>
             </label>
           </div>
         </div>
@@ -388,7 +388,7 @@
       <!-- Variants Section -->
       <div id="variantsSection" class="hidden border border-blue-100 rounded-2xl p-4 space-y-3 bg-blue-50/30">
         <div class="flex items-center justify-between">
-          <label class="text-xs font-semibold text-gray-600">📦 التفاصيل (Variants)</label>
+          <label class="text-xs font-semibold text-gray-600">التفاصيل (Variants)</label>
           <span class="text-xs text-gray-500">الإجمالي: <span id="totalQtyPreview" class="font-bold text-blue-700">0</span> قطعة</span>
         </div>
         <div id="itemsTable" class="space-y-2"></div>
@@ -424,7 +424,7 @@
       <!-- Website Visibility Toggle Card -->
       <div class="bg-indigo-50/60 border border-indigo-200 rounded-2xl p-3.5 flex items-center justify-between">
         <div class="flex items-center gap-2.5">
-          <span class="text-xl">🌐</span>
+          <span class="text-xl"></span>
           <div>
             <div class="text-xs font-bold text-gray-800">العرض على المتجر الإلكتروني (الموقع)</div>
             <div class="text-[11px] text-gray-500">اختر إذا كان هذا المنتج يظهر للعملاء في الموقع أم لا</div>
@@ -440,7 +440,7 @@
       <div class="bg-gradient-to-br from-rose-50/80 to-red-50/50 border border-red-200 rounded-2xl p-4 space-y-3">
         <div class="flex items-center justify-between">
           <div class="flex items-center gap-2.5">
-            <span class="text-2xl">🔥</span>
+            <span class="text-2xl"></span>
             <div>
               <div class="text-xs font-bold text-gray-900">إعدادات العرض الخاص والتوقيت (Special Offer)</div>
               <div class="text-[11px] text-gray-500">تفعيل كعرض على الموقع مع عداد تنازلي وسعر مشطوب</div>
@@ -448,7 +448,7 @@
           </div>
           <label class="flex items-center gap-2 cursor-pointer bg-white px-3.5 py-1.5 rounded-xl border border-red-300 shadow-xs hover:bg-red-50 transition-colors">
             <input type="checkbox" id="f-is-offer" onchange="toggleOfferFields(this.checked)" class="w-4 h-4 accent-red-600 rounded"/>
-            <span class="text-xs font-bold text-red-600">تفعيل كـ عرض خاص 🔥</span>
+            <span class="text-xs font-bold text-red-600">تفعيل كـ عرض خاص </span>
           </label>
         </div>
 
@@ -476,7 +476,7 @@
 
           <!-- Quick Preset Duration Buttons -->
           <div>
-            <div class="text-[11px] text-gray-500 font-medium mb-1.5">⏱️ تحديد مدة العرض السريعة (بضغطة واحدة):</div>
+            <div class="text-[11px] text-gray-500 font-medium mb-1.5">تحديد مدة العرض السريعة (بضغطة واحدة):</div>
             <div class="flex flex-wrap gap-1.5">
               <button type="button" onclick="setOfferPresetHours(24)" class="text-xs bg-white hover:bg-red-50 text-red-700 border border-red-200 px-2.5 py-1 rounded-lg font-medium shadow-2xs transition-all">+24 ساعة</button>
               <button type="button" onclick="setOfferPresetHours(48)" class="text-xs bg-white hover:bg-red-50 text-red-700 border border-red-200 px-2.5 py-1 rounded-lg font-medium shadow-2xs transition-all">+48 ساعة</button>
@@ -491,7 +491,7 @@
 
       <!-- Sync Note (small badge) -->
       <div id="syncNote" class="hidden flex items-center gap-2 text-xs text-blue-500 bg-blue-50 border border-blue-100 rounded-lg px-3 py-1.5">
-        <span>🔗</span><span id="syncNoteText">هذا المنتج مرتبط بـ DenTrust — التعديل سيتم تلقائياً</span>
+        <span></span><span id="syncNoteText">هذا المنتج مرتبط بـ DenTrust — التعديل سيتم تلقائياً</span>
       </div>
 
       <div id="modalError" class="hidden text-red-500 text-sm bg-red-50 rounded-lg px-3 py-2"></div>
@@ -602,12 +602,12 @@ async function loadProducts() {
   const finCard = document.getElementById("financialCard");
   if (finCard && finCard.dataset.isMgr === "true") {
     const fmt = n => Number(n).toLocaleString("ar-EG", {minimumFractionDigits: 0, maximumFractionDigits: 0}) + " ج";
-    const totalCost    = allProducts.reduce((s, p) => s + (parseFloat(p.purchase_price)||0) * (parseInt(p.quantity)||0), 0);
-    const totalRevenue = allProducts.reduce((s, p) => s + (parseFloat(p.sale_price)||0)     * (parseInt(p.quantity)||0), 0);
-    const totalProfit  = totalRevenue - totalCost;
-    document.getElementById("fin-cost").textContent    = fmt(totalCost);
+    const totalCost = allProducts.reduce((s, p) => s + (parseFloat(p.purchase_price)||0) * (parseInt(p.quantity)||0), 0);
+    const totalRevenue = allProducts.reduce((s, p) => s + (parseFloat(p.sale_price)||0) * (parseInt(p.quantity)||0), 0);
+    const totalProfit = totalRevenue - totalCost;
+    document.getElementById("fin-cost").textContent = fmt(totalCost);
     document.getElementById("fin-revenue").textContent = fmt(totalRevenue);
-    document.getElementById("fin-profit").textContent  = (totalProfit >= 0 ? "+" : "") + fmt(Math.abs(totalProfit));
+    document.getElementById("fin-profit").textContent = (totalProfit >= 0 ? "+" : "") + fmt(Math.abs(totalProfit));
     finCard.style.display = "block";
     if (totalCost === 0 && totalRevenue === 0) {
       document.getElementById("fin-zero-note").style.display = "block";
@@ -642,24 +642,24 @@ function renderTable(products) {
     const hideBtn = `
       <button onclick="toggleWebsiteVisibility(${p.id}, ${isHidden}, this)" title="${isHidden ? 'المنتج مخفي حالياً من الموقع - اضغط لإظهاره' : 'المنتج معروض على الموقع - اضغط لإخفائه'}"
         class="text-xs px-3 py-2 rounded-xl font-bold transition-all flex items-center gap-1.5 shadow-xs min-h-[36px] ${isHidden ? 'bg-gray-100 text-gray-600 border border-gray-300 hover:bg-gray-200' : 'bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100'}">
-        <span>${isHidden ? '🙈' : '🌐'}</span>
+        <span>${isHidden ? '' : ''}</span>
         <span>${isHidden ? 'مخفي بالموقع' : 'معروض بالموقع'}</span>
       </button>
     `;
 
     const isOffer = p.is_offer === true || p.is_offer === 'true' || p.is_offer === 1;
     const offerBadge = isOffer
-      ? `<span class="inline-flex items-center gap-1 bg-red-100 text-red-700 border border-red-200 px-1.5 py-0.5 rounded-md text-[10px] font-black mr-1 shadow-2xs">🔥 عرض خاص</span>`
+      ? `<span class="inline-flex items-center gap-1 bg-red-100 text-red-700 border border-red-200 px-1.5 py-0.5 rounded-md text-[10px] font-black mr-1 shadow-2xs">عرض خاص</span>`
       : '';
     const expiryTimerBadge = isOffer && p.offer_expires_at
       ? `<div class="text-[10px] text-red-600 font-bold mt-1 flex items-center gap-1 bg-red-50/90 px-1.5 py-0.5 rounded-md w-fit border border-red-200">
-           <span>⏳</span><span>${formatOfferRemainingTime(p.offer_expires_at)}</span>
+           <span></span><span>${formatOfferRemainingTime(p.offer_expires_at)}</span>
          </div>`
       : '';
     const wMin = parseInt(p.wholesale_min_qty || 0, 10);
     const wPriceVal = (p.wholesale_price != null && parseFloat(p.wholesale_price) > 0) ? parseFloat(p.wholesale_price) : null;
     const wholesaleBadge = wMin > 0
-      ? `<span class="mt-0.5 inline-block text-[10px] font-bold text-purple-800 bg-purple-50 border border-purple-200 px-1.5 py-0.5 rounded-md">📦 جملة (${wMin}+ ق)${wPriceVal ? ': ' + wPriceVal.toFixed(2) + ' ج' : ''}</span>`
+      ? `<span class="mt-0.5 inline-block text-[10px] font-bold text-purple-800 bg-purple-50 border border-purple-200 px-1.5 py-0.5 rounded-md">جملة (${wMin}+ ق)${wPriceVal ? ': ' + wPriceVal.toFixed(2) + ' ج' : ''}</span>`
       : '';
     const priceCell = (isOffer && p.original_price && parseFloat(p.original_price) > parseFloat(p.sale_price)
       ? `<div>
@@ -671,7 +671,7 @@ function renderTable(products) {
     const offerQuickBtn = `
       <button onclick="quickToggleOffer(${p.id}, event)" title="${isOffer ? 'إلغاء تفعيل العرض' : 'تفعيل سريع كـ عرض خاص'}"
         class="text-xs px-2.5 py-2 rounded-xl font-bold transition-all flex items-center gap-1 shadow-xs min-h-[36px] ${isOffer ? 'bg-red-50 text-red-700 border border-red-300 hover:bg-red-100' : 'bg-gray-50 text-gray-500 border border-gray-200 hover:bg-red-50 hover:text-red-600 hover:border-red-200'}">
-        <span>🔥</span>
+        <span></span>
         <span class="text-[11px]">${isOffer ? 'عرض' : 'عادي'}</span>
       </button>
     `;
@@ -679,7 +679,7 @@ function renderTable(products) {
     const recQuickBtn = `
       <button onclick="quickToggleRecommended(${p.id}, event)" title="${isRec ? 'إزالة من Recommended بالموقع' : 'تثبيت في Recommended بالموقع'}"
         class="text-xs px-2.5 py-2 rounded-xl font-bold transition-all flex items-center gap-1 shadow-xs min-h-[36px] ${isRec ? 'bg-amber-50 text-amber-700 border border-amber-300 hover:bg-amber-100' : 'bg-gray-50 text-gray-500 border border-gray-200 hover:bg-amber-50 hover:text-amber-700 hover:border-amber-200'}">
-        <span>⭐</span>
+        <span></span>
         <span class="text-[11px]">${isRec ? 'مميز' : 'تمييز'}</span>
       </button>
     `;
@@ -690,9 +690,9 @@ function renderTable(products) {
         <div class="flex items-center gap-1.5 flex-wrap">
           <span>${p.product_name}</span>
           ${offerBadge}
-          ${p.dentrust_id ? ' <span class="text-xs text-blue-400" title="مرتبط بـ DenTrust">🔗</span>' : ''}
+          ${p.dentrust_id ? ' <span class="text-xs text-blue-400" title="مرتبط بـ DenTrust"></span>' : ''}
           ${isLow && !isOut ? ' <span class="text-xs text-orange-500">⚠️</span>' : ''}
-          ${isOut ? ' <span class="text-xs text-red-500">🚫</span>' : ''}
+          ${isOut ? ' <span class="text-xs text-red-500"></span>' : ''}
         </div>
         ${expiryTimerBadge}
       </td>
@@ -1101,7 +1101,7 @@ function editProduct(id) {
           return `
             <div class="flex items-center justify-between text-xs p-2.5 rounded-xl border ${isActive ? 'bg-emerald-50/80 border-emerald-200' : 'bg-white border-gray-200'}">
               <div class="flex items-center gap-1.5">
-                <span>${isActive ? '🟢' : '⏳'}</span>
+                <span>${isActive ? '' : ''}</span>
                 <span class="font-bold text-gray-800">${isActive ? 'شحنة نشطة' : 'شحنة تالية'}</span>
                 ${optBadge}
               </div>
@@ -1114,7 +1114,7 @@ function editProduct(id) {
                 ${b.id > 0 ? `
                   <button type="button" onclick="returnCostBatchToWh(${p.id}, ${b.id}, ${b.remaining_quantity}, '${(b.selected_option||'').replace(/'/g, "\\'")}', ${parseFloat(b.cost_price||0)})"
                     class="text-amber-700 hover:text-amber-900 hover:bg-amber-50 px-2 py-1 rounded-lg text-xs font-bold transition-colors border border-amber-200 flex items-center gap-1 cursor-pointer" title="إرجاع هذه الشحنة إلى المخزن">
-                    <span>↩️</span> إرجاع للمخزن
+                    <span></span> إرجاع للمخزن
                   </button>
                 ` : ''}
               </div>
@@ -1218,7 +1218,7 @@ function openQuickWhTransfer() {
   }).then(r => r.json())
     .then(data => {
       if (data.error) throw new Error(data.error);
-      alert(`✅ تم تحويل ${qty} قطعة ${selectedOpt ? '(مقاس: ' + selectedOpt + ')' : ''} من المستودع إلى المحل بنجاح!`);
+      alert(`تم تحويل ${qty} قطعة ${selectedOpt ? '(مقاس: ' + selectedOpt + ')' : ''} من المستودع إلى المحل بنجاح!`);
       closeModal();
       loadProducts();
     }).catch(e => {
@@ -1305,11 +1305,11 @@ async function openTransferToWhModal() {
     });
     const data = await res.json();
     if (!res.ok || data.error) throw new Error(data.error || 'فشل التحويل إلى المخزن');
-    alert(`✅ تم تحويل ${qty} قطعة ${selectedOpt ? '(مقاس: ' + selectedOpt + ')' : ''} بنجاح إلى المخزن الرئيسي بتكلفتها المحددة!`);
+    alert(`تم تحويل ${qty} قطعة ${selectedOpt ? '(مقاس: ' + selectedOpt + ')' : ''} بنجاح إلى المخزن الرئيسي بتكلفتها المحددة!`);
     closeModal();
     loadProducts();
   } catch (err) {
-    alert('❌ خطأ أثناء التحويل للمخزن: ' + err.message);
+    alert('خطأ أثناء التحويل للمخزن: ' + err.message);
   }
 }
 
@@ -1324,11 +1324,11 @@ async function returnCostBatchToWh(pid, bid, qty, opt, cost) {
     const data = await res.json();
     if (!res.ok || data.error) throw new Error(data.error || 'فشل إرجاع الشحنة للمخزن');
 
-    alert(`✅ تم إرجاع الشحنة (${qty} قطعة) بنجاح إلى المخزن الرئيسي بنفس مقاسها وتكلفتها!`);
+    alert(`تم إرجاع الشحنة (${qty} قطعة) بنجاح إلى المخزن الرئيسي بنفس مقاسها وتكلفتها!`);
     closeModal();
     loadProducts();
   } catch (err) {
-    alert('❌ خطأ: ' + err.message);
+    alert('خطأ: ' + err.message);
   }
 }
 
@@ -1421,7 +1421,7 @@ function showWhIncreaseModal(plan) {
     ov.innerHTML = `
       <div dir="rtl" class="bg-white rounded-3xl shadow-2xl w-full max-w-md p-6 space-y-4">
         <div class="flex items-center gap-3">
-          <div class="w-12 h-12 rounded-2xl bg-blue-100 flex items-center justify-center text-2xl">🏢</div>
+          <div class="w-12 h-12 rounded-2xl bg-blue-100 flex items-center justify-center text-2xl"></div>
           <div>
             <h3 class="font-extrabold text-gray-900 text-base">المنتج ده موجود في المستودع</h3>
             <p class="text-xs text-gray-500">${esc(plan.name)} — رصيد المستودع: <strong class="text-blue-700">${plan.whAvail}</strong></p>
@@ -1431,8 +1431,8 @@ function showWhIncreaseModal(plan) {
         <div class="space-y-2">${rows}</div>
         ${remNote}
         <div class="space-y-2 pt-1">
-          <button data-act="transfer" class="w-full bg-blue-700 hover:bg-blue-800 text-white font-bold py-3 rounded-2xl text-sm">✅ نعم، تحويل ${plan.totalTransfer} من المستودع</button>
-          <button data-act="receive" class="w-full bg-white border-2 border-gray-200 hover:bg-gray-50 text-gray-800 font-bold py-3 rounded-2xl text-sm">📦 لا، شحنة دخلت للمخزون علطول</button>
+          <button data-act="transfer" class="w-full bg-blue-700 hover:bg-blue-800 text-white font-bold py-3 rounded-2xl text-sm">نعم، تحويل ${plan.totalTransfer} من المستودع</button>
+          <button data-act="receive" class="w-full bg-white border-2 border-gray-200 hover:bg-gray-50 text-gray-800 font-bold py-3 rounded-2xl text-sm">لا، شحنة دخلت للمخزون علطول</button>
           <button data-act="cancel" class="w-full text-gray-400 hover:text-gray-600 text-xs py-1">إلغاء والرجوع للتعديل</button>
         </div>
       </div>`;
@@ -1516,7 +1516,7 @@ async function saveProduct(e) {
           try {
             await runWhIncreaseTransfers(whPlan);
           } catch (trErr) {
-            errDiv.textContent = "❌ فشل التحويل من المستودع: " + trErr.message + " — لم يتم حفظ أي تعديل.";
+            errDiv.textContent = "فشل التحويل من المستودع: " + trErr.message + " — لم يتم حفظ أي تعديل.";
             errDiv.classList.remove("hidden");
             return;
           }
@@ -1621,7 +1621,7 @@ async function toggleWebsiteVisibility(pid, isCurrentlyHidden, btnEl) {
   if (btnEl) {
     btnEl.disabled = true;
     btnEl.style.opacity = '0.6';
-    btnEl.innerHTML = '<span>⏳</span> <span>جارٍ...</span>';
+    btnEl.innerHTML = '<span></span> <span>جارٍ...</span>';
   }
   try {
     const res = await fetch(`${BASE}/api/products/${pid}/toggle-website-visibility`, {
@@ -1657,7 +1657,7 @@ async function toggleWebsiteVisibility(pid, isCurrentlyHidden, btnEl) {
     updateCounters();
     applyFilters();
   } catch (err) {
-    alert('❌ خطأ: ' + err.message);
+    alert('خطأ: ' + err.message);
     if (btnEl) {
       btnEl.disabled = false;
       btnEl.style.opacity = '1';
@@ -1713,10 +1713,10 @@ function toggleVariants(on) {
 function addItem() {
   const labelEl = document.getElementById("f-item-label");
   const boxesEl = document.getElementById("f-item-boxes");
-  const qpbEl   = document.getElementById("f-item-qpb");
+  const qpbEl = document.getElementById("f-item-qpb");
   const label = labelEl.value.trim();
   const boxes = parseInt(boxesEl.value) || 0;
-  const qpb   = parseInt(qpbEl.value)   || 0;
+  const qpb = parseInt(qpbEl.value) || 0;
   if (!label || boxes <= 0 || qpb <= 0) {
     if (!label) labelEl.focus();
     else if (boxes <= 0) boxesEl.focus();
@@ -1726,7 +1726,7 @@ function addItem() {
   variantItems.push({ label, boxes, qty_per_box: qpb, qty: boxes * qpb });
   labelEl.value = "";
   boxesEl.value = "";
-  qpbEl.value   = "";
+  qpbEl.value = "";
   renderItems();
   updateTotalQty();
   labelEl.focus();
@@ -1740,7 +1740,7 @@ function removeItem(i) {
 
 function updateItemBoxes(i, val) {
   variantItems[i].boxes = parseInt(val) || 0;
-  variantItems[i].qty   = variantItems[i].boxes * variantItems[i].qty_per_box;
+  variantItems[i].qty = variantItems[i].boxes * variantItems[i].qty_per_box;
   const el = document.getElementById(`item-total-${i}`);
   if (el) el.textContent = variantItems[i].qty;
   updateTotalQty();
@@ -1748,7 +1748,7 @@ function updateItemBoxes(i, val) {
 
 function updateItemQpb(i, val) {
   variantItems[i].qty_per_box = parseInt(val) || 0;
-  variantItems[i].qty         = variantItems[i].boxes * variantItems[i].qty_per_box;
+  variantItems[i].qty = variantItems[i].boxes * variantItems[i].qty_per_box;
   const el = document.getElementById(`item-total-${i}`);
   if (el) el.textContent = variantItems[i].qty;
   updateTotalQty();
@@ -1756,7 +1756,7 @@ function updateItemQpb(i, val) {
 
 function renderItems() {
   const container = document.getElementById("itemsTable");
-  const noMsg     = document.getElementById("noItemsMsg");
+  const noMsg = document.getElementById("noItemsMsg");
   if (!container) return;
   if (variantItems.length === 0) {
     container.innerHTML = "";
@@ -1846,14 +1846,14 @@ function cbLoad(raw) {
       if (!cbData[cat]) cbData[cat] = {};
       Object.entries(val).forEach(([subLabel, subVal]) => {
         if (typeof subVal === 'object' && subVal !== null) {
-          const checked           = subVal.checked ?? true;
-          const disabled          = subVal.disabled ?? false;
-          const reason            = subVal.reason ?? "";
-          const stock             = subVal.stock !== undefined ? subVal.stock : null;
-          const min_stock         = subVal.min_stock != null ? parseInt(subVal.min_stock, 10) : null;
-          const cost_price        = subVal.cost_price != null ? parseFloat(subVal.cost_price) : null;
-          const sale_price        = subVal.sale_price != null ? parseFloat(subVal.sale_price) : null;
-          const wholesale_price   = (subVal.wholesale_price != null && parseFloat(subVal.wholesale_price) > 0) ? parseFloat(subVal.wholesale_price) : null;
+          const checked = subVal.checked ?? true;
+          const disabled = subVal.disabled ?? false;
+          const reason = subVal.reason ?? "";
+          const stock = subVal.stock !== undefined ? subVal.stock : null;
+          const min_stock = subVal.min_stock != null ? parseInt(subVal.min_stock, 10) : null;
+          const cost_price = subVal.cost_price != null ? parseFloat(subVal.cost_price) : null;
+          const sale_price = subVal.sale_price != null ? parseFloat(subVal.sale_price) : null;
+          const wholesale_price = (subVal.wholesale_price != null && parseFloat(subVal.wholesale_price) > 0) ? parseFloat(subVal.wholesale_price) : null;
           const exclude_from_bulk = !!subVal.exclude_from_bulk;
           cbData[cat][subLabel] = { checked, disabled, reason, stock, min_stock, cost_price, sale_price, wholesale_price, exclude_from_bulk };
         }
@@ -1865,14 +1865,14 @@ function cbLoad(raw) {
     const cat = key.slice(0, sep);
     const label = key.slice(sep + 2);
     if (!cbData[cat]) cbData[cat] = {};
-    const checked           = typeof val === 'boolean' ? val : (val?.checked ?? false);
-    const disabled          = typeof val === 'object' ? (val?.disabled ?? false) : false;
-    const reason            = typeof val === 'object' ? (val?.reason ?? "") : "";
-    const stock             = typeof val === 'object' && val?.stock !== undefined ? val.stock : null;
-    const min_stock         = typeof val === 'object' && val?.min_stock != null ? parseInt(val.min_stock, 10) : null;
-    const cost_price        = typeof val === 'object' && val?.cost_price != null ? parseFloat(val.cost_price) : null;
-    const sale_price        = typeof val === 'object' && val?.sale_price != null ? parseFloat(val.sale_price) : null;
-    const wholesale_price   = (typeof val === 'object' && val?.wholesale_price != null && parseFloat(val.wholesale_price) > 0) ? parseFloat(val.wholesale_price) : null;
+    const checked = typeof val === 'boolean' ? val : (val?.checked ?? false);
+    const disabled = typeof val === 'object' ? (val?.disabled ?? false) : false;
+    const reason = typeof val === 'object' ? (val?.reason ?? "") : "";
+    const stock = typeof val === 'object' && val?.stock !== undefined ? val.stock : null;
+    const min_stock = typeof val === 'object' && val?.min_stock != null ? parseInt(val.min_stock, 10) : null;
+    const cost_price = typeof val === 'object' && val?.cost_price != null ? parseFloat(val.cost_price) : null;
+    const sale_price = typeof val === 'object' && val?.sale_price != null ? parseFloat(val.sale_price) : null;
+    const wholesale_price = (typeof val === 'object' && val?.wholesale_price != null && parseFloat(val.wholesale_price) > 0) ? parseFloat(val.wholesale_price) : null;
     const exclude_from_bulk = typeof val === 'object' ? !!val?.exclude_from_bulk : false;
     cbData[cat][label] = { checked, disabled, reason, stock, min_stock, cost_price, sale_price, wholesale_price, exclude_from_bulk };
   });
@@ -1885,11 +1885,11 @@ function cbGetValues() {
   Object.entries(cbData).forEach(([cat, opts]) => {
     Object.entries(opts).forEach(([label, v]) => {
       const key = `${cat}::${label}`;
-      const hasStock       = v.stock !== null && v.stock !== undefined;
-      const hasMin         = v.min_stock !== null && v.min_stock !== undefined && !isNaN(v.min_stock) && parseInt(v.min_stock, 10) > 0;
-      const hasCost        = v.cost_price !== null && v.cost_price !== undefined && !isNaN(v.cost_price);
-      const hasPrice       = v.sale_price !== null && v.sale_price !== undefined && !isNaN(v.sale_price);
-      const hasWholesale   = v.wholesale_price !== null && v.wholesale_price !== undefined && !isNaN(v.wholesale_price) && parseFloat(v.wholesale_price) > 0;
+      const hasStock = v.stock !== null && v.stock !== undefined;
+      const hasMin = v.min_stock !== null && v.min_stock !== undefined && !isNaN(v.min_stock) && parseInt(v.min_stock, 10) > 0;
+      const hasCost = v.cost_price !== null && v.cost_price !== undefined && !isNaN(v.cost_price);
+      const hasPrice = v.sale_price !== null && v.sale_price !== undefined && !isNaN(v.sale_price);
+      const hasWholesale = v.wholesale_price !== null && v.wholesale_price !== undefined && !isNaN(v.wholesale_price) && parseFloat(v.wholesale_price) > 0;
       const hasExcludeBulk = !!v.exclude_from_bulk;
 
       if (!v.disabled && !hasStock && !hasMin && !hasCost && !hasPrice && !hasWholesale && !hasExcludeBulk) {
@@ -2042,12 +2042,12 @@ function cbRender() {
       const o = opts[label];
       const isSoldOut = o.stock !== null && o.stock <= 0;
       const isDisabled = o.disabled || isSoldOut;
-      const stockVal     = o.stock !== null ? o.stock : "";
-      const minVal       = o.min_stock !== null && o.min_stock !== undefined ? o.min_stock : "";
-      const costVal      = o.cost_price !== null && o.cost_price !== undefined ? o.cost_price : "";
-      const saleVal      = o.sale_price !== null && o.sale_price !== undefined ? o.sale_price : "";
+      const stockVal = o.stock !== null ? o.stock : "";
+      const minVal = o.min_stock !== null && o.min_stock !== undefined ? o.min_stock : "";
+      const costVal = o.cost_price !== null && o.cost_price !== undefined ? o.cost_price : "";
+      const saleVal = o.sale_price !== null && o.sale_price !== undefined ? o.sale_price : "";
       const wholesaleVal = (o.wholesale_price !== null && o.wholesale_price !== undefined && o.wholesale_price > 0) ? o.wholesale_price : "";
-      const isExclBulk   = !!o.exclude_from_bulk;
+      const isExclBulk = !!o.exclude_from_bulk;
       return `<div class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl border ${isDisabled ? 'border-red-200 bg-red-50/50' : 'border-gray-200 bg-white shadow-xs'}">
         <div class="flex items-center gap-2 min-w-[120px]">
           <input type="checkbox" ${o.checked ? 'checked' : ''} ${isDisabled ? 'disabled' : ''}
@@ -2111,7 +2111,7 @@ function cbRender() {
 
           <button type="button" title="${isDisabled ? 'تفعيل' : 'تعطيل'}"
             onclick="cbToggleDisabled('${cat.replace(/'/g,"\\'")}','${label.replace(/'/g,"\\'")}')"
-            class="text-gray-400 hover:text-red-500 transition-colors flex-shrink-0 text-sm p-1 rounded hover:bg-gray-100 cursor-pointer">${isDisabled ? '✅' : '🚫'}</button>
+            class="text-gray-400 hover:text-red-500 transition-colors flex-shrink-0 text-sm p-1 rounded hover:bg-gray-100 cursor-pointer">${isDisabled ? '' : ''}</button>
           <button type="button" title="حذف هذا الخيار"
             onclick="cbRemoveOption('${cat.replace(/'/g,"\\'")}','${label.replace(/'/g,"\\'")}')"
             class="text-gray-400 hover:text-red-600 text-base leading-none p-1 rounded hover:bg-red-50 cursor-pointer">✕</button>
@@ -2169,7 +2169,7 @@ async function downloadExcelFile(type, btn) {
 
   if (btn) {
     btn.disabled = true;
-    btn.innerHTML = '<span>⏳</span><span>جارٍ التجهيز...</span>';
+    btn.innerHTML = '<span></span><span>جارٍ التجهيز...</span>';
   }
 
   try {
@@ -2191,7 +2191,7 @@ async function downloadExcelFile(type, btn) {
         return;
       }
 
-      if (btn) btn.innerHTML = '<span>⏳</span><span>جارٍ حفظ الملف...</span>';
+      if (btn) btn.innerHTML = '<span></span><span>جارٍ حفظ الملف...</span>';
 
       const res = await fetch(`<%= base %>/api/export/excel?type=${type}`);
       if (!res.ok) throw new Error('تعذر جلب الملف من السيرفر (كود ' + res.status + ')');
@@ -2201,12 +2201,12 @@ async function downloadExcelFile(type, btn) {
       await writableStream.write(blob);
       await writableStream.close();
 
-      alert('✅ تم حفظ ملف الإكسيل بنجاح على جهازك!');
+      alert('تم حفظ ملف الإكسيل بنجاح على جهازك!');
       return;
     }
 
     // 2. Fallback for Mobile / other browsers
-    if (btn) btn.innerHTML = '<span>⏳</span><span>جارٍ التنزيل...</span>';
+    if (btn) btn.innerHTML = '<span></span><span>جارٍ التنزيل...</span>';
     const res = await fetch(`<%= base %>/api/export/excel?type=${type}`);
     if (!res.ok) throw new Error('تعذر جلب الملف من السيرفر (كود ' + res.status + ')');
     const blob = await res.blob();
@@ -2243,7 +2243,7 @@ async function quickToggleRecommended(id, event) {
     if (productMap[id]) productMap[id].is_best_seller = !!data.is_best_seller;
     applyFilterAndRender();
   } catch (err) {
-    alert('❌ ' + err.message);
+    alert('' + err.message);
   }
 }
 
@@ -2264,7 +2264,7 @@ async function openCatImagesModal() {
             class="w-full mt-1 border rounded-lg px-2 py-1 text-[11px] bg-white"/>
         </div>
         <label class="cursor-pointer bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 px-2.5 py-1.5 rounded-lg text-[11px] font-bold whitespace-nowrap">
-          📁 رفع
+          رفع
           <input type="file" accept="image/*" class="hidden" onchange="uploadCatImageFile(${c.id}, this)"/>
         </label>
         <button type="button" onclick="saveCatImage(${c.id})" class="bg-purple-700 hover:bg-purple-800 text-white px-3 py-1.5 rounded-lg text-[11px] font-bold whitespace-nowrap">
@@ -2309,9 +2309,9 @@ async function saveCatImage(cid) {
     });
     if (!res.ok) throw new Error('فشل الحفظ');
     document.getElementById(`cat-prev-${cid}`).src = url || 'https://placehold.co/80x60/ede9fe/521959?text=Auto';
-    alert('✅ تم تحديث صورة التصنيف بنجاح!');
+    alert('تم تحديث صورة التصنيف بنجاح!');
   } catch (err) {
-    alert('❌ ' + err.message);
+    alert('' + err.message);
   }
 }
 

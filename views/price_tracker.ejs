@@ -2,7 +2,7 @@
 <div class="space-y-6">
 
   <div class="flex items-center justify-between flex-wrap gap-3">
-    <h1 class="text-2xl font-bold text-gray-800">📊 تتبع أسعار المنافسين</h1>
+    <h1 class="text-2xl font-bold text-gray-800">تتبع أسعار المنافسين</h1>
     <button onclick="openAddSiteModal()"
       class="bg-blue-700 text-white px-5 py-2.5 rounded-xl font-semibold hover:bg-blue-800 shadow">
       + إضافة موقع منافس
@@ -13,16 +13,16 @@
   <div class="flex gap-2 border-b border-gray-200">
     <button onclick="switchTab('sites')" id="tab-sites"
       class="tab-btn px-5 py-2.5 font-semibold text-sm rounded-t-xl border-b-2 border-blue-600 text-blue-700 bg-white">
-      🌐 المواقع
+      المواقع
     </button>
     <button onclick="switchTab('matches')" id="tab-matches"
       class="tab-btn px-5 py-2.5 font-semibold text-sm rounded-t-xl border-b-2 border-transparent text-gray-500 hover:text-gray-700">
-      🔗 المطابقات المعلقة
+      المطابقات المعلقة
       <span id="matchesBadge" class="hidden mr-1 bg-orange-500 text-white text-xs rounded-full px-2">0</span>
     </button>
     <button onclick="switchTab('analytics')" id="tab-analytics"
       class="tab-btn px-5 py-2.5 font-semibold text-sm rounded-t-xl border-b-2 border-transparent text-gray-500 hover:text-gray-700">
-      📈 التحليلات
+      التحليلات
     </button>
   </div>
 
@@ -34,14 +34,14 @@
       <div class="px-4 py-3 bg-gray-50 border-b flex items-center justify-between">
         <span class="font-semibold text-gray-700 text-sm">مواقع المنافسين المضافة</span>
       </div>
-      <div id="sitesLoading" class="text-center text-gray-400 py-8 text-sm">⏳ جاري التحميل...</div>
+      <div id="sitesLoading" class="text-center text-gray-400 py-8 text-sm">جاري التحميل...</div>
       <div id="sitesEmpty" class="hidden text-center text-gray-400 py-8 text-sm">لا يوجد مواقع — أضف موقع منافس لتبدأ</div>
       <div id="sitesList" class="hidden divide-y"></div>
     </div>
 
     <!-- Search Panel -->
     <div id="searchPanel" class="hidden bg-white rounded-2xl border shadow-sm p-5 space-y-4">
-      <h2 class="font-bold text-gray-800 text-lg">🔍 بحث عن أسعار المنافس</h2>
+      <h2 class="font-bold text-gray-800 text-lg">بحث عن أسعار المنافس</h2>
 
       <div>
         <label class="block text-sm font-semibold text-gray-600 mb-1">اختر موقع المنافس</label>
@@ -53,7 +53,7 @@
       <div id="searchIdle">
         <button onclick="startSearchAll()"
           class="w-full py-3 bg-gradient-to-l from-blue-700 to-blue-900 text-white font-bold rounded-xl hover:opacity-90 transition text-sm shadow">
-          🚀 ابدأ البحث على كل منتجاتي تلقائياً
+          ابدأ البحث على كل منتجاتي تلقائياً
         </button>
         <p class="text-xs text-gray-400 mt-2 text-center">يبحث عن كل منتجاتك على موقع المنافس المختار تلقائياً — قد يستغرق بضع دقائق</p>
       </div>
@@ -63,13 +63,13 @@
         <div class="bg-gray-100 rounded-full h-3 overflow-hidden">
           <div id="progressBar" class="h-3 bg-blue-600 rounded-full transition-all duration-500" style="width:5%"></div>
         </div>
-        <p id="progressStatus" class="text-center text-sm text-gray-600">⏳ جاري البحث...</p>
+        <p id="progressStatus" class="text-center text-sm text-gray-600">جاري البحث...</p>
         <div id="searchLog" class="bg-gray-900 rounded-xl p-3 max-h-32 overflow-y-auto font-mono text-xs text-green-400 space-y-0.5"></div>
       </div>
 
       <!-- Result -->
       <div id="searchResult" class="hidden bg-green-50 border border-green-300 rounded-xl p-4 space-y-2">
-        <h3 class="font-bold text-green-800">✅ اكتمل البحث!</h3>
+        <h3 class="font-bold text-green-800">اكتمل البحث!</h3>
         <div class="grid grid-cols-3 gap-3 text-center text-sm">
           <div class="bg-white rounded-xl p-3 border">
             <div id="rTotal" class="text-xl font-black text-gray-800">—</div>
@@ -85,7 +85,7 @@
           </div>
         </div>
         <button onclick="resetSearch()" class="w-full py-2.5 bg-green-700 text-white font-bold rounded-xl hover:bg-green-800 text-sm mt-2">
-          🔄 بحث مرة أخرى
+          بحث مرة أخرى
         </button>
       </div>
 
@@ -101,8 +101,8 @@
       <p class="text-sm text-gray-500">راجع المطابقات التلقائية وأكدها أو ارفضها</p>
       <button onclick="loadMatches()" class="text-xs text-blue-600 hover:underline">↻ تحديث</button>
     </div>
-    <div id="matchesLoading" class="text-center text-gray-400 py-8 text-sm">⏳ جاري التحميل...</div>
-    <div id="matchesEmpty" class="hidden text-center text-gray-400 py-8 text-sm">✅ لا يوجد مطابقات معلقة</div>
+    <div id="matchesLoading" class="text-center text-gray-400 py-8 text-sm">جاري التحميل...</div>
+    <div id="matchesEmpty" class="hidden text-center text-gray-400 py-8 text-sm">لا يوجد مطابقات معلقة</div>
     <div id="matchesList" class="hidden space-y-3"></div>
   </div>
 
@@ -112,7 +112,7 @@
       <p class="text-sm text-gray-500">مقارنة أسعارك بأسعار المنافسين</p>
       <button onclick="loadAnalytics()" class="text-xs text-blue-600 hover:underline">↻ تحديث</button>
     </div>
-    <div id="analyticsLoading" class="text-center text-gray-400 py-8 text-sm">⏳ جاري التحميل...</div>
+    <div id="analyticsLoading" class="text-center text-gray-400 py-8 text-sm">جاري التحميل...</div>
     <div id="analyticsEmpty" class="hidden text-center text-gray-400 py-8 text-sm">لا يوجد بيانات بعد — شغّل بحثاً وأكد بعض المطابقات أولاً</div>
     <div id="analyticsContent" class="hidden space-y-4">
       <!-- Summary Cards -->
@@ -145,7 +145,7 @@
 <!-- ════════════════════════ ADD SITE MODAL ══════════════════════════════════ -->
 <div id="addSiteModal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
   <div class="bg-white rounded-2xl shadow-xl w-full max-w-md p-6 space-y-4">
-    <h2 class="text-lg font-bold text-gray-800">🌐 إضافة موقع منافس</h2>
+    <h2 class="text-lg font-bold text-gray-800">إضافة موقع منافس</h2>
     <div>
       <label class="block text-sm font-semibold text-gray-600 mb-1">اسم المنافس</label>
       <input id="newSiteName" type="text" placeholder="مثال: منافس أ" class="w-full border border-gray-300 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-blue-500">
@@ -195,7 +195,7 @@ async function loadSites() {
     sitesData = await res.json();
     renderSites();
   } catch(e) {
-    document.getElementById('sitesLoading').textContent = '❌ خطأ في تحميل المواقع';
+    document.getElementById('sitesLoading').textContent = 'خطأ في تحميل المواقع';
   }
 }
 
@@ -226,7 +226,7 @@ function renderSites() {
       </div>
       <button onclick="deleteSite(${s.id}, '${escHtml(s.name)}')"
         class="text-xs text-red-500 hover:text-red-700 hover:bg-red-50 px-3 py-1.5 rounded-lg transition">
-        🗑️ حذف
+        حذف
       </button>
     </div>
   `).join('');
@@ -255,7 +255,7 @@ function closeAddSiteModal() {
 
 async function addSite() {
   const name = document.getElementById('newSiteName').value.trim();
-  const url  = document.getElementById('newSiteUrl').value.trim();
+  const url = document.getElementById('newSiteUrl').value.trim();
   const errEl = document.getElementById('addSiteError');
   errEl.classList.add('hidden');
 
@@ -272,7 +272,7 @@ async function addSite() {
     closeAddSiteModal();
     loadSites();
   } catch(e) {
-    errEl.textContent = '❌ ' + e.message;
+    errEl.textContent = '' + e.message;
     errEl.classList.remove('hidden');
   }
 }
@@ -296,7 +296,7 @@ async function startSearchAll() {
   const log = document.getElementById('searchLog');
 
   bar.style.width = '5%';
-  status.textContent = '⏳ جاري البحث... قد يستغرق بضع دقائق';
+  status.textContent = 'جاري البحث... قد يستغرق بضع دقائق';
   log.innerHTML = '<p>> بدأ البحث عن كل المنتجات...</p>';
 
   let fake = 5;
@@ -319,7 +319,7 @@ async function startSearchAll() {
 
     const data = await res.json();
     bar.style.width = '100%';
-    status.textContent = '✅ اكتمل!';
+    status.textContent = 'اكتمل!';
     log.innerHTML += `<p>> انتهى: ${data.matched} مطابقة من ${data.total} منتج</p>`;
 
     document.getElementById('rTotal').textContent = data.total;
@@ -335,7 +335,7 @@ async function startSearchAll() {
     bar.style.width = '0%';
     status.textContent = 'حدث خطأ';
     const errEl = document.getElementById('searchError');
-    errEl.textContent = '❌ خطأ: ' + e.message;
+    errEl.textContent = 'خطأ: ' + e.message;
     errEl.classList.remove('hidden');
     document.getElementById('searchProgress').classList.add('hidden');
     document.getElementById('searchIdle').classList.remove('hidden');
@@ -364,8 +364,8 @@ async function loadMatchesBadge() {
 
 async function loadMatches() {
   const loading = document.getElementById('matchesLoading');
-  const empty   = document.getElementById('matchesEmpty');
-  const list    = document.getElementById('matchesList');
+  const empty = document.getElementById('matchesEmpty');
+  const list = document.getElementById('matchesList');
 
   loading.classList.remove('hidden');
   empty.classList.add('hidden');
@@ -409,14 +409,14 @@ async function loadMatches() {
             </button>
             <button onclick="reviewMatch(${m.id},'rejected',this)"
               class="px-4 py-2 bg-red-100 text-red-700 text-xs font-bold rounded-xl hover:bg-red-200 transition">
-              ✗ رفض
+              رفض
             </button>
           </div>
         </div>
       `;
     }).join('');
   } catch(e) {
-    loading.textContent = '❌ خطأ في التحميل';
+    loading.textContent = 'خطأ في التحميل';
   }
 }
 
@@ -443,14 +443,14 @@ async function reviewMatch(id, status, btn) {
   } catch(e) {
     card.style.opacity = '1';
     btn.disabled = false;
-    alert('❌ حدث خطأ، حاول مرة أخرى');
+    alert('حدث خطأ، حاول مرة أخرى');
   }
 }
 
 // ─── Analytics ────────────────────────────────────────────────────────────────
 async function loadAnalytics() {
   const loading = document.getElementById('analyticsLoading');
-  const empty   = document.getElementById('analyticsEmpty');
+  const empty = document.getElementById('analyticsEmpty');
   const content = document.getElementById('analyticsContent');
 
   loading.classList.remove('hidden');
@@ -466,7 +466,7 @@ async function loadAnalytics() {
 
     const cheaper = data.products.filter(p => p.avg_competitor_price < p.our_price).length;
     const pricier = data.products.filter(p => p.avg_competitor_price > p.our_price).length;
-    const equal   = data.products.length - cheaper - pricier;
+    const equal = data.products.length - cheaper - pricier;
 
     document.getElementById('analyticsSummary').innerHTML = `
       <div class="bg-green-50 border border-green-200 rounded-2xl p-4 text-center">
@@ -507,7 +507,7 @@ async function loadAnalytics() {
 
     content.classList.remove('hidden');
   } catch(e) {
-    loading.textContent = '❌ خطأ في تحميل التحليلات';
+    loading.textContent = 'خطأ في تحميل التحليلات';
   }
 }
 

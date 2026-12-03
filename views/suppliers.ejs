@@ -1,7 +1,7 @@
 <%- include('partials/header', Object.assign({pageTitle: 'الموردين'}, locals)) %>
 <div class="space-y-5">
   <div class="flex items-center justify-between">
-    <h1 class="text-2xl font-bold text-gray-800">🏭 الموردين</h1>
+    <h1 class="text-2xl font-bold text-gray-800">الموردين</h1>
     <button onclick="openAddModal()" class="bg-blue-700 text-white px-5 py-2.5 rounded-xl font-semibold hover:bg-blue-800 shadow">+ إضافة مورد</button>
   </div>
 
@@ -19,7 +19,7 @@
 
   <!-- Search -->
   <input id="searchInput" oninput="filterSuppliers()" type="text"
-    placeholder="🔍 بحث عن مورد..."
+    placeholder="بحث عن مورد..."
     class="w-full border rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-200"/>
 
   <!-- Suppliers List -->
@@ -73,19 +73,19 @@
       <button onclick="closeDetail()" class="text-gray-400 hover:text-gray-600 text-2xl leading-none mt-1">×</button>
     </div>
     <div class="px-5 py-3 border-b bg-gray-50 flex gap-2 flex-wrap shrink-0">
-      <button onclick="editSupplier()" class="bg-blue-50 text-blue-700 hover:bg-blue-100 text-sm font-semibold px-4 py-2 rounded-xl">✏️ تعديل</button>
-      <button onclick="deleteSupplier()" class="bg-red-50 text-red-600 hover:bg-red-100 text-sm font-semibold px-4 py-2 rounded-xl">🗑 حذف</button>
+      <button onclick="editSupplier()" class="bg-blue-50 text-blue-700 hover:bg-blue-100 text-sm font-semibold px-4 py-2 rounded-xl">تعديل</button>
+      <button onclick="deleteSupplier()" class="bg-red-50 text-red-600 hover:bg-red-100 text-sm font-semibold px-4 py-2 rounded-xl">حذف</button>
     </div>
 
     <!-- Products Tab -->
     <div class="p-4 border-b shrink-0">
-      <h3 class="text-sm font-bold text-gray-700 mb-3">📦 المنتجات المرتبطة بهذا المورد</h3>
+      <h3 class="text-sm font-bold text-gray-700 mb-3">المنتجات المرتبطة بهذا المورد</h3>
       <div id="supplierProducts" class="text-sm text-gray-400">جار التحميل...</div>
     </div>
 
     <!-- Link Product -->
     <div class="p-4 shrink-0">
-      <h3 class="text-sm font-bold text-gray-700 mb-2">🔗 ربط منتج بهذا المورد</h3>
+      <h3 class="text-sm font-bold text-gray-700 mb-2">ربط منتج بهذا المورد</h3>
       <div class="flex gap-2">
         <select id="linkProductSelect" class="flex-1 border rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-200">
           <option value="">-- اختر منتجاً --</option>
@@ -110,9 +110,9 @@ async function loadSuppliers() {
 function renderSuppliers(data) {
   const totalLinked = data.reduce((s,sup) => s+(sup.product_count||0), 0);
   document.getElementById("totalSuppliers").textContent = data.length;
-  document.getElementById("totalLinked").textContent    = totalLinked;
+  document.getElementById("totalLinked").textContent = totalLinked;
 
-  const list  = document.getElementById("supplierList");
+  const list = document.getElementById("supplierList");
   const noMsg = document.getElementById("noSuppliers");
   if (!data.length) { list.innerHTML=""; noMsg.classList.remove("hidden"); return; }
   noMsg.classList.add("hidden");
@@ -157,23 +157,23 @@ function closeAddModal() {
 function editSupplier() {
   if (!currentSupplier) return;
   document.getElementById("modalTitle").textContent = "تعديل المورد";
-  document.getElementById("f-id").value      = currentSupplier.id;
-  document.getElementById("f-name").value    = currentSupplier.name;
-  document.getElementById("f-phone").value   = currentSupplier.phone || "";
+  document.getElementById("f-id").value = currentSupplier.id;
+  document.getElementById("f-name").value = currentSupplier.name;
+  document.getElementById("f-phone").value = currentSupplier.phone || "";
   document.getElementById("f-address").value = currentSupplier.address || "";
-  document.getElementById("f-notes").value   = currentSupplier.notes || "";
+  document.getElementById("f-notes").value = currentSupplier.notes || "";
   closeDetail();
   document.getElementById("addModal").classList.remove("hidden");
 }
 
 async function saveSupplier(e) {
   e.preventDefault();
-  const id   = document.getElementById("f-id").value;
+  const id = document.getElementById("f-id").value;
   const body = {
-    name:    document.getElementById("f-name").value,
-    phone:   document.getElementById("f-phone").value,
+    name: document.getElementById("f-name").value,
+    phone: document.getElementById("f-phone").value,
     address: document.getElementById("f-address").value,
-    notes:   document.getElementById("f-notes").value,
+    notes: document.getElementById("f-notes").value,
   };
   if (id) {
     await fetch(`${BASE}/api/suppliers/${id}`, { method:"PUT", headers:{"Content-Type":"application/json"}, body:JSON.stringify(body) });
@@ -189,10 +189,10 @@ async function openDetail(sid) {
   currentSupplier = allSuppliers.find(s => s.id === sid);
   if (!currentSupplier) return;
 
-  document.getElementById("dName").textContent    = currentSupplier.name;
-  document.getElementById("dPhone").textContent   = currentSupplier.phone ? `📞 ${currentSupplier.phone}` : "";
-  document.getElementById("dAddress").textContent = currentSupplier.address ? `📍 ${currentSupplier.address}` : "";
-  document.getElementById("dNotes").textContent   = currentSupplier.notes || "";
+  document.getElementById("dName").textContent = currentSupplier.name;
+  document.getElementById("dPhone").textContent = currentSupplier.phone ? `${currentSupplier.phone}` : "";
+  document.getElementById("dAddress").textContent = currentSupplier.address ? `${currentSupplier.address}` : "";
+  document.getElementById("dNotes").textContent = currentSupplier.notes || "";
 
   const waBtn = document.getElementById("dWaBtn");
   if (currentSupplier.phone) waBtn.classList.replace("hidden","flex");
@@ -201,9 +201,9 @@ async function openDetail(sid) {
   document.getElementById("detailModal").classList.remove("hidden");
 
   // Load products for this supplier
-  const res  = await fetch(`${BASE}/api/suppliers/${sid}/products`);
+  const res = await fetch(`${BASE}/api/suppliers/${sid}/products`);
   const prods = await res.json();
-  const el   = document.getElementById("supplierProducts");
+  const el = document.getElementById("supplierProducts");
   if (!prods.length) {
     el.innerHTML = '<span class="text-gray-400 text-sm">لا توجد منتجات مرتبطة</span>';
   } else {
@@ -219,7 +219,7 @@ async function openDetail(sid) {
 
   // Load all products for linking
   if (!allProducts.length) {
-    const pr  = await fetch(`${BASE}/api/products`);
+    const pr = await fetch(`${BASE}/api/products`);
     allProducts = await pr.json();
   }
   const sel = document.getElementById("linkProductSelect");

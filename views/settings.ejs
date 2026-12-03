@@ -1,7 +1,7 @@
 <%- include('partials/header', Object.assign({pageTitle: 'الإعدادات'}, locals)) %>
 <div class="max-w-3xl mx-auto space-y-6">
   <div class="flex items-center justify-between">
-    <h1 class="text-2xl font-bold text-gray-800" data-ar="⚙️ إعدادات النظام" data-en="⚙️ System Settings">⚙️ إعدادات النظام</h1>
+    <h1 class="text-2xl font-bold text-gray-800" data-ar="إعدادات النظام" data-en="System Settings">إعدادات النظام</h1>
     <button onclick="saveSettings()" id="saveBtn"
       class="bg-blue-700 text-white font-semibold px-6 py-2.5 rounded-xl hover:bg-blue-800 flex items-center gap-2">
       <span data-ar="حفظ الإعدادات" data-en="Save Settings">حفظ الإعدادات</span>
@@ -12,7 +12,7 @@
 
   <!-- Store Info -->
   <div class="bg-white rounded-2xl border shadow-sm p-6 space-y-4">
-    <h2 class="font-bold text-gray-700 text-base border-b pb-2" data-ar="🏪 معلومات المحل" data-en="🏪 Store Information">🏪 معلومات المحل</h2>
+    <h2 class="font-bold text-gray-700 text-base border-b pb-2" data-ar="معلومات المحل" data-en="Store Information">معلومات المحل</h2>
     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
       <div>
         <label class="text-xs font-semibold text-gray-600 block mb-1" data-ar="اسم المحل (عربي)" data-en="Store Name (Arabic)">اسم المحل (عربي)</label>
@@ -43,7 +43,7 @@
 
   <!-- Logo -->
   <div class="bg-white rounded-2xl border shadow-sm p-6 space-y-4">
-    <h2 class="font-bold text-gray-700 text-base border-b pb-2" data-ar="🖼️ شعار المحل (اللوجو)" data-en="🖼️ Store Logo">🖼️ شعار المحل (اللوجو)</h2>
+    <h2 class="font-bold text-gray-700 text-base border-b pb-2" data-ar="شعار المحل (اللوجو)" data-en="Store Logo">شعار المحل (اللوجو)</h2>
     <div class="flex items-start gap-5 flex-wrap">
       <div id="logoPreview" class="w-24 h-24 rounded-2xl border-2 border-dashed border-gray-300 flex items-center justify-center bg-gray-50 overflow-hidden flex-shrink-0">
         <span class="text-gray-400 text-xs text-center px-2" data-ar="لا يوجد لوجو" data-en="No Logo">لا يوجد لوجو</span>
@@ -68,7 +68,7 @@
 
   <!-- Invoice Settings -->
   <div class="bg-white rounded-2xl border shadow-sm p-6 space-y-4">
-    <h2 class="font-bold text-gray-700 text-base border-b pb-2" data-ar="🧾 إعدادات الفاتورة" data-en="🧾 Invoice Settings">🧾 إعدادات الفاتورة</h2>
+    <h2 class="font-bold text-gray-700 text-base border-b pb-2" data-ar="إعدادات الفاتورة" data-en="Invoice Settings">إعدادات الفاتورة</h2>
     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
       <div>
         <label class="text-xs font-semibold text-gray-600 block mb-1" data-ar="عنوان الفاتورة (عربي)" data-en="Invoice Title (Arabic)">عنوان الفاتورة (عربي)</label>
@@ -116,7 +116,7 @@
 
   <!-- Backup / Restore -->
   <div class="bg-white rounded-2xl border shadow-sm p-6 space-y-4">
-    <h2 class="font-bold text-gray-700 text-base border-b pb-2">💾 نسخة احتياطية</h2>
+    <h2 class="font-bold text-gray-700 text-base border-b pb-2">نسخة احتياطية</h2>
     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
       <!-- Backup -->
       <div class="bg-blue-50 rounded-2xl border border-blue-100 p-4 space-y-3">
@@ -136,7 +136,7 @@
           <div class="text-xs text-gray-500 mt-0.5">استعادة البيانات تتم عبر أداة إدارة قاعدة البيانات PostgreSQL مباشرةً</div>
         </div>
         <div class="bg-yellow-50 border border-yellow-200 rounded-xl px-3 py-2 text-xs text-yellow-700">
-          ℹ️ للاستعادة من نسخة احتياطية، يرجى التواصل مع المسؤول التقني لاستيراد ملف JSON عبر سكريبت الاستعادة.
+          للاستعادة من نسخة احتياطية، يرجى التواصل مع المسؤول التقني لاستيراد ملف JSON عبر سكريبت الاستعادة.
         </div>
       </div>
     </div>
@@ -145,7 +145,7 @@
   <!-- Invoice Preview -->
   <div class="bg-white rounded-2xl border shadow-sm p-6">
     <div class="flex items-center justify-between mb-4">
-      <h2 class="font-bold text-gray-700 text-base" data-ar="👁️ معاينة الفاتورة" data-en="👁️ Invoice Preview">👁️ معاينة الفاتورة</h2>
+      <h2 class="font-bold text-gray-700 text-base" data-ar="معاينة الفاتورة" data-en="Invoice Preview">معاينة الفاتورة</h2>
       <button onclick="refreshPreview()" class="text-xs text-blue-600 hover:underline font-medium" data-ar="تحديث المعاينة" data-en="Refresh Preview">تحديث المعاينة</button>
     </div>
     <div class="flex justify-center">
@@ -195,9 +195,9 @@ async function uploadLogo() {
   setTimeout(() => prog.classList.add("hidden"), 600);
   if (res.ok && data.url) {
     updateLogoPreview(data.url);
-    showToast("✅ تم رفع اللوجو بنجاح");
+    showToast("تم رفع اللوجو بنجاح");
   } else {
-    showToast("❌ فشل رفع الصورة", true);
+    showToast("فشل رفع الصورة", true);
   }
 }
 
@@ -225,10 +225,10 @@ async function saveSettings() {
   });
   btn.disabled = false;
   if (res.ok) {
-    showToast("✅ تم حفظ الإعدادات بنجاح");
+    showToast("تم حفظ الإعدادات بنجاح");
     refreshPreview();
   } else {
-    showToast("❌ حدث خطأ أثناء الحفظ", true);
+    showToast("حدث خطأ أثناء الحفظ", true);
   }
 }
 

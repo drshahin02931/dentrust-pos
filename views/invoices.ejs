@@ -118,13 +118,13 @@
   <div class="bg-white rounded-2xl w-full max-w-lg shadow-2xl max-h-[90vh] flex flex-col">
     <div class="p-5 border-b flex items-center justify-between flex-shrink-0">
       <div>
-        <h3 class="font-bold text-gray-800 text-lg">➕ إضافة أصناف للفاتورة</h3>
+        <h3 class="font-bold text-gray-800 text-lg">إضافة أصناف للفاتورة</h3>
         <p id="addItemsLabel" class="text-xs text-gray-500 mt-0.5"></p>
       </div>
       <button onclick="closeAddItems()" class="text-gray-400 hover:text-gray-600 text-2xl leading-none">×</button>
     </div>
     <div class="p-4 border-b flex-shrink-0">
-      <input id="addItemsSearch" type="text" placeholder="🔍 ابحث عن منتج..."
+      <input id="addItemsSearch" type="text" placeholder="ابحث عن منتج..."
         class="w-full border-2 border-blue-300 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-200"
         oninput="searchAddItems()"/>
       <div id="addItemsSuggestions" class="mt-1 hidden border rounded-xl shadow-lg divide-y max-h-48 overflow-y-auto bg-white z-10 relative"></div>
@@ -141,7 +141,7 @@
       </div>
       <div id="addItemsError" class="hidden text-red-600 text-sm bg-red-50 rounded-xl p-2 text-center"></div>
       <div class="flex gap-3">
-        <button onclick="confirmAddItems()" class="flex-1 bg-blue-700 text-white font-semibold py-2.5 rounded-xl hover:bg-blue-800">✅ تأكيد الإضافة</button>
+        <button onclick="confirmAddItems()" class="flex-1 bg-blue-700 text-white font-semibold py-2.5 rounded-xl hover:bg-blue-800">تأكيد الإضافة</button>
         <button onclick="closeAddItems()" class="flex-1 bg-gray-100 text-gray-700 font-semibold py-2.5 rounded-xl">إلغاء</button>
       </div>
     </div>
@@ -153,7 +153,7 @@
   <div class="bg-white rounded-2xl w-full max-w-lg shadow-2xl max-h-[90vh] flex flex-col">
     <div class="p-5 border-b flex items-center justify-between flex-shrink-0">
       <div>
-        <h3 class="font-bold text-gray-800 text-lg">↩️ استرجاع من الفاتورة</h3>
+        <h3 class="font-bold text-gray-800 text-lg">استرجاع من الفاتورة</h3>
         <p id="returnInvoiceLabel" class="text-xs text-gray-500 mt-0.5"></p>
       </div>
       <button onclick="closeReturn()" class="text-gray-400 hover:text-gray-600 text-2xl leading-none">×</button>
@@ -206,8 +206,12 @@
 const BASE = "<%- base %>";
 const CAN_RETURN = <%= canReturn ? true : false %>;
 const IS_MGR = <%= isMgr ? true : false %>;
-const PAY_LABELS = { cash:"💵 كاش", visa:"💳 فيزا", instapay:"📱 InstaPay", vodafone:"📲 Vodafone Cash", split:"↔️ دفع متعدد", credit:"📋 آجل", online:"🌐 أونلاين" };
-const PAY_COLORS = { cash:"bg-green-100 text-green-700", visa:"bg-blue-100 text-blue-700", instapay:"bg-purple-100 text-purple-700", vodafone:"bg-red-100 text-red-700", split:"bg-pink-100 text-pink-700", credit:"bg-orange-100 text-orange-700", online:"bg-teal-100 text-teal-700" };
+const PAY_LABELS = { cash:"كاش", visa:"فيزا", instapay:"InstaPay", vodafone:"Vodafone Cash", split:"دفع متعدد", credit:"آجل", online:"أونلاين" };
+const PAY_COLORS = { cash:"bg-emerald-50 text-emerald-700 border border-emerald-200", visa:"bg-blue-50 text-blue-700 border border-blue-200", instapay:"bg-purple-50 text-purple-800 border border-purple-200", vodafone:"bg-red-50 text-red-700 border border-red-200", split:"bg-slate-100 text-slate-700 border border-slate-200", credit:"bg-amber-50 text-amber-800 border border-amber-200", online:"bg-sky-50 text-sky-700 border border-sky-200" };
+function makePayBadge(method) {
+  const ico = window.dtPayLogo ? window.dtPayLogo(method, 15) : "";
+  return `<span class="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full ${PAY_COLORS[method]||'bg-slate-100 text-slate-600'}">${ico}<span>${PAY_LABELS[method]||method}</span></span>`;
+}
 
 let allInvoices = [];
 let filteredInvoices = [];
@@ -255,7 +259,7 @@ function updateSummary() {
 
 function statusBadge(inv) {
   if (inv.return_status === 2) return `<span class="bg-red-100 text-red-700 text-xs font-bold px-2.5 py-1 rounded-full">مُستردّة كلياً</span>`;
-  if (inv.return_status === 1) return `<span class="bg-orange-100 text-orange-700 text-xs font-bold px-2.5 py-1 rounded-full">↩️ جزئي</span>`;
+  if (inv.return_status === 1) return `<span class="bg-orange-100 text-orange-700 text-xs font-bold px-2.5 py-1 rounded-full">جزئي</span>`;
   return `<span class="bg-green-100 text-green-700 text-xs font-bold px-2.5 py-1 rounded-full">فعّالة</span>`;
 }
 
@@ -273,30 +277,30 @@ function renderTable() {
   const toShow = filteredInvoices.slice(0, displayLimit);
   tbody.innerHTML = toShow.map(inv => {
     const fullyReturned = inv.return_status === 2;
-    const payBadge = `<span class="text-xs font-medium px-2.5 py-1 rounded-full ${PAY_COLORS[inv.payment_method]||'bg-gray-100 text-gray-600'}">${PAY_LABELS[inv.payment_method]||inv.payment_method}</span>`;
+    const payBadge = makePayBadge(inv.payment_method);
     const isOnline = inv.payment_method === 'online';
-    const onlineBadge = isOnline ? `<span class="mr-1 text-xs font-bold px-2 py-0.5 rounded-full bg-teal-100 text-teal-700">🌐 أونلاين</span>` : '';
+    const onlineBadge = isOnline ? `<span class="mr-1 text-[11px] font-bold px-2 py-0.5 rounded-full bg-sky-50 text-sky-700 border border-sky-200">أونلاين</span>` : '';
     const canReturnThis = CAN_RETURN && inv.return_status < 2;
     const refundedStrike = inv.total_refunded > 0 ? ' <span class="text-xs text-red-400 font-normal line-through">' + inv.total_amount.toFixed(2) + '</span>' : '';
-    return `<tr class="${fullyReturned?'bg-red-50/40 opacity-75':isOnline?'bg-teal-50/30 hover:bg-teal-50':'hover:bg-gray-50'} transition-colors cursor-pointer" onclick="viewInvoice(${inv.id})">
+    return `<tr class="${fullyReturned?'bg-red-50/40 opacity-75':isOnline?'bg-sky-50/30 hover:bg-sky-50/60':'hover:bg-slate-50'} transition-colors cursor-pointer" onclick="viewInvoice(${inv.id})">
       <td class="px-4 py-3 font-mono font-bold text-blue-700 sticky right-0 z-10 bg-white shadow-[-3px_0_6px_-2px_rgba(0,0,0,0.06)]">#${String(inv.id).padStart(5,'0')}${onlineBadge}</td>
-      <td class="px-4 py-3 text-gray-600 text-xs">${inv.date.replace('T',' ').slice(0,16)}</td>
-      <td class="px-4 py-3 text-gray-700">${inv.customer_name||'—'}</td>
+      <td class="px-4 py-3 text-slate-600 text-xs">${inv.date.replace('T',' ').slice(0,16)}</td>
+      <td class="px-4 py-3 text-slate-800 font-medium">${inv.customer_name||'—'}</td>
       <td class="px-4 py-3">${payBadge}</td>
-      <td class="px-4 py-3 font-bold ${fullyReturned?'text-red-400 line-through':'text-gray-800'}">${(inv.total_amount-(inv.total_refunded||0)).toFixed(2)} جنيه${refundedStrike}</td>
-      ${IS_MGR ? `<td class="px-4 py-3 font-bold ${parseFloat(inv.profit||0)>=0?'text-green-600':'text-red-600'}">
+      <td class="px-4 py-3 font-bold ${fullyReturned?'text-red-400 line-through':'text-slate-900'}">${(inv.total_amount-(inv.total_refunded||0)).toFixed(2)} جنيه${refundedStrike}</td>
+      ${IS_MGR ? `<td class="px-4 py-3 font-bold ${parseFloat(inv.profit||0)>=0?'text-emerald-700':'text-rose-600'}">
         <div>${parseFloat(inv.profit||0).toFixed(2)} جنيه</div>
-        ${parseFloat(inv.profit||0) < 0 ? '<span class="inline-block mt-0.5 text-[10px] bg-red-100 text-red-700 px-1.5 py-0.5 rounded font-black border border-red-200">⚠️ بيع بخسارة</span>' : ''}
+        ${parseFloat(inv.profit||0) < 0 ? '<span class="inline-block mt-0.5 text-[10px] bg-red-50 text-red-700 px-1.5 py-0.5 rounded font-bold border border-red-200">⚠️ بيع بخسارة</span>' : ''}
       </td>` : ''}
       <td class="px-4 py-3">${statusBadge(inv)}</td>
       <td class="px-4 py-3" onclick="event.stopPropagation()">
         <div class="flex gap-1.5 flex-wrap">
-          <button onclick="sendInvoiceWhatsApp(${inv.id})" class="text-xs bg-emerald-50 text-emerald-800 border border-emerald-300 px-2.5 py-1.5 rounded-lg hover:bg-emerald-100 font-bold flex items-center gap-1 shadow-2xs" title="إرسال الفاتورة عبر واتساب"><span>💬</span> واتساب</button>
-          <button onclick="viewInvoice(${inv.id})" class="text-xs bg-blue-50 text-blue-700 px-2.5 py-1.5 rounded-lg hover:bg-blue-100 font-medium">عرض</button>
-          <button onclick="printInv(${inv.id})" class="text-xs bg-gray-50 text-gray-600 px-2.5 py-1.5 rounded-lg hover:bg-gray-100 font-medium">طباعة</button>
-          ${canReturnThis ? `<button onclick="openReturn(${inv.id})" class="text-xs bg-orange-50 text-orange-700 px-2.5 py-1.5 rounded-lg hover:bg-orange-100 font-medium">↩️ استرجاع</button>` : ''}
-          <button onclick="openAddItems(${inv.id})" class="text-xs bg-green-50 text-green-700 px-2.5 py-1.5 rounded-lg hover:bg-green-100 font-medium">➕ إضافة</button>
-          ${IS_MGR ? `<button onclick="voidInvoice(${inv.id})" class="text-xs bg-red-50 text-red-700 px-2.5 py-1.5 rounded-lg hover:bg-red-100 font-medium">🗑 حذف</button>` : ''}
+          <button onclick="sendInvoiceWhatsApp(${inv.id})" class="dt-btn-secondary text-xs px-2.5 py-1.5 text-emerald-700" title="إرسال الفاتورة عبر واتساب">واتساب</button>
+          <button onclick="viewInvoice(${inv.id})" class="dt-btn-secondary text-xs px-2.5 py-1.5">عرض</button>
+          <button onclick="printInv(${inv.id})" class="dt-btn-secondary text-xs px-2.5 py-1.5">طباعة</button>
+          ${canReturnThis ? `<button onclick="openReturn(${inv.id})" class="dt-btn-secondary text-xs px-2.5 py-1.5 text-amber-700">استرجاع</button>` : ''}
+          <button onclick="openAddItems(${inv.id})" class="dt-btn-secondary text-xs px-2.5 py-1.5 text-blue-700">+ إضافة</button>
+          ${IS_MGR ? `<button onclick="voidInvoice(${inv.id})" class="dt-btn-danger-ghost text-xs px-2.5 py-1.5">حذف</button>` : ''}
         </div>
       </td>
     </tr>`;
@@ -324,8 +328,8 @@ async function viewInvoice(id) {
     const inv = data.invoice; const items = data.items || []; const returns = data.returns || [];
 
     const isOnlineInv = inv.payment_method === 'online';
-  document.getElementById("modalTitle").innerHTML = `فاتورة رقم #${String(inv.id).padStart(5,'0')} ${isOnlineInv ? '<span class="text-sm font-bold px-2.5 py-1 rounded-full bg-teal-100 text-teal-700">🌐 أونلاين</span>' : ''}`;
-  const payBadge = `<span class="text-xs font-medium px-2.5 py-1 rounded-full ${PAY_COLORS[inv.payment_method]||'bg-gray-100 text-gray-600'}">${PAY_LABELS[inv.payment_method]||inv.payment_method}</span>`;
+  document.getElementById("modalTitle").innerHTML = `فاتورة رقم #${String(inv.id).padStart(5,'0')} ${isOnlineInv ? '<span class="text-xs font-bold px-2.5 py-1 rounded-full bg-sky-50 text-sky-700 border border-sky-200">أونلاين</span>' : ''}`;
+  const payBadge = makePayBadge(inv.payment_method);
 
   let returnsHtml = "";
   if (returns.length) {
@@ -334,10 +338,10 @@ async function viewInvoice(id) {
       ${returns.map(r => `
         <div class="bg-red-50 border border-red-100 rounded-xl p-3 text-xs space-y-1">
           <div class="flex justify-between items-start gap-2">
-            <span class="text-red-700 font-bold">↩️ مردود — ${r.total_refund.toFixed(2)} جنيه</span>
+            <span class="text-red-700 font-bold">مردود — ${r.total_refund.toFixed(2)} جنيه</span>
             <div class="flex items-center gap-2 flex-shrink-0">
               <span class="text-gray-500">${(r.date||'').replace('T',' ').slice(0,16)}</span>
-              ${CAN_RETURN ? `<button onclick="deleteReturn(${r.id},${inv.id})" class="text-red-400 hover:text-red-700 font-bold text-base leading-none" title="حذف المردود نهائياً">🗑</button>` : ''}
+              ${CAN_RETURN ? `<button onclick="deleteReturn(${r.id},${inv.id})" class="text-red-400 hover:text-red-700 font-bold text-base leading-none" title="حذف المردود نهائياً"></button>` : ''}
             </div>
           </div>
           ${r.reason ? `<div class="text-red-600">السبب: ${r.reason}</div>` : ''}
@@ -360,25 +364,25 @@ async function viewInvoice(id) {
         <div class="flex justify-between"><span class="text-gray-500">التاريخ</span><span class="text-gray-700">${inv.date.replace('T',' ').slice(0,16)}</span></div>
         <div class="flex justify-between items-center"><span class="text-gray-500">طريقة الدفع</span>${payBadge}</div>
         ${inv.dentrust_order_id || inv.source === 'online' ? `
-        <div class="flex justify-between items-center"><span class="text-gray-500">مصدر الطلب</span><span class="font-bold text-blue-600 text-xs bg-blue-100 px-2 py-0.5 rounded-lg">🌐 طلب موقع #${inv.dentrust_order_id || ''}</span></div>` : ''}
+        <div class="flex justify-between items-center"><span class="text-gray-500">مصدر الطلب</span><span class="font-bold text-blue-600 text-xs bg-blue-100 px-2 py-0.5 rounded-lg">طلب موقع #${inv.dentrust_order_id || ''}</span></div>` : ''}
       </div>
       <div class="bg-gray-50 rounded-xl p-3 space-y-1.5">
         ${inv.customer_name?`<div class="flex justify-between"><span class="text-gray-500">العميل</span><span class="font-medium">${inv.customer_name}</span></div>`:''}
         ${inv.customer_phone?`<div class="flex justify-between"><span class="text-gray-500">الهاتف</span><span class="font-mono text-sm font-bold">${inv.customer_phone}</span></div>`:''}
         ${(inv.customer_address || inv.customer_city) ? `<div class="flex justify-between"><span class="text-gray-500">العنوان</span><span class="text-xs text-gray-700 max-w-[60%] text-left">${[inv.customer_city, inv.customer_address].filter(Boolean).join(' - ')}</span></div>` : ''}
         <div class="flex justify-between"><span class="text-gray-500">عدد الأصناف</span><span class="font-bold">${items.length}</span></div>
-        ${inv.courier_name ? `<div class="flex justify-between"><span class="text-gray-500">الكابتن</span><span class="font-bold text-emerald-700">🛵 ${inv.courier_name} ${inv.delivery_status === 'delivered' ? '(تم التسليم ✅)' : inv.delivery_status === 'picked_up' ? '(في الطريق 🟢)' : '(مخصص 🔴)'}</span></div>` : ''}
+        ${inv.courier_name ? `<div class="flex justify-between"><span class="text-gray-500">الكابتن</span><span class="font-bold text-emerald-700">${inv.courier_name} ${inv.delivery_status === 'delivered' ? '(تم التسليم )' : inv.delivery_status === 'picked_up' ? '(في الطريق )' : '(مخصص )'}</span></div>` : ''}
       </div>
     </div>
     <!-- Assign / Change Courier Inline Box -->
     <div class="bg-blue-50/70 border border-blue-200 rounded-xl p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
-      <span class="font-bold text-blue-900">🛵 تعيين / تغيير الطيار:</span>
+      <span class="font-bold text-blue-900">تعيين / تغيير الطيار:</span>
       <div class="flex items-center gap-1.5 flex-1 max-w-sm">
         <select id="invCourierSel-${inv.id}" class="flex-1 border border-blue-200 rounded-lg px-2 py-1.5 bg-white text-xs font-semibold">
           <option value="">جاري تحميل الطيارين...</option>
         </select>
         <button onclick="assignCourierToInvoice(${inv.id})" class="bg-blue-700 hover:bg-blue-800 text-white px-3 py-1.5 rounded-lg font-bold shrink-0">حفظ</button>
-        ${inv.tracking_token ? `<a href="${BASE}/track-order?token=${encodeURIComponent(inv.tracking_token)}" target="_blank" class="bg-emerald-600 text-white px-2.5 py-1.5 rounded-lg font-bold shrink-0">👁️ تتبع</a>` : ''}
+        ${inv.tracking_token ? `<a href="${BASE}/track-order?token=${encodeURIComponent(inv.tracking_token)}" target="_blank" class="bg-emerald-600 text-white px-2.5 py-1.5 rounded-lg font-bold shrink-0">تتبع</a>` : ''}
       </div>
     </div>
     <div class="border rounded-xl overflow-hidden">
@@ -397,7 +401,7 @@ async function viewInvoice(id) {
             return `<tr class="${fullyReturned?'bg-red-50/40 opacity-70':''}">
               <td class="px-4 py-2.5 font-medium text-gray-800">
                 ${item.product_name}
-                ${item.selected_option ? `<span style="font-size:0.75rem;color:#7c3aed;font-weight:700;display:block;">◈ ${item.selected_option.includes('::')?item.selected_option.split('::').pop():item.selected_option}</span>` : ''}
+                ${item.selected_option ? `<span style="font-size:0.75rem;color:#7c3aed;font-weight:700;display:block;">${item.selected_option.includes('::')?item.selected_option.split('::').pop():item.selected_option}</span>` : ''}
               </td>
               <td class="px-4 py-2.5 text-center font-bold">${item.quantity}</td>
               <td class="px-4 py-2.5 text-center text-xs">
@@ -415,12 +419,12 @@ async function viewInvoice(id) {
       <span class="font-bold text-gray-700">${subtotalBeforeDiscount.toFixed(2)} جنيه</span>
     </div>
     <div class="bg-orange-50 rounded-xl p-3 flex justify-between items-center">
-      <span class="font-medium text-orange-700">🏷️ خصم مطبّق${inv.promo_code ? ' (' + inv.promo_code + ')' : ''}</span>
+      <span class="font-medium text-orange-700">خصم مطبّق${inv.promo_code ? ' (' + inv.promo_code + ')' : ''}</span>
       <span class="font-bold text-orange-700">- ${parseFloat(inv.discount_amount).toFixed(2)} جنيه</span>
     </div>` : ''}
     ${hasDelivery ? `
     <div class="bg-indigo-50 rounded-xl p-3 flex justify-between items-center">
-      <span class="font-medium text-indigo-700">🚚 مصاريف التوصيل</span>
+      <span class="font-medium text-indigo-700">مصاريف التوصيل</span>
       <span class="font-bold text-indigo-700">+ ${calcDelivery.toFixed(2)} جنيه</span>
     </div>` : ''}
     <div class="bg-blue-50 rounded-xl p-4 flex justify-between items-center">
@@ -433,7 +437,7 @@ async function viewInvoice(id) {
     ${IS_MGR ? `
     <div class="${parseFloat(data.invoice.profit||0)>=0 ? 'bg-green-50 border-green-200' : 'bg-red-50 border-red-200'} border rounded-xl p-4 flex justify-between items-center">
       <div>
-        <span class="font-bold ${parseFloat(data.invoice.profit||0)>=0 ? 'text-green-700' : 'text-red-700'}">💰 ربح الفاتورة</span>
+        <span class="font-bold ${parseFloat(data.invoice.profit||0)>=0 ? 'text-green-700' : 'text-red-700'}">ربح الفاتورة</span>
         ${parseFloat(data.invoice.profit||0) < 0 ? '<div class="text-xs text-red-600 font-bold mt-0.5">⚠️ بيع بخسارة (قيمة الخصم تجاوزت هامش الربح)</div>' : ''}
       </div>
       <span class="text-2xl font-black ${parseFloat(data.invoice.profit||0)>=0?'text-green-700':'text-red-600'}">${parseFloat(data.invoice.profit||0).toFixed(2)} جنيه</span>
@@ -443,14 +447,14 @@ async function viewInvoice(id) {
 
   const canReturnThis = CAN_RETURN && inv.return_status < 2;
   document.getElementById("modalActions").innerHTML = `
-    <button onclick="sendInvoiceWhatsApp(${inv.id})" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 rounded-xl shadow-sm flex items-center justify-center gap-1.5">💬 إرسال واتساب</button>
-    <button onclick="printInv(${inv.id})" class="flex-1 bg-gray-100 text-gray-700 font-semibold py-2.5 rounded-xl hover:bg-gray-200">🖨️ طباعة</button>
-    <button onclick="openEditCustomer(${inv.id},(inv.customer_name||''),(inv.customer_phone||''),(inv.customer_address||inv.customer_city||''))" class="flex-1 bg-purple-100 text-purple-700 font-semibold py-2.5 rounded-xl hover:bg-purple-200">✏️ تعديل العميل</button>
-    ${IS_MGR ? `<button onclick="openEditPrices(${inv.id})" class="flex-1 bg-yellow-100 text-yellow-700 font-semibold py-2.5 rounded-xl hover:bg-yellow-200">💲 تعديل الأسعار</button>` : ''}
-    ${(IS_MGR && ['cash','naqdi','instapay','vodafone'].includes(inv.payment_method) && !(parseFloat(inv.total_refunded||0) > 0)) ? `<button onclick="openConvertToCredit(${inv.id})" class="flex-1 bg-amber-500 text-white font-semibold py-2.5 rounded-xl hover:bg-amber-600">💳 دفع جزئي / تحويل لآجل</button>` : ''}
-    <button onclick="closeDetail(); openAddItems(${inv.id})" class="flex-1 bg-green-600 text-white font-semibold py-2.5 rounded-xl hover:bg-green-700">➕ إضافة أصناف</button>
-    ${canReturnThis ? `<button onclick="closeDetail(); openReturn(${inv.id})" class="flex-1 bg-orange-500 text-white font-semibold py-2.5 rounded-xl hover:bg-orange-600">↩️ استرجاع</button>` : ''}
-    ${IS_MGR ? `<button onclick="closeDetail(); voidInvoice(${inv.id})" class="flex-1 bg-red-600 text-white font-semibold py-2.5 rounded-xl hover:bg-red-700">🗑 حذف نهائي</button>` : ''}
+    <button onclick="sendInvoiceWhatsApp(${inv.id})" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 rounded-xl shadow-sm flex items-center justify-center gap-1.5">إرسال واتساب</button>
+    <button onclick="printInv(${inv.id})" class="flex-1 bg-gray-100 text-gray-700 font-semibold py-2.5 rounded-xl hover:bg-gray-200">طباعة</button>
+    <button onclick="openEditCustomer(${inv.id},(inv.customer_name||''),(inv.customer_phone||''),(inv.customer_address||inv.customer_city||''))" class="flex-1 bg-purple-100 text-purple-700 font-semibold py-2.5 rounded-xl hover:bg-purple-200">تعديل العميل</button>
+    ${IS_MGR ? `<button onclick="openEditPrices(${inv.id})" class="flex-1 bg-yellow-100 text-yellow-700 font-semibold py-2.5 rounded-xl hover:bg-yellow-200">تعديل الأسعار</button>` : ''}
+    ${(IS_MGR && ['cash','naqdi','instapay','vodafone'].includes(inv.payment_method) && !(parseFloat(inv.total_refunded||0) > 0)) ? `<button onclick="openConvertToCredit(${inv.id})" class="flex-1 bg-amber-500 text-white font-semibold py-2.5 rounded-xl hover:bg-amber-600">دفع جزئي / تحويل لآجل</button>` : ''}
+    <button onclick="closeDetail(); openAddItems(${inv.id})" class="flex-1 bg-green-600 text-white font-semibold py-2.5 rounded-xl hover:bg-green-700">إضافة أصناف</button>
+    ${canReturnThis ? `<button onclick="closeDetail(); openReturn(${inv.id})" class="flex-1 bg-orange-500 text-white font-semibold py-2.5 rounded-xl hover:bg-orange-600">استرجاع</button>` : ''}
+    ${IS_MGR ? `<button onclick="closeDetail(); voidInvoice(${inv.id})" class="flex-1 bg-red-600 text-white font-semibold py-2.5 rounded-xl hover:bg-red-700">حذف نهائي</button>` : ''}
     <button onclick="closeDetail()" class="px-5 bg-gray-50 text-gray-600 font-semibold py-2.5 rounded-xl hover:bg-gray-100 border">إغلاق</button>
   `;
     populateInvoiceCourierSelect(inv.id, inv.courier_id);
@@ -510,7 +514,7 @@ async function openConvertToCredit(id) {
   ov.innerHTML = `
     <div dir="rtl" class="bg-white rounded-3xl shadow-2xl w-full max-w-md p-6 space-y-4">
       <div class="flex items-center gap-3">
-        <div class="w-12 h-12 rounded-2xl bg-amber-100 flex items-center justify-center text-2xl">💳</div>
+        <div class="w-12 h-12 rounded-2xl bg-amber-100 flex items-center justify-center text-2xl"></div>
         <div>
           <h3 class="font-extrabold text-gray-900 text-base">تحويل الفاتورة #${String(id).padStart(5,'0')} إلى آجل</h3>
           <p class="text-xs text-gray-500">العميل: <strong>${esc(info.customer_name)}</strong></p>
@@ -543,7 +547,7 @@ async function openConvertToCredit(id) {
       </div>
       <p id="cvErr" class="hidden text-xs text-red-600 bg-red-50 border border-red-200 rounded-xl px-3 py-2"></p>
       <div class="space-y-2 pt-1">
-        <button id="cvOk" class="w-full bg-amber-500 hover:bg-amber-600 text-white font-bold py-3 rounded-2xl text-sm">✅ تأكيد التحويل لآجل</button>
+        <button id="cvOk" class="w-full bg-amber-500 hover:bg-amber-600 text-white font-bold py-3 rounded-2xl text-sm">تأكيد التحويل لآجل</button>
         <button id="cvCancel" class="w-full text-gray-400 hover:text-gray-600 text-xs py-1">إلغاء</button>
       </div>
     </div>`;
@@ -570,11 +574,11 @@ async function openConvertToCredit(id) {
       const data = await r.json();
       if (!r.ok || data.error) throw new Error(data.error || 'فشل التحويل');
       ov.remove(); closeDetail();
-      alert(`✅ تم التحويل لآجل.\nآجل على الدكتور: ${data.debt_added} جنيه\nمدفوع: ${data.paid_now} جنيه\nنقط اتشالت: ${data.points_removed}`);
+      alert(`تم التحويل لآجل.\nآجل على الدكتور: ${data.debt_added} جنيه\nمدفوع: ${data.paid_now} جنيه\nنقط اتشالت: ${data.points_removed}`);
       await loadInvoices();
     } catch (e) {
       errEl.textContent = e.message; errEl.classList.remove('hidden');
-      btn.disabled = false; btn.textContent = '✅ تأكيد التحويل لآجل';
+      btn.disabled = false; btn.textContent = 'تأكيد التحويل لآجل';
     }
   };
 }
@@ -588,7 +592,7 @@ async function voidInvoice(id) {
   if (reason === null) return;
   const cleanReason = String(reason || "").trim();
   if (!cleanReason) {
-    alert(lang === 'en' ? 'Deletion reason is required!' : '❌ سبب حذف الفاتورة إجباري — لا يمكن الحذف بدون كتابة السبب.');
+    alert(lang === 'en' ? 'Deletion reason is required!' : 'سبب حذف الفاتورة إجباري — لا يمكن الحذف بدون كتابة السبب.');
     return;
   }
   const res = await fetch(`${BASE}/api/sales/${id}`, {
@@ -601,7 +605,7 @@ async function voidInvoice(id) {
   allInvoices = allInvoices.filter(i => i.id !== id);
   document.getElementById("totalCount").textContent = allInvoices.length;
   applyFilters();
-  alert(lang === 'en' ? `✅ Invoice #${String(id).padStart(5,'0')} deleted.` : `✅ تم حذف الفاتورة #${String(id).padStart(5,'0')} نهائياً وتسجيل السبب في سجل الخزنة.`);
+  alert(lang === 'en' ? `Invoice #${String(id).padStart(5,'0')} deleted.` : `تم حذف الفاتورة #${String(id).padStart(5,'0')} نهائياً وتسجيل السبب في سجل الخزنة.`);
 }
 
 async function openReturn(saleId) {
@@ -706,7 +710,7 @@ async function confirmReturn() {
   }
   closeReturn();
   await loadInvoices();
-  alert(`✅ تم الاسترجاع بنجاح — المبلغ: ${data.refund_amount.toFixed(2)} جنيه`);
+  alert(`تم الاسترجاع بنجاح — المبلغ: ${data.refund_amount.toFixed(2)} جنيه`);
 }
 
 // ── Delete Return ──────────────────────────────────────────────────────────
@@ -717,7 +721,7 @@ async function deleteReturn(returnId, saleId) {
   if (!res.ok) { alert(data.error || "حدث خطأ أثناء الحذف"); return; }
   closeDetail();
   await loadInvoices();
-  alert("✅ تم حذف المردود نهائياً");
+  alert("تم حذف المردود نهائياً");
 }
 
 // ── Add Items to Invoice ───────────────────────────────────────────────────
@@ -792,10 +796,10 @@ function parseAddVariants(p) {
       Object.entries(cv).forEach(([key, val]) => {
         const sep = key.indexOf('::');
         if (sep === -1) return;
-        const group    = key.slice(0, sep);
-        const label    = key.slice(sep + 2);
-        const checked  = typeof val === 'boolean' ? val : (val?.checked ?? false);
-        const disabled = typeof val === 'object'  ? (val?.disabled ?? false) : false;
+        const group = key.slice(0, sep);
+        const label = key.slice(sep + 2);
+        const checked = typeof val === 'boolean' ? val : (val?.checked ?? false);
+        const disabled = typeof val === 'object' ? (val?.disabled ?? false) : false;
         if (!checked || disabled) return;
         const stock = (typeof val === 'object' && val?.stock !== null && val?.stock !== undefined)
           ? parseInt(val.stock)
@@ -836,7 +840,7 @@ function openAddVariantModal(product, variants) {
     list.innerHTML = groupOrder.map(g => `
       <div class="border rounded-xl p-3 bg-gray-50/70 space-y-2">
         <div class="text-xs font-bold text-gray-700 border-b pb-1.5 flex items-center gap-1.5">
-          <span>🏷️</span> <span>${g}</span>
+          <span></span> <span>${g}</span>
         </div>
         <div class="grid grid-cols-3 gap-2">
           ${groupMap[g].map(s => {
@@ -1021,7 +1025,7 @@ async function confirmAddItems() {
   }
   closeAddItems();
   await loadInvoices();
-  alert(`✅ تمت الإضافة بنجاح — المبلغ الإضافي: ${data.added_amount.toFixed(2)} جنيه`);
+  alert(`تمت الإضافة بنجاح — المبلغ الإضافي: ${data.added_amount.toFixed(2)} جنيه`);
 }
 
 loadInvoices();
@@ -1030,8 +1034,8 @@ loadInvoices();
 let _editCustSaleId = null;
 function openEditCustomer(saleId, name, phone, address) {
   _editCustSaleId = saleId;
-  document.getElementById('editCustName').value    = (name||'').trim();
-  document.getElementById('editCustPhone').value   = (phone||'').trim();
+  document.getElementById('editCustName').value = (name||'').trim();
+  document.getElementById('editCustPhone').value = (phone||'').trim();
   document.getElementById('editCustAddress').value = (address||'').trim();
   document.getElementById('editCustError').classList.add('hidden');
   document.getElementById('editCustModal').classList.remove('hidden');
@@ -1039,13 +1043,13 @@ function openEditCustomer(saleId, name, phone, address) {
 function closeEditCustomer() { document.getElementById('editCustModal').classList.add('hidden'); }
 async function saveEditCustomer() {
   const btn = document.getElementById('editCustSaveBtn');
-  btn.disabled = true; btn.textContent = '⏳ جاري...';
+  btn.disabled = true; btn.textContent = 'جاري...';
   const body = {
-    customer_name:    document.getElementById('editCustName').value.trim(),
-    customer_phone:   document.getElementById('editCustPhone').value.trim(),
+    customer_name: document.getElementById('editCustName').value.trim(),
+    customer_phone: document.getElementById('editCustPhone').value.trim(),
     customer_address: document.getElementById('editCustAddress').value.trim(),
   };
-  const res  = await fetch(`${BASE}/api/sales/${_editCustSaleId}/customer`, {
+  const res = await fetch(`${BASE}/api/sales/${_editCustSaleId}/customer`, {
     method: 'PATCH', headers: {'Content-Type':'application/json'}, body: JSON.stringify(body)
   });
   const data = await res.json();
@@ -1057,18 +1061,18 @@ async function saveEditCustomer() {
   }
   closeEditCustomer(); closeDetail();
   await loadInvoices();
-  alert('✅ تم تحديث بيانات العميل');
+  alert('تم تحديث بيانات العميل');
 }
 
 // ── تعديل الأسعار ─────────────────────────────────────────────────────────────
 let _editPricesSaleId = null;
-let _editPricesItems  = [];
+let _editPricesItems = [];
 async function openEditPrices(saleId) {
   _editPricesSaleId = saleId;
   document.getElementById('editPricesError').classList.add('hidden');
   document.getElementById('editPricesList').innerHTML = '<div class="text-center text-gray-400 py-4">جارٍ التحميل...</div>';
   document.getElementById('editPricesModal').classList.remove('hidden');
-  const res  = await fetch(`${BASE}/api/invoices/${saleId}`);
+  const res = await fetch(`${BASE}/api/invoices/${saleId}`);
   const data = await res.json();
   _editPricesItems = data.items || [];
   renderEditPrices();
@@ -1091,7 +1095,7 @@ function renderEditPrices() {
 function closeEditPrices() { document.getElementById('editPricesModal').classList.add('hidden'); }
 async function saveEditPrices() {
   const btn = document.getElementById('editPricesSaveBtn');
-  btn.disabled = true; btn.textContent = '⏳ جاري...';
+  btn.disabled = true; btn.textContent = 'جاري...';
   const res = await fetch(`${BASE}/api/sales/${_editPricesSaleId}/item-prices`, {
     method: 'PATCH', headers: {'Content-Type':'application/json'},
     body: JSON.stringify({ items: _editPricesItems.map(i => ({ id: i.id, unit_price: i.unit_price })) })
@@ -1105,7 +1109,7 @@ async function saveEditPrices() {
   }
   closeEditPrices(); closeDetail();
   await loadInvoices();
-  alert(`✅ تم تحديث الأسعار — الإجمالي الجديد: ${data.new_total.toFixed(2)} جنيه`);
+  alert(`تم تحديث الأسعار — الإجمالي الجديد: ${data.new_total.toFixed(2)} جنيه`);
 }
 
 // ── WhatsApp Invoice Sender ─────────────────────────────────────────────────
@@ -1219,7 +1223,7 @@ async function sendInvoiceWhatsApp(id) {
       const opt = rawOpt && !String(name).trim().toLowerCase().endsWith(rawOpt.toLowerCase()) ? ` [${rawOpt}]` : '';
       const price = parseFloat(it.unit_price || 0);
       const sub = fmtEg(qty * price);
-      return `▪️ ${qty} × ${name}${opt} (${price} ج) = ${sub} ج.م`;
+      return `${qty} × ${name}${opt} (${price} ج) = ${sub} ج.م`;
     }).join('\n');
 
     const delivAmt = parseFloat(inv.delivery_amount || 0) || 0;
@@ -1228,48 +1232,48 @@ async function sendInvoiceWhatsApp(id) {
       || addr.includes('استلام من مقر الشركة') || addr.includes('الفرع الرئيسي');
     let deliverySection = '';
     if (!isPickup && (inv.delivery_type === 'delivery' || inv.delivery_type === 'shipping' || delivAmt > 0 || addr)) {
-      deliverySection += `🛵 التوصيل: توصيل للعيادة\n`;
-      if (addr) deliverySection += `📍 العنوان: ${addr}\n`;
-      if (delivAmt > 0) deliverySection += `🚚 مصاريف التوصيل: ${fmtEg(delivAmt)} ج.م\n`;
-      if (inv.courier_name) deliverySection += `👨‍✈️ كابتن التوصيل: ${inv.courier_name}\n`;
-      if (inv.tracking_token) deliverySection += `🗺️ تتبع الطيار مباشر على الخريطة:\nhttps://dentrust.site/track-order?token=${inv.tracking_token}\n`;
+      deliverySection += `التوصيل: توصيل للعيادة\n`;
+      if (addr) deliverySection += `العنوان: ${addr}\n`;
+      if (delivAmt > 0) deliverySection += `مصاريف التوصيل: ${fmtEg(delivAmt)} ج.م\n`;
+      if (inv.courier_name) deliverySection += `كابتن التوصيل: ${inv.courier_name}\n`;
+      if (inv.tracking_token) deliverySection += `تتبع الطيار مباشر على الخريطة:\nhttps://dentrust.site/track-order?token=${inv.tracking_token}\n`;
     } else {
-      deliverySection += `🏪 الاستلام: من الفرع\n`;
+      deliverySection += `الاستلام: من الفرع\n`;
     }
 
     let vodaFeeSection = '';
     if (vodaFee > 0) {
-      vodaFeeSection += `📲 رسوم فودافون كاش (1%): ${fmtEg(vodaFee)} ج.م\n`;
-      vodaFeeSection += `📲 المطلوب تحويله فودافون كاش (شامل 1%): ${fmtEg(vodaGross)} ج.م\n`;
+      vodaFeeSection += `رسوم فودافون كاش (1%): ${fmtEg(vodaFee)} ج.م\n`;
+      vodaFeeSection += `المطلوب تحويله فودافون كاش (شامل 1%): ${fmtEg(vodaGross)} ج.م\n`;
     }
 
     let debtSection = '';
     if (remaining > 0) {
       const finalTotalDueVoda = Math.round(finalTotalDue * 1.01 * 100) / 100;
-      debtSection = `⏳ الآجل الجديد (المتبقي على الفاتورة): ${fmtEg(remaining)} ج.م\n`;
-      debtSection += `📋 الآجل القديم: ${fmtEg(prevDebt)} ج.م\n`;
+      debtSection = `الآجل الجديد (المتبقي على الفاتورة): ${fmtEg(remaining)} ج.م\n`;
+      debtSection += `الآجل القديم: ${fmtEg(prevDebt)} ج.م\n`;
       debtSection += `⚠️ إجمالي الآجل المستحق: ${fmtEg(finalTotalDue)} ج.م\n\n`;
-      debtSection += `💳 طرق سداد الآجل:\n`;
-      debtSection += `⚡ الدفع عبر InstaPay:\n` +
+      debtSection += `طرق سداد الآجل:\n`;
+      debtSection += `الدفع عبر InstaPay:\n` +
         `https://ipn.eg/S/ahlamanwar72/instapay/6n0ojI\n` +
         `اضغط الرابط لارسال نقود الي\n` +
         `ahlamanwar72@instapay\n` +
         `Powered by InstaPay\n\n`;
-      debtSection += `📲 الدفع عبر فودافون كاش (بنزود 1% رسوم على الفودافون كاش — المطلوب: ${fmtEg(finalTotalDueVoda)} ج.م):\n` +
-        `📱 رقم المحفظة: 01014067776\n` +
-        `👤 باسم: أحلام أنور السيد\n`;
+      debtSection += `الدفع عبر فودافون كاش (بنزود 1% رسوم على الفودافون كاش — المطلوب: ${fmtEg(finalTotalDueVoda)} ج.م):\n` +
+        `رقم المحفظة: 01014067776\n` +
+        `باسم: أحلام أنور السيد\n`;
     } else {
-      debtSection = `✅ حالة السداد: مسددة بالكامل ✓\n`;
+      debtSection = `حالة السداد: مسددة بالكامل ✓\n`;
       if (totalDebtInDb > 0) {
-        debtSection += `📋 تذكير برصيد سابق مستحق على الحساب: ${fmtEg(totalDebtInDb)} ج.م\n`;
+        debtSection += `تذكير برصيد سابق مستحق على الحساب: ${fmtEg(totalDebtInDb)} ج.م\n`;
       }
       if (vodaNet > 0) {
-        debtSection += `\n📲 بيانات تحويل فودافون كاش:\n` +
-          `📱 رقم المحفظة: 01014067776\n` +
-          `👤 باسم: أحلام أنور السيد\n`;
+        debtSection += `\nبيانات تحويل فودافون كاش:\n` +
+          `رقم المحفظة: 01014067776\n` +
+          `باسم: أحلام أنور السيد\n`;
       }
       if (instaAmt > 0) {
-        debtSection += `\n⚡ للدفع عبر InstaPay:\n` +
+        debtSection += `\nللدفع عبر InstaPay:\n` +
           `https://ipn.eg/S/ahlamanwar72/instapay/6n0ojI\n` +
           `اضغط الرابط لارسال نقود الي\n` +
           `ahlamanwar72@instapay\n` +
@@ -1280,20 +1284,20 @@ async function sendInvoiceWhatsApp(id) {
     const invoiceUrl = `https://dentrust-pos.onrender.com/invoice/${inv.id}`;
     const dateFormatted = (inv.date || '').replace('T', ' ').slice(0, 16);
 
-    const msg = `مرحباً دكتور ${doctorName} 🦷✨\n` +
+    const msg = `مرحباً دكتور ${doctorName} \n` +
       `تم إصدار فاتورة طلبك بنجاح من DenTrust!\n\n` +
-      `📄 فاتورة رقم: #${inv.id}\n` +
-      `📅 التاريخ: ${dateFormatted}\n` +
+      `فاتورة رقم: #${inv.id}\n` +
+      `التاريخ: ${dateFormatted}\n` +
       `${deliverySection}\n` +
-      `📦 محتويات الفاتورة (${items.length} أصناف):\n` +
+      `محتويات الفاتورة (${items.length} أصناف):\n` +
       `${itemsText}\n\n` +
-      `💵 إجمالي الفاتورة: ${fmtEg(total)} ج.م\n` +
-      `💰 ${paidLabel}: ${fmtEg(paid)} ج.م\n` +
+      `إجمالي الفاتورة: ${fmtEg(total)} ج.م\n` +
+      `${paidLabel}: ${fmtEg(paid)} ج.م\n` +
       `${vodaFeeSection}` +
       `${debtSection}\n` +
-      `🔗 رابط الفاتورة الإلكترونية للطباعة والعرض:\n` +
+      `رابط الفاتورة الإلكترونية للطباعة والعرض:\n` +
       `${invoiceUrl}\n\n` +
-      `سعداء بخدمة عيادتكم ودايماً تحت أمرك يا دكتور 🌹`;
+      `سعداء بخدمة عيادتكم ودايماً تحت أمرك يا دكتور `;
 
     const waUrl = `https://wa.me/${clean}?text=${encodeURIComponent(msg)}`;
     window.open(waUrl, '_blank');
@@ -1307,7 +1311,7 @@ async function sendInvoiceWhatsApp(id) {
 <div id="editCustModal" class="hidden fixed inset-0 bg-black/50 z-[70] flex items-center justify-center p-4">
   <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md p-6 space-y-4">
     <div class="flex items-center justify-between">
-      <h2 class="font-black text-gray-800 text-lg">✏️ تعديل بيانات العميل</h2>
+      <h2 class="font-black text-gray-800 text-lg">تعديل بيانات العميل</h2>
       <button onclick="closeEditCustomer()" class="text-gray-400 hover:text-gray-600 text-2xl">✕</button>
     </div>
     <div class="space-y-3">
@@ -1330,7 +1334,7 @@ async function sendInvoiceWhatsApp(id) {
 <div id="editPricesModal" class="hidden fixed inset-0 bg-black/50 z-[70] flex items-center justify-center p-4">
   <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md p-6 space-y-4">
     <div class="flex items-center justify-between">
-      <h2 class="font-black text-gray-800 text-lg">💲 تعديل أسعار الأصناف</h2>
+      <h2 class="font-black text-gray-800 text-lg">تعديل أسعار الأصناف</h2>
       <button onclick="closeEditPrices()" class="text-gray-400 hover:text-gray-600 text-2xl">✕</button>
     </div>
     <p class="text-xs text-yellow-700 bg-yellow-50 rounded-xl p-2">⚠️ سيتم إعادة حساب إجمالي الفاتورة تلقائياً بعد التعديل.</p>
@@ -1373,7 +1377,7 @@ async function sendInvoiceWhatsApp(id) {
     <div class="flex gap-2 pt-2 border-t">
       <button id="av-confirm-btn" onclick="confirmAddVariant()" disabled
         class="flex-1 bg-blue-700 hover:bg-blue-800 disabled:opacity-50 text-white font-bold py-2.5 rounded-xl text-sm transition-all">
-        ➕ إضافة للفاتورة
+        إضافة للفاتورة
       </button>
       <button type="button" onclick="closeAddVariantModal()" class="px-5 bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold py-2.5 rounded-xl text-sm">
         إلغاء

@@ -22,86 +22,85 @@
 
   <!-- ══ Capital, Debt Ratio, Gold/USD Assets & Growth Scale Dashboard ══ -->
   <div id="capitalDashboard" class="space-y-4">
-    <!-- Top Banner: Total Capital & Composition -->
-    <div class="bg-gradient-to-br from-slate-900 via-blue-950 to-indigo-950 text-white rounded-3xl shadow-lg p-5 sm:p-6 space-y-5">
+    <!-- Top Banner: Total Capital & Composition (Calm Crisp SaaS Financial Card) -->
+    <div class="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 space-y-5">
       <div class="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <div class="flex items-center gap-2 text-blue-200 text-xs font-bold mb-1">
-            <span>🏛️</span>
+          <div class="flex items-center gap-2 text-slate-500 text-xs font-bold mb-1">
             <span>إجمالي رأس مال DenTrust (المخزون + المستودع + الديون + الأصول)</span>
           </div>
-          <div class="flex flex-wrap items-baseline gap-3">
-            <span id="cap-total-cost" class="text-3xl sm:text-4xl font-black tracking-tight">—</span>
-            <span class="text-sm text-blue-200 font-semibold">جنيه (بالتكلفة وسعر اليوم)</span>
+          <div class="flex flex-wrap items-baseline gap-2.5">
+            <span id="cap-total-cost" class="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900">—</span>
+            <span class="text-xs text-slate-500 font-semibold">جنيه (بالتكلفة وسعر اليوم)</span>
           </div>
-          <div class="text-xs text-slate-300 mt-1">
+          <div class="text-xs text-slate-500 mt-1">
             القيمة البيعية المتوقعة للبضاعة + الديون + الأصول:
-            <strong id="cap-total-retail" class="text-emerald-300 font-bold">—</strong> ج
+            <strong id="cap-total-retail" class="text-emerald-700 font-bold">—</strong> ج
           </div>
         </div>
         <div class="flex flex-col items-end gap-1.5">
-          <div id="cap-scale-badge" class="px-3.5 py-1.5 rounded-2xl text-xs font-black bg-white/10 border border-white/20">
-            ⏳ جاري حساب النمو...
+          <div id="cap-scale-badge" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 border border-slate-200">
+            جاري حساب النمو...
           </div>
-          <div id="cap-scale-sub" class="text-[11px] text-slate-300 text-left"></div>
+          <div id="cap-scale-sub" class="text-[11px] text-slate-500 text-left"></div>
         </div>
       </div>
 
       <!-- Visual Stacked Bar -->
       <div class="space-y-1.5">
-        <div class="h-3.5 w-full bg-white/10 rounded-full overflow-hidden flex">
-          <div id="bar-inv" class="bg-sky-400 transition-all duration-500" style="width:0%" title="مخزون المحل"></div>
-          <div id="bar-wh" class="bg-indigo-400 transition-all duration-500" style="width:0%" title="المستودع"></div>
-          <div id="bar-debt" class="bg-amber-400 transition-all duration-500" style="width:0%" title="ديون العملاء"></div>
-          <div id="bar-assets" class="bg-yellow-300 transition-all duration-500" style="width:0%" title="أصول دهب ودولار"></div>
+        <div class="h-2.5 w-full bg-slate-100 rounded-full overflow-hidden flex">
+          <div id="bar-inv" class="bg-blue-600 transition-all duration-500" style="width:0%" title="مخزون المحل"></div>
+          <div id="bar-wh" class="bg-indigo-500 transition-all duration-500" style="width:0%" title="المستودع"></div>
+          <div id="bar-debt" class="bg-amber-500 transition-all duration-500" style="width:0%" title="ديون العملاء"></div>
+          <div id="bar-assets" class="bg-emerald-500 transition-all duration-500" style="width:0%" title="أصول دهب ودولار"></div>
         </div>
       </div>
 
       <!-- 4 Breakdown Cards -->
       <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <div class="bg-white/10 border border-white/15 rounded-2xl p-3.5">
-          <div class="flex items-center justify-between text-xs text-sky-200 font-semibold">
-            <span>📦 مخزون المحل</span>
-            <span id="cap-inv-pct" class="bg-sky-400/20 text-sky-200 px-2 py-0.5 rounded-full font-bold">0%</span>
+        <div class="bg-slate-50/70 border border-slate-200 rounded-xl p-3.5">
+          <div class="flex items-center justify-between text-xs text-slate-600 font-semibold">
+            <span>مخزون المحل</span>
+            <span id="cap-inv-pct" class="bg-blue-50 text-blue-700 border border-blue-200 px-2 py-0.5 rounded-full font-bold text-[11px]">0%</span>
           </div>
-          <div id="cap-inv-val" class="text-xl font-black mt-1">—</div>
-          <div class="text-[11px] text-slate-300 mt-0.5">بسعر البيع: <span id="cap-inv-retail">—</span> ج</div>
+          <div id="cap-inv-val" class="text-xl font-extrabold text-slate-900 mt-1">—</div>
+          <div class="text-[11px] text-slate-500 mt-0.5">بسعر البيع: <span id="cap-inv-retail">—</span> ج</div>
         </div>
 
-        <div class="bg-white/10 border border-white/15 rounded-2xl p-3.5">
-          <div class="flex items-center justify-between text-xs text-indigo-200 font-semibold">
-            <span>🏢 بضاعة المستودع</span>
-            <span id="cap-wh-pct" class="bg-indigo-400/20 text-indigo-200 px-2 py-0.5 rounded-full font-bold">0%</span>
+        <div class="bg-slate-50/70 border border-slate-200 rounded-xl p-3.5">
+          <div class="flex items-center justify-between text-xs text-slate-600 font-semibold">
+            <span>بضاعة المستودع</span>
+            <span id="cap-wh-pct" class="bg-indigo-50 text-indigo-700 border border-indigo-200 px-2 py-0.5 rounded-full font-bold text-[11px]">0%</span>
           </div>
-          <div id="cap-wh-val" class="text-xl font-black mt-1">—</div>
-          <div class="text-[11px] text-slate-300 mt-0.5">بسعر البيع: <span id="cap-wh-retail">—</span> ج</div>
+          <div id="cap-wh-val" class="text-xl font-extrabold text-slate-900 mt-1">—</div>
+          <div class="text-[11px] text-slate-500 mt-0.5">بسعر البيع: <span id="cap-wh-retail">—</span> ج</div>
         </div>
 
-        <div class="bg-amber-500/15 border border-amber-400/40 rounded-2xl p-3.5">
-          <div class="flex items-center justify-between text-xs text-amber-200 font-semibold">
-            <span>💳 جزء الديون (الآجل)</span>
-            <span id="cap-debt-pct" class="bg-amber-400/30 text-amber-100 px-2 py-0.5 rounded-full font-black">0%</span>
+        <div class="bg-slate-50/70 border border-slate-200 rounded-xl p-3.5">
+          <div class="flex items-center justify-between text-xs text-slate-600 font-semibold">
+            <span>جزء الديون (الآجل)</span>
+            <span id="cap-debt-pct" class="bg-amber-50 text-amber-700 border border-amber-200 px-2 py-0.5 rounded-full font-bold text-[11px]">0%</span>
           </div>
-          <div id="cap-debt-val" class="text-xl font-black text-amber-200 mt-1">—</div>
+          <div id="cap-debt-val" class="text-xl font-extrabold text-amber-700 mt-1">—</div>
           <div class="flex items-center justify-between text-[11px] mt-0.5">
-            <span id="cap-debt-cnt" class="text-slate-200">0 دكتور</span>
+            <span id="cap-debt-cnt" class="text-slate-500">0 دكتور</span>
             <span id="cap-debt-risk" class="font-bold">—</span>
           </div>
         </div>
 
-        <div class="bg-yellow-500/15 border border-yellow-300/40 rounded-2xl p-3.5">
-          <div class="flex items-center justify-between text-xs text-yellow-200 font-semibold">
-            <span>🪙 إجمالي الأصول</span>
-            <span id="cap-assets-pct" class="bg-yellow-400/25 text-yellow-100 px-2 py-0.5 rounded-full font-bold">0%</span>
+        <div class="bg-slate-50/70 border border-slate-200 rounded-xl p-3.5">
+          <div class="flex items-center justify-between text-xs text-slate-600 font-semibold">
+            <span>إجمالي الأصول</span>
+            <span id="cap-assets-pct" class="bg-emerald-50 text-emerald-700 border border-emerald-200 px-2 py-0.5 rounded-full font-bold text-[11px]">0%</span>
           </div>
-          <div id="cap-assets-val" class="text-xl font-black text-yellow-200 mt-1">—</div>
-          <div id="cap-assets-gain" class="text-[11px] mt-0.5 font-semibold">—</div>
+          <div id="cap-assets-val" class="text-xl font-extrabold text-emerald-700 mt-1">—</div>
+          <div id="cap-assets-gain" class="text-[11px] text-slate-500 mt-0.5 font-semibold">—</div>
         </div>
       </div>
 
       <!-- Split Assets Breakdown: Gold | USD | Real Estate | Vehicles (each with gain/loss & rate) -->
-      <div class="pt-2 border-t border-white/10 space-y-2">
-        <div class="text-[11px] text-slate-300 font-semibold">تفريط الأصول (المكسب / الخسارة ومعدل التغير لكل نوع):</div>
+      <div class="pt-3 border-t border-slate-100 space-y-2">
+        <div class="text-[11px] text-slate-500 font-semibold">تفريط الأصول (المكسب / الخسارة ومعدل التغير لكل نوع):</div>
         <div id="splitAssetsGrid" class="grid grid-cols-2 lg:grid-cols-4 gap-2.5"></div>
       </div>
     </div>
@@ -128,10 +127,10 @@
 
     <!-- Total Liquidity + 4 Wallets -->
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
-      <div class="bg-gradient-to-br from-blue-900 to-indigo-950 text-white rounded-2xl p-4 flex flex-col justify-between">
-        <div class="text-xs text-blue-200 font-bold">إجمالي السيولة الفعلية</div>
-        <div id="tr-total-liq" class="text-2xl font-black mt-1">0.00 ج</div>
-        <div class="text-[11px] text-emerald-300 mt-1">صافي فلوس المحل: <strong id="tr-store-net">0.00 ج</strong></div>
+      <div class="bg-blue-50/60 border-2 border-blue-200 rounded-xl p-4 flex flex-col justify-between">
+        <div class="text-xs text-blue-700 font-bold">إجمالي السيولة الفعلية</div>
+        <div id="tr-total-liq" class="text-2xl font-extrabold text-slate-900 mt-1">0.00 ج</div>
+        <div class="text-[11px] text-emerald-700 font-semibold mt-1">صافي فلوس المحل: <strong id="tr-store-net">0.00 ج</strong></div>
       </div>
       <div id="tr-wallets-grid" class="sm:col-span-1 lg:col-span-4 grid grid-cols-2 lg:grid-cols-4 gap-3"></div>
     </div>
@@ -157,10 +156,10 @@
         <div class="flex flex-wrap items-center gap-2">
           <select id="tr-filter-wallet" onchange="loadTreasury()" class="border rounded-lg px-2.5 py-1 text-xs bg-white">
             <option value="all">كل المحافظ</option>
-            <option value="cashier_drawer">💵 درج الكاشير</option>
-            <option value="main_safe">🏦 الخزنة الكبرى</option>
-            <option value="instapay">⚡ إنستاباي</option>
-            <option value="vodafone_cash">📱 فودافون كاش</option>
+            <option value="cashier_drawer">درج الكاشير</option>
+            <option value="main_safe">الخزنة الكبرى</option>
+            <option value="instapay">إنستاباي</option>
+            <option value="vodafone_cash">فودافون كاش</option>
           </select>
           <select id="tr-filter-type" onchange="loadTreasury()" class="border rounded-lg px-2.5 py-1 text-xs bg-white">
             <option value="all">كل الحركات</option>
@@ -206,19 +205,19 @@
         <div id="trFromWrap">
           <label id="trFromLabel" class="text-xs font-bold text-gray-600 block mb-1">المحفظة</label>
           <select id="trModalFrom" class="w-full border rounded-xl px-3 py-2 text-sm">
-            <option value="cashier_drawer">💵 درج الكاشير</option>
-            <option value="main_safe">🏦 الخزنة الكبرى</option>
-            <option value="instapay">⚡ إنستاباي</option>
-            <option value="vodafone_cash">📱 فودافون كاش</option>
+            <option value="cashier_drawer">درج الكاشير</option>
+            <option value="main_safe">الخزنة الكبرى</option>
+            <option value="instapay">إنستاباي</option>
+            <option value="vodafone_cash">فودافون كاش</option>
           </select>
         </div>
         <div id="trToWrap" class="hidden">
           <label class="text-xs font-bold text-gray-600 block mb-1">إلى محفظة</label>
           <select id="trModalTo" class="w-full border rounded-xl px-3 py-2 text-sm">
-            <option value="main_safe">🏦 الخزنة الكبرى</option>
-            <option value="cashier_drawer">💵 درج الكاشير</option>
-            <option value="instapay">⚡ إنستاباي</option>
-            <option value="vodafone_cash">📱 فودافون كاش</option>
+            <option value="main_safe">الخزنة الكبرى</option>
+            <option value="cashier_drawer">درج الكاشير</option>
+            <option value="instapay">إنستاباي</option>
+            <option value="vodafone_cash">فودافون كاش</option>
           </select>
         </div>
         <div>
@@ -243,19 +242,19 @@
     <!-- Period Buttons -->
     <div class="flex flex-wrap items-center gap-2">
       <button onclick="setPeriod('today')" id="p-today" class="period-btn px-5 py-2 rounded-xl text-sm font-semibold">اليوم</button>
-      <button onclick="setPeriod('week')"  id="p-week"  class="period-btn px-5 py-2 rounded-xl text-sm font-semibold">الأسبوع</button>
+      <button onclick="setPeriod('week')" id="p-week" class="period-btn px-5 py-2 rounded-xl text-sm font-semibold">الأسبوع</button>
       <button onclick="setPeriod('month')" id="p-month" class="period-btn px-5 py-2 rounded-xl text-sm font-semibold">الشهر</button>
-      <button onclick="setPeriod('all')"   id="p-all"   class="period-btn px-5 py-2 rounded-xl text-sm font-semibold">الكل</button>
+      <button onclick="setPeriod('all')" id="p-all" class="period-btn px-5 py-2 rounded-xl text-sm font-semibold">الكل</button>
     </div>
 
     <!-- Basis Toggle Switch: Cash vs Accrual -->
     <div class="flex items-center bg-gray-100 p-1 rounded-xl border border-gray-300 shadow-inner">
       <button type="button" id="accBasisCash" onclick="setAccountingBasis('cash')" class="px-3.5 py-1.5 text-xs font-black rounded-lg transition-all bg-blue-700 text-white shadow flex items-center gap-1.5">
-        <span>💰</span>
+        <span></span>
         <span>التحصيل الفعلي (الدرج)</span>
       </button>
       <button type="button" id="accBasisAccrual" onclick="setAccountingBasis('accrual')" class="px-3.5 py-1.5 text-xs font-black rounded-lg transition-all text-gray-600 hover:text-gray-900 flex items-center gap-1.5">
-        <span>📋</span>
+        <span></span>
         <span>شامل الآجل (الاستحقاق)</span>
       </button>
     </div>
@@ -264,7 +263,7 @@
   <!-- Mode Explainer Banner -->
   <div id="accBasisBanner" class="bg-blue-50/90 border border-blue-200 rounded-2xl p-3 text-xs flex flex-wrap items-center justify-between gap-2">
     <div class="flex items-center gap-2">
-      <span id="accBasisIcon" class="text-base">💰</span>
+      <span id="accBasisIcon" class="text-base"></span>
       <span id="accBasisText" class="font-bold text-blue-900">وضع التحصيل الفعلي: يحسب النقدية المحصلة في الدرج والخزينة + دفعات سداد مديونيات العملاء، مع استبعاد الآجل غير المحصل.</span>
     </div>
     <span id="accBasisBadge" class="bg-blue-200 text-blue-950 px-2.5 py-0.5 rounded-full font-black text-[10px]">الأساس النقدي (Cash Basis)</span>
@@ -289,7 +288,7 @@
       <div id="c-expenses-note" class="text-[11px] text-red-400 mt-1">مصروفات الفترة</div>
     </div>
     <div class="bg-yellow-50 border border-yellow-100 rounded-2xl p-4 text-center">
-      <div class="text-xs text-yellow-600 font-medium mb-1">💰 أرباح إضافية</div>
+      <div class="text-xs text-yellow-600 font-medium mb-1">أرباح إضافية</div>
       <div id="c-extra" class="text-2xl font-black text-yellow-700">—</div>
       <div class="text-[11px] text-yellow-500 mt-1">أرباح أخرى مسجلة</div>
     </div>
@@ -302,7 +301,7 @@
   </div>
 
   <div id="c-refunds-bar" class="hidden bg-orange-50 border border-orange-200 rounded-2xl px-5 py-3 flex items-center justify-between text-sm">
-    <span class="font-semibold text-orange-700">↩️ إجمالي المردودات (مخصومة من الإيراد)</span>
+    <span class="font-semibold text-orange-700">إجمالي المردودات (مخصومة من الإيراد)</span>
     <span id="c-refunds-val" class="font-black text-orange-700 text-base">0.00</span>
   </div>
 
@@ -318,7 +317,7 @@
     <div class="lg:col-span-7 bg-white rounded-2xl border shadow-sm p-5 flex flex-col justify-between space-y-4">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h3 class="font-bold text-gray-800 text-base">📈 مؤشر النمو (Scale): بنكبر ولا بنخسر؟</h3>
+          <h3 class="font-bold text-gray-800 text-base">مؤشر النمو (Scale): بنكبر ولا بنخسر؟</h3>
           <p class="text-xs text-gray-500 mt-0.5">مسار رأس المال شاملاً أرباح التشغيل وتغيّر أسعار الأصول والإهلاك</p>
         </div>
         <div class="flex bg-gray-100 p-1 rounded-xl text-xs font-bold">
@@ -338,17 +337,17 @@
           <div id="scale-egp-val" class="text-[11px] text-gray-500">—</div>
         </div>
         <div class="bg-emerald-50 border border-emerald-100 rounded-xl p-2.5">
-          <div class="text-[11px] text-emerald-700 font-medium">🔄 50% ضخ لرأس المال</div>
+          <div class="text-[11px] text-emerald-700 font-medium">50% ضخ لرأس المال</div>
           <div id="scale-reinvest-val" class="text-lg font-bold text-emerald-700 mt-0.5">—</div>
           <div class="text-[11px] text-emerald-600">من صافي <span id="scale-ops-profit">—</span></div>
         </div>
         <div class="bg-purple-50 border border-purple-100 rounded-xl p-2.5">
-          <div class="text-[11px] text-purple-700 font-medium">🏦 50% سحب شخصي</div>
+          <div class="text-[11px] text-purple-700 font-medium">50% سحب شخصي</div>
           <div id="scale-owner-val" class="text-lg font-bold text-purple-700 mt-0.5">—</div>
           <div class="text-[11px] text-purple-600">حصتك الصافية الشهر ده</div>
         </div>
         <div class="bg-amber-50 border border-amber-100 rounded-xl p-2.5">
-          <div class="text-[11px] text-amber-800 font-medium">🪙 من تغيّر الأصول</div>
+          <div class="text-[11px] text-amber-800 font-medium">من تغيّر الأصول</div>
           <div id="scale-assets-gain" class="text-lg font-bold text-amber-700 mt-0.5">—</div>
           <div class="text-[11px] text-amber-700">دهب / $ / عقار / مركبات</div>
         </div>
@@ -358,10 +357,10 @@
     <!-- Gold, USD, Real Estate & Vehicles Portfolio (5 cols) -->
     <div class="lg:col-span-5 bg-white rounded-2xl border shadow-sm p-5 space-y-4">
       <div class="flex items-center justify-between gap-2">
-        <h3 class="font-bold text-gray-800 text-base">🪙 محفظة الأصول (دهب + دولار + عقار + مركبات)</h3>
+        <h3 class="font-bold text-gray-800 text-base">محفظة الأصول (دهب + دولار + عقار + مركبات)</h3>
         <button type="button" onclick="refreshCapitalRates()" id="btnRefreshRates"
           class="text-xs bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 font-bold px-2.5 py-1.5 rounded-xl">
-          🔄 تحديث تلقائي
+          تحديث تلقائي
         </button>
       </div>
 
@@ -394,10 +393,10 @@
       <form onsubmit="addCompanyAsset(event)" class="space-y-2.5 border-t pt-3">
         <div class="grid grid-cols-2 gap-2">
           <select id="asset-type" onchange="toggleAssetTypeFields()" class="border rounded-xl px-2.5 py-2 text-xs font-bold bg-gray-50">
-            <option value="gold">🪙 دهب (جرام + عيار)</option>
-            <option value="usd">💵 دولار أمريكي ($)</option>
-            <option value="real_estate">🏢 عقار / مقر الشركة</option>
-            <option value="vehicle">🛵 مركبة (سكوتر / سيارة / نقل)</option>
+            <option value="gold">دهب (جرام + عيار)</option>
+            <option value="usd">دولار أمريكي ($)</option>
+            <option value="real_estate">عقار / مقر الشركة</option>
+            <option value="vehicle">مركبة (سكوتر / سيارة / نقل)</option>
           </select>
           <input id="asset-date" type="date" class="border rounded-xl px-2.5 py-2 text-xs"/>
         </div>
@@ -434,11 +433,11 @@
         <div id="asset-vehicle-fields" class="hidden space-y-2">
           <div class="grid grid-cols-2 gap-2">
             <select id="asset-vehicle-subtype" class="border rounded-xl px-2.5 py-2 text-xs font-semibold">
-              <option value="scooter">🛵 سكوتر</option>
-              <option value="motorcycle">🏍️ موتوسيكل</option>
-              <option value="car">🚗 سيارة عادية</option>
-              <option value="pickup">🛻 عربية نص نقل</option>
-              <option value="truck">🚚 عربية نقل</option>
+              <option value="scooter">سكوتر</option>
+              <option value="motorcycle">موتوسيكل</option>
+              <option value="car">سيارة عادية</option>
+              <option value="pickup">عربية نص نقل</option>
+              <option value="truck">عربية نقل</option>
             </select>
             <input id="asset-vehicle-dep" type="number" step="1" min="0" max="80" value="15" placeholder="إهلاك سنوي %"
               class="border rounded-xl px-2.5 py-2 text-xs font-bold" title="نسبة الإهلاك السنوي من الاستخدام اليومي %"/>
@@ -459,7 +458,7 @@
             class="border rounded-xl px-2.5 py-2 text-xs"/>
         </div>
         <button type="submit" class="w-full bg-blue-600 hover:bg-blue-500 text-white font-bold py-2 rounded-xl text-xs">
-          ➕ إضافة أصل للمحفظة
+          إضافة أصل للمحفظة
         </button>
       </form>
 
@@ -472,9 +471,9 @@
   <!-- ══ Detailed Reports Tabs ══ -->
   <div class="bg-white rounded-2xl border shadow-sm overflow-x-auto">
     <div class="flex border-b">
-      <button id="tab-top-products"  onclick="switchDetailTab('top-products')"  class="detail-tab-btn flex-1 py-3 text-sm font-semibold text-blue-700 border-b-2 border-blue-700">🏆 أكثر المنتجات</button>
-      <button id="tab-top-customers" onclick="switchDetailTab('top-customers')" class="detail-tab-btn flex-1 py-3 text-sm font-semibold text-gray-400">👑 أعلى العملاء</button>
-      <button id="tab-hourly"        onclick="switchDetailTab('hourly')"        class="detail-tab-btn flex-1 py-3 text-sm font-semibold text-gray-400">⏰ مبيعات ساعة بساعة</button>
+      <button id="tab-top-products" onclick="switchDetailTab('top-products')" class="detail-tab-btn flex-1 py-3 text-sm font-semibold text-blue-700 border-b-2 border-blue-700">أكثر المنتجات</button>
+      <button id="tab-top-customers" onclick="switchDetailTab('top-customers')" class="detail-tab-btn flex-1 py-3 text-sm font-semibold text-gray-400">أعلى العملاء</button>
+      <button id="tab-hourly" onclick="switchDetailTab('hourly')" class="detail-tab-btn flex-1 py-3 text-sm font-semibold text-gray-400">مبيعات ساعة بساعة</button>
     </div>
 
     <!-- Top Products -->
@@ -507,7 +506,7 @@
   <!-- Extra Profits Section -->
   <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
     <div class="bg-white rounded-2xl border border-yellow-200 shadow-sm p-5">
-      <h3 class="font-bold text-gray-700 mb-4">💰 إضافة ربح إضافي</h3>
+      <h3 class="font-bold text-gray-700 mb-4">إضافة ربح إضافي</h3>
       <form onsubmit="addExtraProfit(event)" class="space-y-3">
         <div>
           <label class="text-xs font-medium text-gray-600">البيان *</label>
@@ -528,7 +527,7 @@
       </form>
     </div>
     <div class="lg:col-span-2 bg-white rounded-2xl border border-yellow-100 shadow-sm overflow-hidden">
-      <div class="p-4 border-b font-bold text-gray-700">💰 سجل الأرباح الإضافية</div>
+      <div class="p-4 border-b font-bold text-gray-700">سجل الأرباح الإضافية</div>
       <div class="overflow-y-auto max-h-96">
         <table class="w-full text-sm">
           <thead class="bg-yellow-50 border-b sticky top-0">
@@ -550,7 +549,7 @@
   <!-- Expense Section -->
   <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
     <div class="bg-white rounded-2xl border shadow-sm p-5">
-      <h3 class="font-bold text-gray-700 mb-4">➕ إضافة مصروف</h3>
+      <h3 class="font-bold text-gray-700 mb-4">إضافة مصروف</h3>
       <form onsubmit="addExpense(event)" class="space-y-3">
         <div>
           <label class="text-xs font-medium text-gray-600">البيان *</label>
@@ -565,10 +564,10 @@
         <div>
           <label class="text-xs font-medium text-gray-600">اتدفع من محفظة (الخزنة) *</label>
           <select id="e-wallet" class="w-full border rounded-xl px-3 py-2 text-sm mt-1 focus:outline-none focus:ring-2 focus:ring-red-200">
-            <option value="cashier_drawer">💵 درج الكاشير</option>
-            <option value="main_safe">🏦 الخزنة الكبرى</option>
-            <option value="instapay">⚡ إنستاباي</option>
-            <option value="vodafone_cash">📱 فودافون كاش</option>
+            <option value="cashier_drawer">درج الكاشير</option>
+            <option value="main_safe">الخزنة الكبرى</option>
+            <option value="instapay">إنستاباي</option>
+            <option value="vodafone_cash">فودافون كاش</option>
           </select>
         </div>
         <div>
@@ -613,7 +612,7 @@ let currentPeriod = "today";
 let currentAccountingBasis = "cash";
 let summaryDataCache = null;
 let currentDetailTab = "top-products";
-const PAYMENT_LABELS = { cash:"💵 كاش", visa:"💳 فيزا", instapay:"📱 InstaPay", vodafone:"📲 Vodafone Cash", credit:"📋 آجل", split:"↔️ دفع متعدد", online:"🌐 أونلاين" };
+const PAYMENT_LABELS = { cash:"كاش", visa:"فيزا", instapay:"InstaPay", vodafone:"Vodafone Cash", credit:"آجل", split:"دفع متعدد", online:"أونلاين" };
 
 function setAccountingBasis(basis) {
   currentAccountingBasis = basis;
@@ -663,7 +662,7 @@ function renderSummaryCards() {
 
   if (isCash) {
     banner.className = "bg-blue-50/90 border border-blue-200 rounded-2xl p-3 text-xs flex flex-wrap items-center justify-between gap-2";
-    icon.textContent = "💰";
+    icon.textContent = "";
     text.textContent = "وضع التحصيل الفعلي: يحسب النقدية المحصلة في الدرج والخزينة + دفعات سداد مديونيات العملاء، مع استبعاد الآجل غير المحصل.";
     badge.className = "bg-blue-200 text-blue-950 px-2.5 py-0.5 rounded-full font-black text-[10px]";
     badge.textContent = "الأساس النقدي (Cash Basis)";
@@ -679,7 +678,7 @@ function renderSummaryCards() {
     document.getElementById("c-net-note").textContent = "= الربح المحقق − المصروفات" + (parseFloat(d.debt_discounts || 0) > 0 ? ` | خصم تسوية آجل: −${parseFloat(d.debt_discounts).toFixed(2)} ج` : "");
   } else {
     banner.className = "bg-purple-50/90 border border-purple-200 rounded-2xl p-3 text-xs flex flex-wrap items-center justify-between gap-2";
-    icon.textContent = "📋";
+    icon.textContent = "";
     text.textContent = "وضع شامل الآجل: يحسب كافة الفواتير الصادرة كأنها مدفوعة بالكامل، مع احتساب إجمالي الربح التقديري لكافة البضاعة المباعة.";
     badge.className = "bg-purple-200 text-purple-950 px-2.5 py-0.5 rounded-full font-black text-[10px]";
     badge.textContent = "أساس الاستحقاق (Accrual Basis)";
@@ -707,14 +706,14 @@ function renderSummaryCards() {
   }
 
   document.getElementById("c-expenses").textContent = (d.expenses || summaryDataCache.expenses || 0).toFixed(2);
-  document.getElementById("c-extra").textContent    = (d.extra_profit || summaryDataCache.extra_profit || 0).toFixed(2);
-  const refundsBar  = document.getElementById("c-refunds-bar");
+  document.getElementById("c-extra").textContent = (d.extra_profit || summaryDataCache.extra_profit || 0).toFixed(2);
+  const refundsBar = document.getElementById("c-refunds-bar");
   const refundsNote = document.getElementById("c-refunds-note");
-  const refundsVal  = document.getElementById("c-refunds-val");
+  const refundsVal = document.getElementById("c-refunds-val");
   const refVal = parseFloat(d.refunds || summaryDataCache.refunds || 0);
   if (refVal > 0) {
     refundsBar.classList.remove("hidden");
-    refundsVal.textContent  = `− ${refVal.toFixed(2)} جنيه`;
+    refundsVal.textContent = `− ${refVal.toFixed(2)} جنيه`;
     refundsNote.textContent = `صافي: ${(d.net_revenue || 0).toFixed(2)}`;
     refundsNote.classList.remove("hidden");
   } else {
@@ -730,7 +729,7 @@ function renderSummaryCards() {
   if (splitEl) {
     if (netVal > 0) {
       const half = (netVal * 0.5).toFixed(0);
-      splitEl.textContent = `🔄 50% لرأس المال: ${half} ج | 🏦 50% شخصي: ${half} ج`;
+      splitEl.textContent = `50% لرأس المال: ${half} ج | 50% شخصي: ${half} ج`;
       splitEl.classList.remove("hidden");
     } else {
       splitEl.classList.add("hidden");
@@ -755,13 +754,13 @@ function renderSummaryCards() {
 function switchDetailTab(tab) {
   currentDetailTab = tab;
   ["top-products","top-customers","hourly"].forEach(t => {
-    const btn  = document.getElementById(`tab-${t}`);
+    const btn = document.getElementById(`tab-${t}`);
     const pane = document.getElementById(`pane-${t}`);
     if (t === tab) {
-      btn.className  = "detail-tab-btn flex-1 py-3 text-sm font-semibold text-blue-700 border-b-2 border-blue-700";
+      btn.className = "detail-tab-btn flex-1 py-3 text-sm font-semibold text-blue-700 border-b-2 border-blue-700";
       pane.classList.remove("hidden");
     } else {
-      btn.className  = "detail-tab-btn flex-1 py-3 text-sm font-semibold text-gray-400";
+      btn.className = "detail-tab-btn flex-1 py-3 text-sm font-semibold text-gray-400";
       pane.classList.add("hidden");
     }
   });
@@ -770,9 +769,9 @@ function switchDetailTab(tab) {
 
 async function loadDetailTab(tab) {
   if (tab === "top-products") {
-    const res  = await fetch(`${BASE}/api/reports/top-products?period=${currentPeriod}`);
+    const res = await fetch(`${BASE}/api/reports/top-products?period=${currentPeriod}`);
     const data = await res.json();
-    const el   = document.getElementById("topProductsList");
+    const el = document.getElementById("topProductsList");
     if (!data.length) { el.innerHTML = '<div class="text-center text-gray-400 py-6 text-sm">لا توجد بيانات</div>'; return; }
     const maxQty = Math.max(...data.map(r => r.total_qty));
     el.innerHTML = data.map((r,i) => `
@@ -790,9 +789,9 @@ async function loadDetailTab(tab) {
         </div>
       </div>`).join("");
   } else if (tab === "top-customers") {
-    const res  = await fetch(`${BASE}/api/reports/top-customers?period=${currentPeriod}`);
+    const res = await fetch(`${BASE}/api/reports/top-customers?period=${currentPeriod}`);
     const data = await res.json();
-    const el   = document.getElementById("topCustomersList");
+    const el = document.getElementById("topCustomersList");
     if (!data.length) { el.innerHTML = '<div class="text-center text-gray-400 py-6 text-sm">لا توجد بيانات</div>'; return; }
     const maxSpent = Math.max(...data.map(r => r.total_spent));
     el.innerHTML = data.map((r,i) => `
@@ -810,9 +809,9 @@ async function loadDetailTab(tab) {
         </div>
       </div>`).join("");
   } else if (tab === "hourly") {
-    const res  = await fetch(`${BASE}/api/reports/hourly?period=${currentPeriod}`);
+    const res = await fetch(`${BASE}/api/reports/hourly?period=${currentPeriod}`);
     const data = await res.json();
-    const el   = document.getElementById("hourlyChart");
+    const el = document.getElementById("hourlyChart");
     if (!data.length) { el.innerHTML = '<div class="text-center text-gray-400 py-6 text-sm">لا توجد بيانات</div>'; return; }
     const maxTotal = Math.max(...data.map(r => r.total));
     // Build a 24-hour grid with zeros for missing hours
@@ -839,21 +838,21 @@ async function loadDetailTab(tab) {
 
 // ── Expenses ───────────────────────────────────────────────────────────────
 async function loadExpenses() {
-  const res  = await fetch(`${BASE}/api/expenses?period=${currentPeriod}`);
+  const res = await fetch(`${BASE}/api/expenses?period=${currentPeriod}`);
   const data = await res.json();
-  const tbody   = document.getElementById("expenseTable");
-  const noMsg   = document.getElementById("noExpenses");
+  const tbody = document.getElementById("expenseTable");
+  const noMsg = document.getElementById("noExpenses");
   const totalEl = document.getElementById("expensesTotal");
   if (!data.length) { tbody.innerHTML=""; noMsg.classList.remove("hidden"); totalEl.classList.add("hidden"); return; }
   noMsg.classList.add("hidden");
   const total = data.reduce((s,e) => s+e.amount, 0);
   totalEl.textContent = `الإجمالي: ${total.toFixed(2)} جنيه`;
   totalEl.classList.remove("hidden");
-  const WALLET_LABELS_EXP = { cashier_drawer:'💵 درج الكاشير', main_safe:'🏦 الخزنة الكبرى', instapay:'⚡ إنستاباي', vodafone_cash:'📱 فودافون كاش' };
+  const WALLET_LABELS_EXP = { cashier_drawer:'درج الكاشير', main_safe:'الخزنة الكبرى', instapay:'إنستاباي', vodafone_cash:'فودافون كاش' };
   tbody.innerHTML = data.map(e => `
     <tr class="hover:bg-gray-50">
       <td class="px-4 py-2.5 text-gray-800">${e.title}</td>
-      <td class="px-4 py-2.5 text-xs"><span class="bg-gray-100 text-gray-700 px-2 py-0.5 rounded-full font-semibold">${WALLET_LABELS_EXP[e.wallet_code] || '💵 درج الكاشير'}</span></td>
+      <td class="px-4 py-2.5 text-xs"><span class="bg-gray-100 text-gray-700 px-2 py-0.5 rounded-full font-semibold">${WALLET_LABELS_EXP[e.wallet_code] || 'درج الكاشير'}</span></td>
       <td class="px-4 py-2.5 font-bold text-red-600">${e.amount.toFixed(2)} جنيه</td>
       <td class="px-4 py-2.5 text-gray-500 text-xs">${e.date}</td>
       <td class="px-4 py-2.5">
@@ -867,13 +866,13 @@ async function addExpense(ev) {
   await fetch(`${BASE}/api/expenses`, {
     method:"POST", headers:{"Content-Type":"application/json"},
     body: JSON.stringify({
-      title:  document.getElementById("e-title").value,
+      title: document.getElementById("e-title").value,
       amount: parseFloat(document.getElementById("e-amount").value),
       wallet_code: document.getElementById("e-wallet").value || "cashier_drawer",
-      date:   document.getElementById("e-date").value || new Date().toISOString().split("T")[0]
+      date: document.getElementById("e-date").value || new Date().toISOString().split("T")[0]
     })
   });
-  document.getElementById("e-title").value  = "";
+  document.getElementById("e-title").value = "";
   document.getElementById("e-amount").value = "";
   loadExpenses(); loadSummary(); loadCapitalDashboard(); loadTreasury();
 }
@@ -886,10 +885,10 @@ async function deleteExpense(id) {
 
 // ── Extra Profits ──────────────────────────────────────────────────────────
 async function loadExtraProfit() {
-  const res  = await fetch(`${BASE}/api/extra-profits?period=${currentPeriod}`);
+  const res = await fetch(`${BASE}/api/extra-profits?period=${currentPeriod}`);
   const data = await res.json();
-  const tbody   = document.getElementById("extraProfitTable");
-  const noMsg   = document.getElementById("noExtraProfit");
+  const tbody = document.getElementById("extraProfitTable");
+  const noMsg = document.getElementById("noExtraProfit");
   const totalEl = document.getElementById("extraProfitTotal");
   if (!data.length) { tbody.innerHTML=""; noMsg.classList.remove("hidden"); totalEl.classList.add("hidden"); return; }
   noMsg.classList.add("hidden");
@@ -912,12 +911,12 @@ async function addExtraProfit(ev) {
   await fetch(`${BASE}/api/extra-profits`, {
     method:"POST", headers:{"Content-Type":"application/json"},
     body: JSON.stringify({
-      title:  document.getElementById("ep-title").value,
+      title: document.getElementById("ep-title").value,
       amount: parseFloat(document.getElementById("ep-amount").value),
-      date:   document.getElementById("ep-date").value || new Date().toISOString().split("T")[0]
+      date: document.getElementById("ep-date").value || new Date().toISOString().split("T")[0]
     })
   });
-  document.getElementById("ep-title").value  = "";
+  document.getElementById("ep-title").value = "";
   document.getElementById("ep-amount").value = "";
   loadExtraProfit(); loadSummary(); loadCapitalDashboard();
 }
@@ -987,9 +986,9 @@ function renderCapitalDashboard(d) {
   document.getElementById("cap-debt-cnt").textContent = `${b.debtors_count || 0} دكتور`;
   const debtPct = parseFloat(b.debts_pct || 0);
   const riskEl = document.getElementById("cap-debt-risk");
-  if (debtPct >= 40) { riskEl.textContent = "🔴 مرتفعة"; riskEl.className = "font-bold text-red-300"; }
-  else if (debtPct >= 25) { riskEl.textContent = "🟡 متوسطة"; riskEl.className = "font-bold text-amber-200"; }
-  else { riskEl.textContent = "🟢 آمنة"; riskEl.className = "font-bold text-emerald-300"; }
+  if (debtPct >= 40) { riskEl.textContent = "مرتفعة"; riskEl.className = "font-bold text-red-300"; }
+  else if (debtPct >= 25) { riskEl.textContent = "متوسطة"; riskEl.className = "font-bold text-amber-200"; }
+  else { riskEl.textContent = "آمنة"; riskEl.className = "font-bold text-emerald-300"; }
 
   document.getElementById("cap-assets-val").textContent = fmtEgp(b.assets_value) + " ج";
   document.getElementById("cap-assets-pct").textContent = (b.assets_pct || 0) + "%";
@@ -1003,10 +1002,10 @@ function renderCapitalDashboard(d) {
   const splitEl = document.getElementById("splitAssetsGrid");
   if (splitEl) {
     const defs = [
-      { key: "gold",        label: "🪙 دهب",     accent: "border-yellow-400/25 bg-yellow-500/10" },
-      { key: "usd",         label: "💵 دولار",   accent: "border-emerald-400/25 bg-emerald-500/10" },
-      { key: "real_estate", label: "🏢 عقار",    accent: "border-sky-400/25 bg-sky-500/10" },
-      { key: "vehicle",     label: "🛵 مركبات",  accent: "border-rose-400/25 bg-rose-500/10" },
+      { key: "gold", label: "دهب", accent: "border-yellow-400/25 bg-yellow-500/10" },
+      { key: "usd", label: "دولار", accent: "border-emerald-400/25 bg-emerald-500/10" },
+      { key: "real_estate", label: "عقار", accent: "border-sky-400/25 bg-sky-500/10" },
+      { key: "vehicle", label: "مركبات", accent: "border-rose-400/25 bg-rose-500/10" },
     ];
     splitEl.innerHTML = defs.map(def => {
       const it = bt[def.key] || { value: 0, cost: 0, diff: 0, pct: 0, count: 0, monthly_rate_pct: 0, daily_change_egp: 0 };
@@ -1035,13 +1034,13 @@ function renderCapitalDashboard(d) {
   const badge = document.getElementById("cap-scale-badge");
   if (sc.status === "growing") {
     badge.className = "px-3.5 py-1.5 rounded-2xl text-xs font-black bg-emerald-500/25 border border-emerald-400/50 text-emerald-200";
-    badge.textContent = `📈 الشركة بتكبر (${mPct >= 0 ? "+" : ""}${mPct}%)`;
+    badge.textContent = `الشركة بتكبر (${mPct >= 0 ? "+" : ""}${mPct}%)`;
   } else if (sc.status === "shrinking") {
     badge.className = "px-3.5 py-1.5 rounded-2xl text-xs font-black bg-red-500/25 border border-red-400/50 text-red-200";
-    badge.textContent = `📉 تراجع (${mPct}%)`;
+    badge.textContent = `تراجع (${mPct}%)`;
   } else {
     badge.className = "px-3.5 py-1.5 rounded-2xl text-xs font-black bg-white/15 border border-white/25 text-slate-200";
-    badge.textContent = `⚖️ استقرار (${mPct >= 0 ? "+" : ""}${mPct}%)`;
+    badge.textContent = `استقرار (${mPct >= 0 ? "+" : ""}${mPct}%)`;
   }
   document.getElementById("cap-scale-sub").textContent = `التغيّر هذا الشهر: ${mChg >= 0 ? "+" : ""}${fmtEgp(mChg)} ج`;
 
@@ -1098,23 +1097,23 @@ function renderCapitalDashboard(d) {
     listEl.innerHTML = assets.map(a => {
       let title = "";
       if (a.asset_type === "gold") {
-        title = `🪙 ${karatLabel(a.karat)} — ${a.weight_grams} جرام`;
+        title = `${karatLabel(a.karat)} — ${a.weight_grams} جرام`;
       } else if (a.asset_type === "usd") {
-        title = `💵 $${fmtEgp(a.usd_amount)}`;
+        title = `$${fmtEgp(a.usd_amount)}`;
       } else if (a.asset_type === "vehicle") {
         const vLbl = vehLabels[a.vehicle_subtype] || "مركبة";
         const modeTxt = parseFloat(a.manual_current_value_egp || 0) > 0 ? "تقييم سوقي" : `إهلاك ${a.annual_growth_pct || 15}%/سنة`;
-        title = `🛵 ${vLbl}${a.notes ? " — " + escHtml(a.notes) : ""} (${modeTxt})`;
+        title = `${vLbl}${a.notes ? " — " + escHtml(a.notes) : ""} (${modeTxt})`;
       } else {
         const modeTxt = parseFloat(a.manual_current_value_egp || 0) > 0
           ? "تقييم يدوي"
           : `نمو سنوي ${a.annual_growth_pct || 0}%`;
-        title = `🏢 ${escHtml(a.notes || "عقار / مقر الشركة")} (${modeTxt})`;
+        title = `${escHtml(a.notes || "عقار / مقر الشركة")} (${modeTxt})`;
       }
       const diff = parseFloat(a.profit_loss_egp || 0);
       const diffCls = diff >= 0 ? "text-emerald-400" : "text-rose-400";
       const revalBtn = (a.asset_type === "real_estate" || a.asset_type === "vehicle")
-        ? `<button type="button" onclick="editRealEstateValuation(${a.id}, ${a.current_value_egp}, ${a.annual_growth_pct || 0}, ${a.manual_current_value_egp || 0}, '${a.asset_type}')" class="text-sky-400 hover:underline px-1.5 py-1 text-[11px] font-bold" title="تعديل التقييم">✏️ تقييم</button>`
+        ? `<button type="button" onclick="editRealEstateValuation(${a.id}, ${a.current_value_egp}, ${a.annual_growth_pct || 0}, ${a.manual_current_value_egp || 0}, '${a.asset_type}')" class="text-sky-400 hover:underline px-1.5 py-1 text-[11px] font-bold" title="تعديل التقييم">تقييم</button>`
         : "";
       return `
         <div class="py-2.5 flex items-center justify-between gap-2">
@@ -1130,7 +1129,7 @@ function renderCapitalDashboard(d) {
               <div class="text-[11px] font-bold ${diffCls}">${diff >= 0 ? "+" : ""}${fmtEgp(diff)} ج (${a.profit_loss_pct >= 0 ? "+" : ""}${a.profit_loss_pct}%)</div>
             </div>
             ${revalBtn}
-            <button type="button" onclick="deleteCompanyAsset(${a.id})" class="text-red-400 hover:text-red-600 px-1.5 py-1 rounded hover:bg-red-50" title="حذف">🗑</button>
+            <button type="button" onclick="deleteCompanyAsset(${a.id})" class="text-red-400 hover:text-red-600 px-1.5 py-1 rounded hover:bg-red-50" title="حذف"></button>
           </div>
         </div>`;
     }).join("");
@@ -1266,7 +1265,7 @@ async function refreshCapitalRates() {
     });
     await loadCapitalDashboard(false);
   } finally {
-    btn.disabled = false; btn.textContent = "🔄 تحديث تلقائي";
+    btn.disabled = false; btn.textContent = "تحديث تلقائي";
   }
 }
 
@@ -1309,7 +1308,7 @@ function editRealEstateValuation(id, curVal, curPct, manualVal, assetType) {
   ov.className = "fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-[100] p-4";
   ov.innerHTML = `
     <div dir="rtl" class="bg-white rounded-3xl shadow-2xl w-full max-w-sm p-6 space-y-4">
-      <h3 class="font-extrabold text-gray-900 text-base">${isVeh ? '🛵 تحديث تقييم المركبة' : '🏢 تحديث تقييم العقار'}</h3>
+      <h3 class="font-extrabold text-gray-900 text-base">${isVeh ? 'تحديث تقييم المركبة' : 'تحديث تقييم العقار'}</h3>
       <div>
         <label class="text-xs font-semibold text-gray-600 block mb-1">القيمة السوقية الحالية يدوياً (ج) — اكتب 0 للرجوع للحساب التلقائي</label>
         <input id="re-manual" type="number" min="0" step="100" value="${manualVal > 0 ? manualVal : curVal}"
@@ -1321,8 +1320,8 @@ function editRealEstateValuation(id, curVal, curPct, manualVal, assetType) {
           class="w-full border rounded-xl px-3 py-2 text-sm font-bold"/>
       </div>
       <div class="flex gap-2 pt-1">
-        <button id="re-save" class="flex-1 bg-blue-700 hover:bg-blue-800 text-white font-bold py-2.5 rounded-xl text-xs">✅ حفظ</button>
-        <button id="re-auto" class="flex-1 bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold py-2.5 rounded-xl text-xs">🔄 حساب تلقائي</button>
+        <button id="re-save" class="flex-1 bg-blue-700 hover:bg-blue-800 text-white font-bold py-2.5 rounded-xl text-xs">حفظ</button>
+        <button id="re-auto" class="flex-1 bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold py-2.5 rounded-xl text-xs">حساب تلقائي</button>
         <button id="re-cancel" class="px-3 bg-gray-100 text-gray-600 font-semibold py-2.5 rounded-xl text-xs">إلغاء</button>
       </div>
     </div>`;
@@ -1351,11 +1350,16 @@ async function deleteCompanyAsset(id) {
 
 // ── Multi-Wallet Treasury & Audit Ledger ──────────────────────────────────
 const TR_WALLET_NAMES = {
-  cashier_drawer: "💵 درج الكاشير",
-  main_safe: "🏦 الخزنة الكبرى",
-  instapay: "⚡ إنستاباي",
-  vodafone_cash: "📱 فودافون كاش",
+  cashier_drawer: "درج الكاشير",
+  main_safe: "الخزنة الكبرى",
+  instapay: "إنستاباي",
+  vodafone_cash: "فودافون كاش",
 };
+function trWalletHtml(code) {
+  const ico = window.dtPayLogo ? window.dtPayLogo(code, 16) : "";
+  const lbl = TR_WALLET_NAMES[code] || code;
+  return `<span class="inline-flex items-center gap-1.5">${ico}<span>${lbl}</span></span>`;
+}
 const TR_TX_LABELS = {
   deposit: { label: "إيداع يدوي", cls: "bg-emerald-100 text-emerald-800" },
   withdraw: { label: "سحب يدوي", cls: "bg-rose-100 text-rose-800" },
@@ -1388,40 +1392,41 @@ async function loadTreasury() {
 
     const wGrid = document.getElementById("tr-wallets-grid");
     wGrid.innerHTML = (data.wallets || []).map(w => `
-      <div class="bg-gray-50 border border-gray-200 rounded-2xl p-3.5 flex flex-col justify-between">
-        <div class="flex items-center justify-between text-xs font-bold text-gray-600">
-          <span>${w.icon} ${w.name_ar}</span>
+      <div class="bg-white border border-slate-200 rounded-xl p-3.5 flex flex-col justify-between">
+        <div class="flex items-center gap-2 text-xs font-bold text-slate-700">
+          ${window.dtPayLogo ? window.dtPayLogo(w.code, 22) : ''}
+          <span>${w.name_ar}</span>
         </div>
-        <div class="text-xl font-black mt-1.5 ${w.balance < 0 ? 'text-rose-600' : 'text-gray-900'}">${fmt(w.balance)} <span class="text-xs font-semibold text-gray-500">ج</span></div>
+        <div class="text-xl font-extrabold mt-2 ${w.balance < 0 ? 'text-rose-600' : 'text-slate-900'}">${fmt(w.balance)} <span class="text-xs font-semibold text-slate-400">ج</span></div>
       </div>`).join("");
 
     const cList = document.getElementById("tr-couriers-list");
     const couriers = data.breakdown?.couriers_breakdown || [];
     cList.innerHTML = couriers.length
       ? couriers.map(c => `
-          <div class="bg-white border border-amber-200 rounded-xl px-3 py-2 flex items-center justify-between">
+          <div class="bg-white border border-slate-200 rounded-xl px-3 py-2 flex items-center justify-between">
             <div>
-              <div class="font-bold text-gray-800">🛵 ${c.name}</div>
-              <div class="text-[11px] text-gray-500">الشهر: ${c.month_orders} أوردر (${fmt(c.month_fee)} ج)</div>
+              <div class="font-bold text-slate-800">${c.name}</div>
+              <div class="text-[11px] text-slate-500">الشهر: ${c.month_orders} أوردر (${fmt(c.month_fee)} ج)</div>
             </div>
             <div class="text-left">
               <div class="text-[11px] text-amber-700 font-bold">عهدة: ${fmt(c.unsettled_custody)} ج</div>
-              <div class="text-[11px] text-indigo-700 font-bold">اليوم: ${fmt(c.today_fee)} ج</div>
+              <div class="text-[11px] text-blue-700 font-bold">اليوم: ${fmt(c.today_fee)} ج</div>
             </div>
           </div>`).join("")
-      : '<div class="text-gray-400">لا يوجد طيارون نشطون</div>';
+      : '<div class="text-slate-400">لا يوجد طيارون نشطون</div>';
 
     const tbody = document.getElementById("tr-ledger-body");
     const ledger = data.ledger || [];
     if (!ledger.length) {
-      tbody.innerHTML = '<tr><td colspan="6" class="text-center text-gray-400 py-8">لا توجد حركات مسجلة في الخزنة بعد — ابدأ بإضافة أرصدتك الحالية</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="6" class="text-center text-slate-400 py-8">لا توجد حركات مسجلة في الخزنة بعد — ابدأ بإضافة أرصدتك الحالية</td></tr>';
       return;
     }
     tbody.innerHTML = ledger.map(row => {
-      const meta = TR_TX_LABELS[row.tx_type] || { label: row.tx_type, cls: "bg-gray-100 text-gray-700" };
-      const fromTxt = row.from_wallet ? (TR_WALLET_NAMES[row.from_wallet] || row.from_wallet) : "";
-      const toTxt = row.to_wallet ? (TR_WALLET_NAMES[row.to_wallet] || row.to_wallet) : "";
-      const dirTxt = (fromTxt && toTxt) ? `${fromTxt} ⬅ ${toTxt}` : (toTxt ? `إلى ${toTxt}` : (fromTxt ? `من ${fromTxt}` : "—"));
+      const meta = TR_TX_LABELS[row.tx_type] || { label: row.tx_type, cls: "bg-slate-100 text-slate-700" };
+      const fromTxt = row.from_wallet ? trWalletHtml(row.from_wallet) : "";
+      const toTxt = row.to_wallet ? trWalletHtml(row.to_wallet) : "";
+      const dirTxt = (fromTxt && toTxt) ? `${fromTxt} <span class="text-slate-400 mx-1">←</span> ${toTxt}` : (toTxt ? `إلى ${toTxt}` : (fromTxt ? `من ${fromTxt}` : "—"));
       const sign = (fromTxt && !toTxt) ? "−" : (toTxt && !fromTxt ? "+" : "⇄");
       const amtCls = (fromTxt && !toTxt) ? "text-rose-600" : (toTxt && !fromTxt ? "text-emerald-700" : "text-blue-700");
       const dt = row.created_at ? new Date(row.created_at).toLocaleString("ar-EG", { dateStyle: "short", timeStyle: "short" }) : "";
@@ -1446,11 +1451,11 @@ function openTreasuryModal(mode) {
   const fromLbl = document.getElementById("trFromLabel");
   const toWrap = document.getElementById("trToWrap");
   if (mode === "deposit") {
-    titleEl.textContent = "➕ إضافة / إيداع فلوس في محفظة";
+    titleEl.textContent = "إضافة / إيداع فلوس في محفظة";
     fromLbl.textContent = "المحفظة المستقبِلة";
     toWrap.classList.add("hidden");
   } else if (mode === "withdraw") {
-    titleEl.textContent = "➖ سحب فلوس من محفظة";
+    titleEl.textContent = "سحب فلوس من محفظة";
     fromLbl.textContent = "المحفظة المسحوب منها";
     toWrap.classList.add("hidden");
   } else {
@@ -1496,7 +1501,7 @@ async function submitTreasuryAction() {
   }
 }
 
-document.getElementById("e-date").value  = new Date().toISOString().split("T")[0];
+document.getElementById("e-date").value = new Date().toISOString().split("T")[0];
 document.getElementById("ep-date").value = new Date().toISOString().split("T")[0];
 document.getElementById("asset-date").value = new Date().toISOString().split("T")[0];
 document.getElementById("p-today").classList.add("active");

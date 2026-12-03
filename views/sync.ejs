@@ -4,17 +4,17 @@
   <!-- Header -->
   <div class="flex items-center justify-between flex-wrap gap-3">
     <div>
-      <h1 class="text-2xl font-bold text-gray-800">🔄 مزامنة DenTrust ↔ POS</h1>
+      <h1 class="text-2xl font-bold text-gray-800">مزامنة DenTrust POS</h1>
       <p class="text-sm text-gray-500 mt-1">مزامنة المنتجات، الزباين، والمخزون بين الموقع ونظام البيع</p>
     </div>
     <div class="flex items-center gap-2 flex-wrap">
       <button onclick="cleanupCategories()" id="cleanupCatsBtn"
         class="bg-white border border-gray-200 text-gray-700 px-4 py-2.5 rounded-xl font-semibold hover:bg-gray-50 shadow-sm text-sm flex items-center gap-2">
-        <span>🧹</span> تنظيف Categories المكررة
+        <span></span> تنظيف Categories المكررة
       </button>
       <button onclick="runFullSync()" id="fullSyncBtn"
         class="bg-gradient-to-l from-blue-600 to-purple-600 text-white px-6 py-2.5 rounded-xl font-bold hover:opacity-90 shadow-lg text-sm flex items-center gap-2">
-        <span>⚡</span> مزامنة شاملة الآن
+        <span></span> مزامنة شاملة الآن
       </button>
     </div>
   </div>
@@ -26,11 +26,11 @@
       <span class="font-semibold text-gray-700">مزامنة تلقائية كل دقيقة</span>
     </div>
     <div class="flex items-center gap-1.5 text-gray-500">
-      <span>📥 آخر جلب:</span>
+      <span>آخر جلب:</span>
       <span id="lastPullTime" class="font-mono text-gray-700">—</span>
     </div>
     <div class="flex items-center gap-1.5 text-gray-500">
-      <span>📤 آخر رفع:</span>
+      <span>آخر رفع:</span>
       <span id="lastPushTime" class="font-mono text-gray-700">—</span>
     </div>
     <div class="mr-auto flex items-center gap-2 text-gray-400 text-xs">
@@ -66,15 +66,15 @@
   <div class="flex border-b gap-1">
     <button onclick="showTab('products')" id="tab-products"
       class="tab-btn px-5 py-2.5 text-sm font-semibold border-b-2 border-blue-600 text-blue-700 -mb-px">
-      📦 المنتجات
+      المنتجات
     </button>
     <button onclick="showTab('customers')" id="tab-customers"
       class="tab-btn px-5 py-2.5 text-sm font-semibold border-b-2 border-transparent text-gray-500 hover:text-gray-700 -mb-px">
-      👥 الزباين
+      الزباين
     </button>
     <button onclick="showTab('stock')" id="tab-stock"
       class="tab-btn px-5 py-2.5 text-sm font-semibold border-b-2 border-transparent text-gray-500 hover:text-gray-700 -mb-px">
-      📊 المخزون
+      المخزون
     </button>
   </div>
 
@@ -89,7 +89,7 @@
         </button>
         <button onclick="autoLink()"
           class="bg-purple-50 text-purple-700 border border-purple-200 px-4 py-2 rounded-xl text-sm font-semibold hover:bg-purple-100">
-          ✨ ربط تلقائي بالاسم
+          ربط تلقائي بالاسم
         </button>
         <button onclick="pushStock()"
           class="bg-blue-50 text-blue-700 border border-blue-200 px-4 py-2 rounded-xl text-sm font-semibold hover:bg-blue-100">
@@ -105,15 +105,15 @@
         </button>
         <button onclick="pushPurchasePrices()" id="pushPPBtn"
           class="bg-emerald-600 text-white px-4 py-2 rounded-xl text-sm font-semibold hover:bg-emerald-700 shadow">
-          💰 مزامنة أسعار الشراء
+          مزامنة أسعار الشراء
         </button>
         <button onclick="pushImages()" id="pushImagesBtn"
           class="bg-pink-600 text-white px-4 py-2 rounded-xl text-sm font-semibold hover:bg-pink-700 shadow">
-          🖼️ رفع صور المنتجات للموقع
+          رفع صور المنتجات للموقع
         </button>
         <button onclick="pullImages()" id="pullImagesBtn"
           class="bg-teal-600 text-white px-4 py-2 rounded-xl text-sm font-semibold hover:bg-teal-700 shadow">
-          🖼️ جلب صور الموقع للـ POS
+          جلب صور الموقع للـ POS
         </button>
       </div>
     </div>
@@ -183,7 +183,7 @@
     <p class="text-sm text-gray-600">مزامنة كميات المخزون يدوياً بين POS و DenTrust.</p>
     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
       <div class="bg-white border rounded-2xl p-6 shadow-sm text-center space-y-3">
-        <div class="text-4xl">📤</div>
+        <div class="text-4xl"></div>
         <h3 class="font-bold text-gray-800">POS → DenTrust</h3>
         <p class="text-sm text-gray-500">رفع كميات POS إلى الموقع (يجعل ما في POS هو المرجع)</p>
         <button onclick="pushStock()"
@@ -192,7 +192,7 @@
         </button>
       </div>
       <div class="bg-white border rounded-2xl p-6 shadow-sm text-center space-y-3">
-        <div class="text-4xl">📥</div>
+        <div class="text-4xl"></div>
         <h3 class="font-bold text-gray-800">DenTrust → POS</h3>
         <p class="text-sm text-gray-500">جلب كميات DenTrust إلى POS (يجعل الموقع هو المرجع)</p>
         <button onclick="pullStock()"
@@ -203,7 +203,7 @@
     </div>
 
     <div class="bg-yellow-50 border border-yellow-200 rounded-2xl p-4 text-sm text-yellow-800">
-      ⚡ <strong>مزامنة تلقائية:</strong> كل مبيعة في POS تُخصم تلقائياً من مخزون DenTrust. وكل طلب أونلاين يُخصم من POS فور استلامه.
+      <strong>مزامنة تلقائية:</strong> كل مبيعة في POS تُخصم تلقائياً من مخزون DenTrust. وكل طلب أونلاين يُخصم من POS فور استلامه.
     </div>
   </div>
 
@@ -359,17 +359,17 @@ async function autoLink() {
     }
   }
   await loadData();
-  showAlert(linked ? `✅ تم ربط ${linked} منتج تلقائياً` : "لم يُعثر على تطابقات جديدة", linked ? "success" : "info");
+  showAlert(linked ? `تم ربط ${linked} منتج تلقائياً` : "لم يُعثر على تطابقات جديدة", linked ? "success" : "info");
 }
 
 async function importProducts() {
   const btn = document.getElementById("importProdBtn");
-  btn.disabled = true; btn.textContent = "⏳ جارٍ الاستيراد...";
+  btn.disabled = true; btn.textContent = "جارٍ الاستيراد...";
   const res = await fetch(`${BASE}/api/sync/import-products`, {method:"POST"});
   const data = await res.json();
   btn.disabled = false; btn.textContent = "⬇️ استيراد/تحديث المنتجات";
   if (data.ok) {
-    showAlert(`✅ منتجات: ${data.created} جديد، ${data.updated} محدَّث من أصل ${data.total}`, "success");
+    showAlert(`منتجات: ${data.created} جديد، ${data.updated} محدَّث من أصل ${data.total}`, "success");
     await loadData();
   } else {
     showAlert(data.error || "حدث خطأ", "error");
@@ -378,12 +378,12 @@ async function importProducts() {
 
 async function importCustomers() {
   const btn = document.getElementById("importCustBtn");
-  btn.disabled = true; btn.textContent = "⏳ جارٍ الاستيراد...";
+  btn.disabled = true; btn.textContent = "جارٍ الاستيراد...";
   const res = await fetch(`${BASE}/api/sync/import-customers`, {method:"POST"});
   const data = await res.json();
   btn.disabled = false; btn.textContent = "⬇️ استيراد الزباين من DenTrust";
   if (data.ok) {
-    showAlert(`✅ زباين: ${data.created} جديد، ${data.skipped} موجود مسبقاً من أصل ${data.total}`, "success");
+    showAlert(`زباين: ${data.created} جديد، ${data.skipped} موجود مسبقاً من أصل ${data.total}`, "success");
     const freshRes = await fetch(`${BASE}/api/sync/pos-customers`);
     posCustomers = freshRes.ok ? await freshRes.json() : posCustomers;
     await refreshCustomerTable(posCustomers);
@@ -402,14 +402,14 @@ async function importCustomers() {
 
 async function runFullSync() {
   const btn = document.getElementById("fullSyncBtn");
-  btn.disabled = true; btn.innerHTML = "<span>⏳</span> جارٍ المزامنة الشاملة...";
+  btn.disabled = true; btn.innerHTML = "<span></span> جارٍ المزامنة الشاملة...";
   try {
     const res = await fetch(`${BASE}/api/sync/force-full`, {method:"POST"});
     const data = await res.json();
-    btn.disabled = false; btn.innerHTML = "<span>⚡</span> مزامنة شاملة الآن";
+    btn.disabled = false; btn.innerHTML = "<span></span> مزامنة شاملة الآن";
     if (data.ok) {
       showAlert(
-        `✅ مزامنة كاملة — منتجات: ${data.synced_products || 0} | زباين: ${data.synced_customers || 0}`,
+        `مزامنة كاملة — منتجات: ${data.synced_products || 0} | زباين: ${data.synced_customers || 0}`,
         "success"
       );
       await loadData();
@@ -418,21 +418,21 @@ async function runFullSync() {
       showAlert(data.error || data.reason || "فشل في المزامنة الشاملة", "error");
     }
   } catch(e) {
-    btn.disabled = false; btn.innerHTML = "<span>⚡</span> مزامنة شاملة الآن";
+    btn.disabled = false; btn.innerHTML = "<span></span> مزامنة شاملة الآن";
     showAlert("خطأ في الاتصال", "error");
   }
 }
 
 async function pushUnlinked() {
   const btn = document.getElementById("pushUnlinkedBtn");
-  btn.disabled = true; btn.textContent = "⏳ جارٍ الرفع...";
+  btn.disabled = true; btn.textContent = "جارٍ الرفع...";
   const res = await fetch(`${BASE}/api/sync/push-unlinked`, {method:"POST"});
   const data = await res.json();
   btn.disabled = false; btn.textContent = "🆕 رفع المنتجات غير المرتبطة";
   if (data.ok) {
     const msg = data.pushed === 0
-      ? "✅ كل المنتجات مرتبطة بالفعل"
-      : `✅ تم رفع ${data.pushed} منتج جديد إلى DenTrust${data.failed ? ` (${data.failed} فشل)` : ""}`;
+      ? "كل المنتجات مرتبطة بالفعل"
+      : `تم رفع ${data.pushed} منتج جديد إلى DenTrust${data.failed ? ` (${data.failed} فشل)` : ""}`;
     showAlert(msg, data.failed ? "info" : "success");
     await loadData();
   } else {
@@ -443,26 +443,26 @@ async function pushUnlinked() {
 async function pushStock() {
   const res = await fetch(`${BASE}/api/sync/push-stock`, {method:"POST"});
   const data = await res.json();
-  showAlert(data.ok ? `✅ تم رفع مخزون ${data.updated} منتج إلى DenTrust` : (data.error || "خطأ"), data.ok ? "success" : "error");
+  showAlert(data.ok ? `تم رفع مخزون ${data.updated} منتج إلى DenTrust` : (data.error || "خطأ"), data.ok ? "success" : "error");
   if (data.ok) await loadData();
 }
 
 async function pullStock() {
   const res = await fetch(`${BASE}/api/sync/pull-stock`, {method:"POST"});
   const data = await res.json();
-  showAlert(data.ok ? `✅ تم جلب مخزون ${data.updated} منتج من DenTrust` : (data.error || "خطأ"), data.ok ? "success" : "error");
+  showAlert(data.ok ? `تم جلب مخزون ${data.updated} منتج من DenTrust` : (data.error || "خطأ"), data.ok ? "success" : "error");
   if (data.ok) await loadData();
 }
 
 async function pushPurchasePrices() {
   const btn = document.getElementById("pushPPBtn");
-  btn.disabled = true; btn.textContent = "⏳ جاري المزامنة...";
+  btn.disabled = true; btn.textContent = "جاري المزامنة...";
   const res = await fetch(`${BASE}/api/sync/push-purchase-prices`, {method:"POST"});
   const data = await res.json();
-  btn.disabled = false; btn.textContent = "💰 مزامنة أسعار الشراء";
+  btn.disabled = false; btn.textContent = "مزامنة أسعار الشراء";
   if (data.ok) {
     showAlert(data.updated > 0
-      ? `✅ تم مزامنة أسعار الشراء لـ ${data.updated} منتج إلى DenTrust`
+      ? `تم مزامنة أسعار الشراء لـ ${data.updated} منتج إلى DenTrust`
       : "⚠️ لا توجد منتجات مرتبطة بها سعر شراء — أدخل أسعار الشراء في المخزون أولاً",
       data.updated > 0 ? "success" : "info");
   } else {
@@ -472,14 +472,14 @@ async function pushPurchasePrices() {
 
 async function pullImages() {
   const btn = document.getElementById("pullImagesBtn");
-  btn.disabled = true; btn.textContent = "⏳ جاري الجلب...";
+  btn.disabled = true; btn.textContent = "جاري الجلب...";
   const res = await fetch(`${BASE}/api/sync/pull-images`, {method:"POST"});
   const data = await res.json();
-  btn.disabled = false; btn.textContent = "🖼️ جلب صور الموقع للـ POS";
+  btn.disabled = false; btn.textContent = "جلب صور الموقع للـ POS";
   if (data.ok) {
     showAlert(
       data.updated > 0
-        ? `✅ تم جلب ${data.updated} صورة من الموقع إلى POS — ${data.skipped} منتج بدون صورة على الموقع`
+        ? `تم جلب ${data.updated} صورة من الموقع إلى POS — ${data.skipped} منتج بدون صورة على الموقع`
         : `⚠️ لا توجد صور جديدة للجلب — كل المنتجات إما عندها صورة أو مش موجودة على الموقع`,
       data.updated > 0 ? "success" : "info"
     );
@@ -490,13 +490,13 @@ async function pullImages() {
 
 async function pushImages() {
   const btn = document.getElementById("pushImagesBtn");
-  btn.disabled = true; btn.textContent = "⏳ جاري رفع الصور...";
+  btn.disabled = true; btn.textContent = "جاري رفع الصور...";
   const res = await fetch(`${BASE}/api/sync/push-images`, {method:"POST"});
   const data = await res.json();
-  btn.disabled = false; btn.textContent = "🖼️ رفع صور المنتجات للموقع";
+  btn.disabled = false; btn.textContent = "رفع صور المنتجات للموقع";
   if (data.ok) {
     showAlert(
-      `✅ تم رفع ${data.uploaded} صورة على الموقع — تم تخطي ${data.skipped} (موجودة) — فشل ${data.failed} من أصل ${data.total} منتج`,
+      `تم رفع ${data.uploaded} صورة على الموقع — تم تخطي ${data.skipped} (موجودة) — فشل ${data.failed} من أصل ${data.total} منتج`,
       data.failed === 0 ? "success" : "info"
     );
   } else {
@@ -509,8 +509,8 @@ function showAlert(msg, type) {
   el.textContent = msg;
   const colors = {
     success: "bg-green-50 border border-green-200 text-green-800",
-    error:   "bg-red-50 border border-red-200 text-red-800",
-    info:    "bg-blue-50 border border-blue-200 text-blue-800",
+    error: "bg-red-50 border border-red-200 text-red-800",
+    info: "bg-blue-50 border border-blue-200 text-blue-800",
   };
   el.className = `rounded-2xl px-4 py-3 text-sm font-semibold ${colors[type]||colors.info}`;
   el.classList.remove("hidden");
@@ -553,7 +553,7 @@ setInterval(() => {
 async function cleanupCategories() {
   const btn = document.getElementById('cleanupCatsBtn');
   btn.disabled = true;
-  btn.innerHTML = '<span>⏳</span> جاري التنظيف...';
+  btn.innerHTML = '<span></span> جاري التنظيف...';
   try {
     const res = await fetch(`${BASE}/api/sync/cleanup-website-categories`, {
       method: 'POST', credentials: 'include',
@@ -563,18 +563,18 @@ async function cleanupCategories() {
     if (res.ok && data.ok) {
       showAlert(
         data.removed === 0
-          ? '✅ ممتاز! مفيش categories مكررة على الموقع.'
-          : `✅ تم حذف ${data.removed} category مكررة من ${data.groups} مجموعة بنجاح!`,
+          ? 'ممتاز! مفيش categories مكررة على الموقع.'
+          : `تم حذف ${data.removed} category مكررة من ${data.groups} مجموعة بنجاح!`,
         'success'
       );
     } else {
-      showAlert('❌ ' + (data.error || 'خطأ غير متوقع'), 'error');
+      showAlert('' + (data.error || 'خطأ غير متوقع'), 'error');
     }
   } catch(e) {
-    showAlert('❌ تعذّر الاتصال بالسيرفر', 'error');
+    showAlert('تعذّر الاتصال بالسيرفر', 'error');
   } finally {
     btn.disabled = false;
-    btn.innerHTML = '<span>🧹</span> تنظيف Categories المكررة';
+    btn.innerHTML = '<span></span> تنظيف Categories المكررة';
   }
 }
 

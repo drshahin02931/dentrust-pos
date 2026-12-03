@@ -5,28 +5,28 @@
   <div class="flex flex-wrap items-center justify-between gap-4">
     <div>
       <h1 class="text-2xl font-black text-gray-800 flex items-center gap-2">
-        <span>🏢</span> المستودع المركزي والشحنات
+        <span></span> المستودع المركزي والشحنات
       </h1>
       <p class="text-xs text-gray-500 mt-1">إدارة بضاعة المخزن الرئيسي، تعدد الشحنات والتكاليف، وتواريخ الصلاحية، وتحويل المقاسات للمحل</p>
     </div>
     <div class="flex flex-wrap items-center gap-2">
       <!-- Direct Excel Export Buttons -->
       <button type="button" onclick="downloadExcelFile('pricelist', this)" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 py-2.5 rounded-xl font-bold shadow flex items-center gap-1.5 text-sm transition-all cursor-pointer">
-        <span>📋</span>
+        <span></span>
         <span>قائمة أسعار (Excel)</span>
       </button>
       <button type="button" onclick="downloadExcelFile('warehouse_full', this)" class="bg-blue-800 hover:bg-blue-900 text-white px-3.5 py-2.5 rounded-xl font-bold shadow flex items-center gap-1.5 text-sm transition-all cursor-pointer">
-        <span>🏢</span>
+        <span></span>
         <span>جرد المخزن الشامل (Excel)</span>
       </button>
       <a href="<%= base %>/product-movements" class="bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold px-4 py-2.5 rounded-xl text-sm border border-indigo-200 transition-all flex items-center gap-1.5">
-        <span>📜</span> سجل الحركات
+        <span></span> سجل الحركات
       </a>
       <button onclick="openReturnFromStoreModal()" class="bg-amber-50 hover:bg-amber-100 text-amber-800 font-bold px-4 py-2.5 rounded-xl text-sm border border-amber-200 transition-all flex items-center gap-1.5">
-        <span>↩️</span> إرجاع بضاعة للمستودع
+        <span></span> إرجاع بضاعة للمستودع
       </button>
       <button onclick="openAddWarehouseModal()" class="bg-blue-700 hover:bg-blue-800 text-white font-bold px-5 py-2.5 rounded-xl text-sm shadow transition-all flex items-center gap-1.5">
-        <span>➕</span> إضافة صنف / شحنة للمستودع
+        <span></span> إضافة صنف / شحنة للمستودع
       </button>
     </div>
   </div>
@@ -35,7 +35,7 @@
   <div class="bg-gradient-to-l from-slate-900 via-blue-950 to-indigo-950 text-white rounded-3xl shadow-xl p-5 border border-white/10">
     <div class="flex items-center justify-between mb-4 border-b border-white/10 pb-3">
       <div class="flex items-center gap-2">
-        <span class="text-xl">💰</span>
+        <span class="text-xl"></span>
         <span class="font-bold text-sm text-blue-200">التقييم المالي الشامل لبضاعة المستودع</span>
       </div>
       <span class="text-xs bg-blue-500/30 text-blue-200 px-3 py-1 rounded-full border border-blue-400/30">مخزن رئيسي منفصل</span>
@@ -63,7 +63,7 @@
   <!-- Search and Filter Controls -->
   <div class="bg-white rounded-2xl shadow-sm border p-4 flex flex-wrap items-center gap-3">
     <div class="flex-1 min-w-[240px] relative">
-      <span class="absolute inset-y-0 right-3 flex items-center text-gray-400">🔍</span>
+      <span class="absolute inset-y-0 right-3 flex items-center text-gray-400"></span>
       <input id="whSearchInput" type="text" placeholder="ابحث باسم المنتج، المقاس، أو الباركود..."
         oninput="filterWarehouseTable()"
         class="w-full pl-4 pr-10 py-2.5 border rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-300"/>
@@ -79,7 +79,7 @@
       <option value="out_of_stock">رصيد صفر (نفذ)</option>
     </select>
     <button onclick="loadWarehouseData()" class="bg-gray-100 hover:bg-gray-200 text-gray-700 px-4 py-2.5 rounded-xl text-sm font-semibold transition-all">
-      🔄 تحديث
+      تحديث
     </button>
   </div>
 
@@ -108,7 +108,7 @@
       </table>
     </div>
     <div id="whNoData" class="hidden text-center py-12 text-gray-400">
-      <span class="text-3xl block mb-2">📦</span>
+      <span class="text-3xl block mb-2"></span>
       لا توجد أصناف تطابق البحث في المستودع
     </div>
   </div>
@@ -119,7 +119,7 @@
   <div class="bg-white rounded-3xl shadow-2xl w-full max-w-xl overflow-hidden animate-in fade-in zoom-in-95 duration-150">
     <div class="bg-gradient-to-r from-blue-700 to-indigo-800 text-white p-5 flex items-center justify-between">
       <div>
-        <h3 class="font-black text-lg flex items-center gap-2"><span>➕</span> إضافة بضاعة / شحنة للمستودع</h3>
+        <h3 class="font-black text-lg flex items-center gap-2"><span></span> إضافة بضاعة / شحنة للمستودع</h3>
         <p class="text-xs text-blue-200 mt-0.5">اختر صنفاً موجوداً في المحل أو أضف صنفاً جديداً للمستودع</p>
       </div>
       <button onclick="closeAddWarehouseModal()" class="text-white/70 hover:text-white text-2xl">✕</button>
@@ -128,10 +128,10 @@
     <!-- Mode Switcher Tabs -->
     <div class="flex border-b bg-gray-50 px-5 pt-3 gap-3 text-xs font-bold">
       <button type="button" id="tabModeShop" onclick="switchAddMode('shop')" class="pb-2.5 border-b-2 border-blue-600 text-blue-700 flex items-center gap-1.5 transition-all">
-        <span>⚡</span> منتج موجود في المحل (بحث فوري)
+        <span></span> منتج موجود في المحل (بحث فوري)
       </button>
       <button type="button" id="tabModeCustom" onclick="switchAddMode('custom')" class="pb-2.5 border-b-2 border-transparent text-gray-500 hover:text-gray-800 flex items-center gap-1.5 transition-all">
-        <span>✍️</span> صنف جديد بالكامل للمستودع
+        <span></span> صنف جديد بالكامل للمستودع
       </button>
     </div>
 
@@ -142,7 +142,7 @@
       <div id="sec-shop-search" class="space-y-1 relative">
         <label class="text-xs font-bold text-gray-700 block">ابحث في منتجات المحل (بالاسم أو الباركود): *</label>
         <div class="relative">
-          <span class="absolute inset-y-0 right-3 flex items-center text-gray-400">🔍</span>
+          <span class="absolute inset-y-0 right-3 flex items-center text-gray-400"></span>
           <input id="aw-search-input" type="text" autocomplete="off"
             placeholder="اكتب اسم المنتج أو الباركود لاختياره فوراً..."
             oninput="handleShopSearchInput(this.value)"
@@ -163,7 +163,7 @@
       <div id="aw-variants-section" class="hidden bg-blue-50/70 border border-blue-200 rounded-2xl p-4 space-y-3">
         <div class="flex items-center justify-between border-b border-blue-200/80 pb-2">
           <div class="flex items-center gap-1.5 text-xs font-bold text-blue-900">
-            <span>🎨</span> عناوين ومقاسات الصنف (حدد الوارد أو أضف مجموعة ومقاسات جديدة):
+            <span></span> عناوين ومقاسات الصنف (حدد الوارد أو أضف مجموعة ومقاسات جديدة):
           </div>
           <span class="text-xs text-blue-800 font-mono">إجمالي المقاسات: <strong id="aw-var-total-sum" class="font-bold">0</strong> قطعة</span>
         </div>
@@ -174,7 +174,7 @@
         <!-- Add New Group or Variant Controls -->
         <div class="bg-white p-3 rounded-xl border border-blue-200 space-y-2 text-xs">
           <div class="font-bold text-gray-700 flex items-center gap-1">
-            <span>➕</span> إضافة مقاس جديد / عنوان مجموعة جديد:
+            <span></span> إضافة مقاس جديد / عنوان مجموعة جديد:
           </div>
           <div class="flex flex-wrap items-center gap-2">
             <select id="aw-var-group-select" class="border border-blue-300 rounded-xl px-2.5 py-1.5 text-xs bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-400">
@@ -212,7 +212,7 @@
               class="flex-1 border rounded-xl px-3 py-2 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-300"/>
             <button type="button" onclick="generateWarehouseBarcode()"
               class="bg-amber-500 hover:bg-amber-600 text-white px-3 py-2 rounded-xl text-xs font-semibold whitespace-nowrap flex items-center gap-1 shadow-sm">
-              🎲 توليد
+              توليد
             </button>
           </div>
         </div>
@@ -234,7 +234,7 @@
           <div class="relative">
             <input id="aw-price" type="number" min="0" step="0.01" value="0.00"
               class="w-full border rounded-xl px-3 py-2 text-sm font-mono font-bold focus:outline-none focus:ring-2 focus:ring-blue-300"/>
-            <span id="aw-price-lock" class="hidden absolute left-3 top-2.5 text-xs text-gray-400 font-bold" title="سعر معتمد من المحل">🔒 موحد</span>
+            <span id="aw-price-lock" class="hidden absolute left-3 top-2.5 text-xs text-gray-400 font-bold" title="سعر معتمد من المحل">موحد</span>
           </div>
         </div>
       </div>
@@ -244,7 +244,7 @@
         <div class="flex items-center justify-between flex-wrap gap-2">
           <div>
             <label class="text-xs font-black text-blue-900 flex items-center gap-1.5">
-              <span>🎨</span> خيارات وتفاصيل الصنف (Variants مثل: A1, A2, A3 / المقاسات / الألوان):
+              <span></span> خيارات وتفاصيل الصنف (Variants مثل: A1, A2, A3 / المقاسات / الألوان):
             </label>
             <p class="text-[11px] text-gray-500">أضف درجات أو مقاسات الصنف مع تحديد كمية وسعر كل خيار (مثل المخزون تماماً)</p>
           </div>
@@ -255,7 +255,7 @@
 
         <!-- Quick Shade Presets for Dental Products -->
         <div class="flex items-center gap-1.5 flex-wrap pt-1">
-          <span class="text-[11px] font-bold text-gray-600">⚡ إضافة سريعة:</span>
+          <span class="text-[11px] font-bold text-gray-600">إضافة سريعة:</span>
           <button type="button" onclick="whCbAddPreset('composite')"
             class="text-[11px] bg-white hover:bg-blue-100 text-blue-700 border border-blue-300 font-bold px-2.5 py-1 rounded-lg transition-all shadow-2xs cursor-pointer">
             + درجات الكمبوزيت (A1, A2, A3, A3.5, B1, B2)
@@ -282,7 +282,7 @@
       <!-- Cost, Quantity & Expiry -->
       <div class="bg-gray-50 border rounded-2xl p-3.5 space-y-3">
         <div class="text-xs font-bold text-gray-700 border-b pb-2 flex items-center gap-1.5">
-          <span>📦</span> بيانات الشحنة والتكلفة الواردة:
+          <span></span> بيانات الشحنة والتكلفة الواردة:
         </div>
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
           <div>
@@ -308,12 +308,12 @@
         </div>
         <div class="grid grid-cols-2 gap-2 pt-2 border-t border-gray-200/70">
           <div>
-            <label class="text-xs font-bold text-purple-900 block mb-1">📦 أقل عدد جملة (اختياري)</label>
+            <label class="text-xs font-bold text-purple-900 block mb-1">أقل عدد جملة (اختياري)</label>
             <input id="aw-wholesale-min-qty" type="number" min="0" value="" placeholder="بدون جملة"
               class="w-full border border-purple-200 rounded-xl px-3 py-1.5 text-sm text-center font-mono font-bold text-purple-900 bg-purple-50/40 focus:outline-none focus:ring-2 focus:ring-purple-300"/>
           </div>
           <div>
-            <label class="text-xs font-bold text-purple-900 block mb-1">💰 سعر الجملة (اختياري)</label>
+            <label class="text-xs font-bold text-purple-900 block mb-1">سعر الجملة (اختياري)</label>
             <input id="aw-wholesale-price" type="number" min="0" step="0.01" value="" placeholder="0.00"
               class="w-full border border-purple-200 rounded-xl px-3 py-1.5 text-sm text-center font-mono font-bold text-purple-900 bg-purple-50/40 focus:outline-none focus:ring-2 focus:ring-purple-300"/>
           </div>
@@ -337,7 +337,7 @@
 
       <div class="flex gap-2 pt-2 border-t">
         <button type="submit" class="flex-1 bg-blue-700 hover:bg-blue-800 text-white font-bold py-2.5 rounded-xl text-sm shadow transition-all">
-          💾 حفظ الشحنة في المستودع
+          حفظ الشحنة في المستودع
         </button>
         <button type="button" onclick="closeAddWarehouseModal()" class="px-5 bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold py-2.5 rounded-xl text-sm">
           إلغاء
@@ -352,7 +352,7 @@
   <div class="bg-white rounded-3xl shadow-2xl w-full max-w-xl overflow-hidden animate-in fade-in zoom-in-95 duration-150">
     <div class="bg-gradient-to-r from-amber-600 via-orange-600 to-amber-700 text-white p-5 flex items-center justify-between">
       <div>
-        <h3 class="font-black text-lg flex items-center gap-2"><span>✏️</span> تعديل صنف المستودع وإدارة المقاسات</h3>
+        <h3 class="font-black text-lg flex items-center gap-2"><span></span> تعديل صنف المستودع وإدارة المقاسات</h3>
         <p class="text-xs text-amber-100 mt-0.5">تعديل الأرصدة، حذف المقاسات غير المرغوبة، أو إضافة مقاسات جديدة</p>
       </div>
       <button onclick="closeEditWarehouseModal()" class="text-white/70 hover:text-white text-2xl leading-none">✕</button>
@@ -395,12 +395,12 @@
 
       <div class="grid grid-cols-2 gap-3 bg-purple-50/60 border border-purple-200 rounded-2xl p-3">
         <div>
-          <label class="text-xs font-bold text-purple-900 block mb-1">📦 أقل عدد جملة (يتنقل للمحل)</label>
+          <label class="text-xs font-bold text-purple-900 block mb-1">أقل عدد جملة (يتنقل للمحل)</label>
           <input id="ew-wholesale-min-qty" type="number" min="0" value="" placeholder="بدون جملة"
             class="w-full border border-purple-200 rounded-xl px-3 py-1.5 text-sm font-mono font-bold text-purple-900 bg-white focus:outline-none focus:ring-2 focus:ring-purple-400"/>
         </div>
         <div>
-          <label class="text-xs font-bold text-purple-900 block mb-1">💰 سعر الجملة العام (EGP)</label>
+          <label class="text-xs font-bold text-purple-900 block mb-1">سعر الجملة العام (EGP)</label>
           <input id="ew-wholesale-price" type="number" min="0" step="0.01" value="" placeholder="0.00"
             class="w-full border border-purple-200 rounded-xl px-3 py-1.5 text-sm font-mono font-bold text-purple-900 bg-white focus:outline-none focus:ring-2 focus:ring-purple-400"/>
         </div>
@@ -417,7 +417,7 @@
       <div id="ew-batches-master-section" class="bg-gradient-to-br from-indigo-50/90 via-blue-50/70 to-purple-50/90 border-2 border-indigo-200 rounded-3xl p-4 space-y-3.5 shadow-sm">
         <div class="flex items-center justify-between border-b border-indigo-200/80 pb-2">
           <div class="flex items-center gap-2 text-xs font-black text-indigo-950">
-            <span>📦</span> شحنات الصنف بالمستودع (اضغط على الشحنة لاختيارها وتعديلها):
+            <span></span> شحنات الصنف بالمستودع (اضغط على الشحنة لاختيارها وتعديلها):
           </div>
           <span id="ew-batches-count-badge" class="text-[11px] font-black bg-indigo-200 text-indigo-900 px-2.5 py-0.5 rounded-full font-mono">0 شحنات</span>
         </div>
@@ -433,7 +433,7 @@
           
           <div class="flex items-center justify-between border-b border-gray-100 pb-2">
             <div class="flex items-center gap-2">
-              <span class="text-lg">🎯</span>
+              <span class="text-lg"></span>
               <div>
                 <span class="text-xs font-black text-indigo-900 block" id="ew-active-batch-title">شحنة محددة</span>
                 <span class="text-[10px] text-gray-500" id="ew-active-batch-sub">بيانات الشحنة وسعر التكلفة الحالية</span>
@@ -442,15 +442,15 @@
             <div class="flex items-center gap-1.5">
               <button type="button" onclick="transferActiveBatchToShop()" 
                 class="bg-blue-700 hover:bg-blue-800 text-white font-bold px-3 py-1.5 rounded-xl text-xs shadow transition-all flex items-center gap-1.5">
-                <span>🚚</span> تحويل هذه الشحنة للمحل
+                <span></span> تحويل هذه الشحنة للمحل
               </button>
               <button type="button" onclick="saveActiveBatchChanges()" 
                 class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-3 py-1.5 rounded-xl text-xs shadow transition-all flex items-center gap-1">
-                <span>💾</span> حفظ التعديل
+                <span></span> حفظ التعديل
               </button>
               <button type="button" onclick="deleteActiveBatch()" 
                 class="bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 font-bold px-2.5 py-1.5 rounded-xl text-xs transition-all flex items-center gap-1" title="حذف هذه الشحنة">
-                <span>🗑️</span>
+                <span></span>
               </button>
             </div>
           </div>
@@ -482,7 +482,7 @@
           <div id="ew-ab-variants-container" class="hidden bg-indigo-50/60 border border-indigo-200 rounded-2xl p-3 space-y-2.5">
             <div class="flex items-center justify-between border-b border-indigo-200/70 pb-1.5">
               <span class="text-xs font-bold text-indigo-900 flex items-center gap-1.5">
-                <span>🎨</span> مقاسات وكميات هذه الشحنة تحديداً:
+                <span></span> مقاسات وكميات هذه الشحنة تحديداً:
               </span>
               <span class="text-[10px] text-indigo-700 font-mono font-bold">إجمالي مقاسات الشحنة: <strong id="ew-ab-var-sum" class="font-bold">0</strong></span>
             </div>
@@ -492,7 +492,7 @@
             <div class="bg-white/95 p-3.5 rounded-2xl border-2 border-indigo-200/90 shadow-xs space-y-3 mt-1">
               <div class="flex items-center justify-between border-b border-indigo-100 pb-2">
                 <span class="text-xs font-black text-indigo-900 flex items-center gap-1.5">
-                  <span class="text-sm">✨</span> إضافة مقاس أو خاصية جديدة لهذا الصنف:
+                  <span class="text-sm"></span> إضافة مقاس أو خاصية جديدة لهذا الصنف:
                 </span>
                 <span class="text-[10px] text-gray-500 font-medium">اختر النوع أو أنشئ نوعاً جديداً</span>
               </div>
@@ -500,18 +500,18 @@
               <!-- Row 1: Attribute Group Selection & Custom Name -->
               <div class="space-y-1">
                 <div class="flex items-center justify-between">
-                  <label class="text-[11px] font-bold text-gray-700 block">📁 نوع الخاصية / التصنيف:</label>
+                  <label class="text-[11px] font-bold text-gray-700 block">نوع الخاصية / التصنيف:</label>
                   <button type="button" id="ew-del-group-btn" onclick="deleteCurrentVariantGroup()"
                     class="text-[10px] text-red-600 hover:text-red-800 font-bold px-2 py-0.5 rounded-lg border border-red-200 hover:bg-red-50 transition-all flex items-center gap-1 cursor-pointer"
                     title="حذف هذا النوع وكافة مقاساته التابعة له">
-                    <span>🗑️</span> حذف هذا النوع بالكامل
+                    <span></span> حذف هذا النوع بالكامل
                   </button>
                 </div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   <select id="ew-new-var-group-select" onchange="onEwNewVarGroupChange()"
                     class="w-full border-2 border-indigo-200 rounded-xl px-3 py-2 text-xs font-bold bg-indigo-50/40 text-indigo-950 focus:outline-none focus:ring-2 focus:ring-indigo-400">
                     <option value="المقاس">المقاس</option>
-                    <option value="__custom__">➕ إنشاء نوع / عنوان جديد...</option>
+                    <option value="__custom__">إنشاء نوع / عنوان جديد...</option>
                   </select>
                   <input type="text" id="ew-new-var-group-custom" placeholder="اسم النوع الجديد (مثال: اللون أو التركيز)"
                     class="hidden w-full border-2 border-indigo-300 rounded-xl px-3 py-2 text-xs font-bold bg-white text-indigo-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 placeholder-indigo-300 animate-in fade-in duration-150"/>
@@ -521,7 +521,7 @@
               <!-- Row 2: Value / Size Name, Quantity, and Action Button -->
               <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-end pt-1">
                 <div class="sm:col-span-6 space-y-1">
-                  <label class="text-[11px] font-bold text-gray-700 block">🏷️ اسم المقاس / الخيار الجديد:</label>
+                  <label class="text-[11px] font-bold text-gray-700 block">اسم المقاس / الخيار الجديد:</label>
                   <input type="text" id="ew-new-var-name" placeholder="مثال: XL أو أزرق أو 50ml"
                     class="w-full border-2 border-gray-200 rounded-xl px-3 py-2 text-xs font-bold text-gray-800 focus:outline-none focus:ring-2 focus:ring-indigo-400 bg-white"/>
                 </div>
@@ -533,7 +533,7 @@
                 <div class="sm:col-span-3">
                   <button type="button" onclick="addNewVariantToActiveBatch()"
                     class="w-full bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold py-2.5 px-3 rounded-xl shadow transition-all flex items-center justify-center gap-1.5 cursor-pointer">
-                    <span>➕</span> إضافة للشحنة
+                    <span></span> إضافة للشحنة
                   </button>
                 </div>
               </div>
@@ -544,7 +544,7 @@
           <div id="ew-enable-variants-box" class="hidden text-center p-2.5 bg-indigo-50/40 rounded-xl border border-dashed border-indigo-200">
             <button type="button" onclick="enableVariantsForCurrentItem()"
               class="text-xs font-bold text-indigo-700 hover:text-indigo-900 flex items-center justify-center gap-1.5 mx-auto">
-              <span>🎨</span> تفعيل نظام المقاسات والخيارات لهذا الصنف (إضافة مقاسات)
+              <span></span> تفعيل نظام المقاسات والخيارات لهذا الصنف (إضافة مقاسات)
             </button>
           </div>
 
@@ -558,7 +558,7 @@
         <!-- Add New Batch Section -->
         <div class="bg-white/90 p-3 rounded-2xl border border-indigo-200 space-y-2 text-xs">
           <div class="flex items-center justify-between font-bold text-indigo-900 border-b border-gray-100 pb-1.5">
-            <span class="flex items-center gap-1.5"><span>➕</span> إضافة شحنة جديدة لهذا الصنف:</span>
+            <span class="flex items-center gap-1.5"><span></span> إضافة شحنة جديدة لهذا الصنف:</span>
           </div>
           <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
             <input type="text" id="ew-new-batch-num" placeholder="عنوان الشحنة الجديدة"
@@ -595,14 +595,14 @@
 
       <div class="flex items-center justify-between gap-2 pt-3 border-t">
         <button type="button" onclick="deleteWarehouseItem()" class="bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 font-bold px-4 py-2.5 rounded-xl text-xs transition-all flex items-center gap-1">
-          <span>🗑️</span> حذف الصنف بالكامل
+          <span></span> حذف الصنف بالكامل
         </button>
         <div class="flex gap-2">
           <button type="button" onclick="closeEditWarehouseModal()" class="px-4 bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold py-2.5 rounded-xl text-xs">
             إلغاء
           </button>
           <button type="submit" class="bg-amber-600 hover:bg-amber-700 text-white font-bold px-6 py-2.5 rounded-xl text-sm shadow transition-all flex items-center gap-1.5">
-            <span>💾</span> حفظ التعديلات
+            <span></span> حفظ التعديلات
           </button>
         </div>
       </div>
@@ -615,7 +615,7 @@
   <div class="bg-white rounded-3xl shadow-2xl w-full max-w-lg overflow-hidden animate-in fade-in zoom-in-95 duration-150">
     <div class="bg-gradient-to-r from-blue-700 to-indigo-800 text-white p-5 flex items-center justify-between">
       <div>
-        <h3 class="font-black text-lg flex items-center gap-2"><span>🚚</span> تحويل بضاعة للمحل</h3>
+        <h3 class="font-black text-lg flex items-center gap-2"><span></span> تحويل بضاعة للمحل</h3>
         <p id="tr-prod-name" class="text-xs text-blue-200 mt-0.5 font-medium"></p>
       </div>
       <button onclick="closeTransferModal()" class="text-white/70 hover:text-white text-2xl leading-none">✕</button>
@@ -633,11 +633,11 @@
         <label class="text-xs font-bold text-gray-700 block">شحنة الصرف بالمستودع:</label>
         <select id="tr-batch-select" onchange="onBatchSelectChange()"
           class="w-full border rounded-xl px-3 py-2 text-xs font-medium bg-white focus:outline-none focus:ring-2 focus:ring-blue-300">
-          <option value="">⚡ تلقائي (الأقرب صلاحية والأقدم - FIFO)</option>
+          <option value="">تلقائي (الأقرب صلاحية والأقدم - FIFO)</option>
         </select>
         <div id="tr-batch-info-badge" class="bg-indigo-50/70 border border-indigo-200 rounded-xl px-3 py-2 text-xs flex items-center justify-between font-bold text-indigo-950">
-          <span>💵 سعر الشراء: <strong id="tr-batch-cost-val" class="font-mono text-amber-700 font-black">0.00</strong> ج</span>
-          <span>📅 تاريخ الصلاحية: <strong id="tr-batch-exp-val" class="font-mono text-indigo-800 font-black">بدون (0)</strong></span>
+          <span>سعر الشراء: <strong id="tr-batch-cost-val" class="font-mono text-amber-700 font-black">0.00</strong> ج</span>
+          <span>تاريخ الصلاحية: <strong id="tr-batch-exp-val" class="font-mono text-indigo-800 font-black">بدون (0)</strong></span>
         </div>
       </div>
 
@@ -678,7 +678,7 @@
       </div>
 
       <div class="bg-blue-50 border border-blue-200 rounded-xl p-3 text-xs text-blue-800 leading-relaxed">
-        ℹ️ عند تأكيد التحويل: سيتم خصم الكمية من المستودع فوراً وإضافتها لمخزن المحل وتحديث الموقع الإلكتروني وتتبع التكلفة تلقائياً.
+        عند تأكيد التحويل: سيتم خصم الكمية من المستودع فوراً وإضافتها لمخزن المحل وتحديث الموقع الإلكتروني وتتبع التكلفة تلقائياً.
       </div>
 
       <p id="trError" class="hidden bg-red-50 text-red-700 text-xs rounded-xl p-2.5 text-center font-semibold"></p>
@@ -686,7 +686,7 @@
 
     <div class="p-4 border-t bg-gray-50 flex gap-2">
       <button id="trConfirmBtn" onclick="confirmTransferToStore()" class="flex-1 bg-blue-700 hover:bg-blue-800 text-white font-bold py-3 rounded-xl text-sm shadow transition-all">
-        ✅ تأكيد تحويل الكمية للمحل
+        تأكيد تحويل الكمية للمحل
       </button>
       <button onclick="closeTransferModal()" class="px-5 bg-white border hover:bg-gray-100 text-gray-700 font-bold py-3 rounded-xl text-sm">
         إلغاء
@@ -700,7 +700,7 @@
   <div class="bg-white rounded-3xl shadow-2xl w-full max-w-lg overflow-hidden animate-in fade-in zoom-in-95 duration-150">
     <div class="bg-gradient-to-r from-amber-600 to-orange-700 text-white p-5 flex items-center justify-between">
       <div>
-        <h3 class="font-black text-lg flex items-center gap-2"><span>↩️</span> إرجاع بضاعة من المحل إلى المستودع</h3>
+        <h3 class="font-black text-lg flex items-center gap-2"><span></span> إرجاع بضاعة من المحل إلى المستودع</h3>
         <p class="text-xs text-amber-100 mt-0.5">إعادة كميات راكدة أو فائضة من المحل إلى المستودع الرئيسي</p>
       </div>
       <button onclick="closeReturnModal()" class="text-white/70 hover:text-white text-2xl leading-none">✕</button>
@@ -743,7 +743,7 @@
 
       <div class="flex gap-2 pt-2 border-t">
         <button type="submit" class="flex-1 bg-amber-600 hover:bg-amber-700 text-white font-bold py-3 rounded-xl text-sm shadow transition-all">
-          ✅ تأكيد الإرجاع للمستودع
+          تأكيد الإرجاع للمستودع
         </button>
         <button type="button" onclick="closeReturnModal()" class="px-5 bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold py-3 rounded-xl text-sm">
           إلغاء
@@ -758,7 +758,7 @@
   <div class="bg-white rounded-3xl shadow-2xl w-full max-w-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150">
     <div class="bg-gradient-to-r from-indigo-700 via-blue-800 to-indigo-900 text-white p-5 flex items-center justify-between">
       <div>
-        <h3 class="font-black text-lg flex items-center gap-2"><span>📊</span> جدول مقارنة مقاسات المستودع ومخزون المحل</h3>
+        <h3 class="font-black text-lg flex items-center gap-2"><span></span> جدول مقارنة مقاسات المستودع ومخزون المحل</h3>
         <p id="cmp-prod-name" class="text-xs text-indigo-200 mt-0.5 font-medium"></p>
       </div>
       <button onclick="closeVariantCompareModal()" class="text-white/70 hover:text-white text-2xl leading-none">✕</button>
@@ -770,9 +770,9 @@
           <thead class="bg-gray-50 font-bold text-gray-700 border-b">
             <tr>
               <th class="p-3">المقاس / الخيار</th>
-              <th class="p-3 text-center">🏢 المتاح بالمستودع</th>
-              <th class="p-3 text-center">🏬 المتاح بالمحل</th>
-              <th class="p-3 text-center">📦 إجمالي المخزون</th>
+              <th class="p-3 text-center">المتاح بالمستودع</th>
+              <th class="p-3 text-center">المتاح بالمحل</th>
+              <th class="p-3 text-center">إجمالي المخزون</th>
               <th class="p-3 text-center">حالة التوفر</th>
               <th class="p-3 text-center">إجراء سريع</th>
             </tr>
@@ -782,7 +782,7 @@
       </div>
 
       <div class="bg-indigo-50 border border-indigo-200 rounded-2xl p-3 text-xs text-indigo-900 flex items-center justify-between">
-        <span class="font-bold">💡 نصيحة: المقاسات ذات اللون الأحمر 🔴 نافدة في المحل، اضغط "تحويل للمحل" لتوريدها فوراً.</span>
+        <span class="font-bold">نصيحة: المقاسات ذات اللون الأحمر نافدة في المحل، اضغط "تحويل للمحل" لتوريدها فوراً.</span>
       </div>
     </div>
 
@@ -866,11 +866,11 @@ function renderWarehouseTable(items) {
             const sStock = shopCbv[o]?.stock != null ? shopCbv[o]?.stock : 0;
             const isLowInShop = sStock <= 0;
             return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] font-mono border ${isLowInShop ? 'bg-amber-50 text-amber-800 border-amber-300' : 'bg-blue-50 text-blue-800 border-blue-200'}">
-              <strong>${o}:</strong> <span title="مستودع">🏢${wStock}</span> | <span title="محل" class="${isLowInShop ? 'text-red-600 font-bold' : ''}">🏬${sStock}</span>
+              <strong>${o}:</strong> <span title="مستودع">${wStock}</span> | <span title="محل" class="${isLowInShop ? 'text-red-600 font-bold' : ''}">${sStock}</span>
             </span>`;
           }).join('') +
           `<button type="button" onclick="openVariantCompareModal(${i.id})" class="px-2 py-0.5 rounded-lg text-[11px] font-bold bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 transition-all flex items-center gap-1">
-            <span>📊</span> مقارنة المقاسات (${opts.length})
+            <span></span> مقارنة المقاسات (${opts.length})
           </button>` +
           `</div>`;
       }
@@ -879,8 +879,8 @@ function renderWarehouseTable(items) {
     // Batches count badge
     const batchCount = (i.batches || []).length;
     const batchesBadge = batchCount > 1 
-      ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-purple-50 text-purple-700 border border-purple-200">📦 ${batchCount} شحنات</span>`
-      : (i.expiry_date ? `<span class="text-xs text-gray-500 font-mono">📅 ${i.expiry_date}</span>` : '<span class="text-gray-300 text-xs">—</span>');
+      ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-purple-50 text-purple-700 border border-purple-200">${batchCount} شحنات</span>`
+      : (i.expiry_date ? `<span class="text-xs text-gray-500 font-mono">${i.expiry_date}</span>` : '<span class="text-gray-300 text-xs">—</span>');
 
     return `
       <tr class="hover:bg-gray-50 transition-colors">
@@ -912,15 +912,15 @@ function renderWarehouseTable(items) {
           <div class="flex items-center justify-center gap-1.5 flex-wrap">
             <button onclick="openTransferModal(${i.id})" ${whStock <= 0 ? 'disabled' : ''}
               class="bg-blue-600 hover:bg-blue-700 disabled:opacity-40 text-white font-bold px-3 py-1.5 rounded-xl text-xs shadow-sm transition-all flex items-center gap-1">
-              <span>🚚</span> تحويل للمحل
+              <span></span> تحويل للمحل
             </button>
             <button onclick="openEditWarehouseModal(${i.id})" title="تعديل الصنف والمقاسات"
               class="bg-amber-50 hover:bg-amber-100 text-amber-800 font-bold px-2.5 py-1.5 rounded-xl text-xs border border-amber-200 transition-all flex items-center gap-1">
-              <span>✏️</span> تعديل
+              <span></span> تعديل
             </button>
             <button onclick="openAddBatchModal(${i.id})" title="إضافة شحنة جديدة"
               class="bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold p-1.5 rounded-xl text-xs transition-all">
-              ➕
+              
             </button>
           </div>
         </td>
@@ -1174,12 +1174,12 @@ function whCbRender() {
 
     const optRows = labels.map(label => {
       const o = opts[label];
-      const stockVal     = o.stock !== null && o.stock !== undefined ? o.stock : "";
-      const minVal       = o.min_stock !== null && o.min_stock !== undefined && o.min_stock > 0 ? o.min_stock : "";
-      const costVal      = o.cost_price !== null && o.cost_price !== undefined ? o.cost_price : "";
-      const saleVal      = o.sale_price !== null && o.sale_price !== undefined ? o.sale_price : "";
+      const stockVal = o.stock !== null && o.stock !== undefined ? o.stock : "";
+      const minVal = o.min_stock !== null && o.min_stock !== undefined && o.min_stock > 0 ? o.min_stock : "";
+      const costVal = o.cost_price !== null && o.cost_price !== undefined ? o.cost_price : "";
+      const saleVal = o.sale_price !== null && o.sale_price !== undefined ? o.sale_price : "";
       const wholesaleVal = (o.wholesale_price !== null && o.wholesale_price !== undefined && o.wholesale_price > 0) ? o.wholesale_price : "";
-      const isExclBulk   = !!o.exclude_from_bulk;
+      const isExclBulk = !!o.exclude_from_bulk;
 
       return `
         <div class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl border border-blue-100 bg-white shadow-2xs">
@@ -1254,7 +1254,7 @@ function whCbRender() {
       <div class="rounded-2xl border border-blue-200 bg-blue-50/40 overflow-hidden">
         <div class="flex items-center gap-2 px-3.5 py-2.5 bg-white border-b border-blue-200">
           <span class="text-xs font-black text-blue-800 flex-1 flex items-center gap-1.5">
-            <span>🏷️</span> ${cat}
+            <span></span> ${cat}
           </span>
           <button type="button" onclick="whCbRemoveCategory('${cat.replace(/'/g,"\\'")}')"
             class="text-gray-400 hover:text-red-500 text-lg leading-none font-bold">×</button>
@@ -1394,7 +1394,7 @@ function selectShopProduct(p) {
   document.getElementById('aw-search-input').value = '';
   document.getElementById('aw-shop-prod-id').value = p.id;
 
-  document.getElementById('aw-selected-name').textContent = `✅ ${p.product_name}`;
+  document.getElementById('aw-selected-name').textContent = `${p.product_name}`;
   document.getElementById('aw-selected-details').textContent = `القسم: ${p.category || 'عام'} • سعر البيع بالمحل: ${parseFloat(p.sale_price||0).toFixed(2)} ج • رصيد المحل الحالي: ${p.quantity || 0} قطعة`;
   document.getElementById('aw-selected-badge').classList.remove('hidden');
 
@@ -1439,7 +1439,7 @@ function selectShopProduct(p) {
         return `
           <div class="bg-white p-3 rounded-2xl border border-blue-200 shadow-sm space-y-2">
             <div class="text-xs font-bold text-blue-900 border-b border-gray-100 pb-1.5 flex items-center gap-1">
-              <span class="text-blue-600">📂</span> مجموعة: ${grpName}
+              <span class="text-blue-600"></span> مجموعة: ${grpName}
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2" id="grp-grid-${CSS.escape(grpName)}">
               ${optKeys.map(opt => {
@@ -1477,7 +1477,7 @@ function selectShopProduct(p) {
       varGrid.innerHTML = `
         <div class="bg-white p-3 rounded-2xl border border-blue-200 shadow-sm space-y-2">
           <div class="text-xs font-bold text-blue-900 border-b border-gray-100 pb-1.5 flex items-center gap-1">
-            <span class="text-blue-600">📂</span> مجموعة المقاسات العامة
+            <span class="text-blue-600"></span> مجموعة المقاسات العامة
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2" id="grp-grid-عام">
             ${topKeys.map(opt => {
@@ -1568,7 +1568,7 @@ function addNewAwVariant() {
     grpCard.className = 'bg-white p-3 rounded-2xl border border-blue-200 shadow-sm space-y-2 animate-in fade-in duration-150';
     grpCard.innerHTML = `
       <div class="text-xs font-bold text-blue-900 border-b border-gray-100 pb-1.5 flex items-center gap-1">
-        <span class="text-blue-600">📂</span> مجموعة: ${targetGroup}
+        <span class="text-blue-600"></span> مجموعة: ${targetGroup}
       </div>
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-2" id="grp-grid-${targetGroup.replace(/"/g, '&quot;')}"></div>
     `;
@@ -1591,7 +1591,7 @@ function addNewAwVariant() {
   card.className = 'bg-emerald-50/70 p-2.5 rounded-xl border border-emerald-300 flex items-center justify-between gap-2 flex-wrap shadow-sm animate-in fade-in duration-150';
   card.innerHTML = `
     <div>
-      <span class="text-xs font-bold text-emerald-900 block flex items-center gap-1">✨ ${optName}</span>
+      <span class="text-xs font-bold text-emerald-900 block flex items-center gap-1">${optName}</span>
       <span class="text-[10px] text-emerald-700 font-semibold">مضاف حديثاً</span>
     </div>
     <div class="flex items-center gap-1.5 flex-wrap">
@@ -1733,7 +1733,7 @@ async function submitAddWarehouseItem(e) {
 
     closeAddWarehouseModal();
     await loadWarehouseData();
-    alert('✅ تم حفظ الصنف والشحنة في المستودع بنجاح مع توزيع المجموعات والمقاسات!');
+    alert('تم حفظ الصنف والشحنة في المستودع بنجاح مع توزيع المجموعات والمقاسات!');
   } catch (err) {
     errEl.textContent = err.message;
     errEl.classList.remove('hidden');
@@ -1844,12 +1844,12 @@ function renderWhBatchesUI(batches) {
       <button type="button" onclick="selectActiveWhBatch(${b.id})" id="batch-tab-btn-${b.id}"
         class="batch-selector-pill flex-shrink-0 text-right p-2.5 rounded-2xl border-2 transition-all cursor-pointer font-medium text-xs space-y-0.5 bg-white border-gray-200 hover:border-indigo-400 hover:bg-indigo-50/40">
         <div class="flex items-center gap-1.5 justify-between">
-          <span class="font-bold text-gray-900">${isLatest ? '🟢' : '📦'} ${bNum}</span>
+          <span class="font-bold text-gray-900">${isLatest ? '' : ''} ${bNum}</span>
           <span class="text-[10px] font-mono font-black px-1.5 py-0.5 rounded-lg bg-indigo-100 text-indigo-800">${bQty} قطعة</span>
         </div>
         <div class="flex items-center gap-2 text-[10px] text-gray-500 pt-0.5">
           <span class="font-bold text-amber-700 font-mono">${bCost} ج</span>
-          ${bNotes ? `<span class="truncate max-w-[120px] text-gray-600 bg-gray-100 px-1 rounded">📝 ${bNotes}</span>` : ''}
+          ${bNotes ? `<span class="truncate max-w-[120px] text-gray-600 bg-gray-100 px-1 rounded">${bNotes}</span>` : ''}
         </div>
       </button>
     `;
@@ -1943,12 +1943,12 @@ function syncActiveBatchToMemory() {
     const bCost = parseFloat(b.cost_price || 0).toFixed(2);
     pillBtn.innerHTML = `
       <div class="flex items-center gap-1.5 justify-between">
-        <span class="font-bold text-gray-900">${isLatest ? '🟢' : '📦'} ${bNum}</span>
+        <span class="font-bold text-gray-900">${isLatest ? '' : ''} ${bNum}</span>
         <span class="text-[10px] font-mono font-black px-1.5 py-0.5 rounded-lg bg-indigo-100 text-indigo-800">${bQty} قطعة</span>
       </div>
       <div class="flex items-center gap-2 text-[10px] text-gray-500 pt-0.5">
         <span class="font-bold text-amber-700 font-mono">${bCost} ج</span>
-        ${bNotes ? `<span class="truncate max-w-[120px] text-gray-600 bg-gray-100 px-1 rounded">📝 ${bNotes}</span>` : ''}
+        ${bNotes ? `<span class="truncate max-w-[120px] text-gray-600 bg-gray-100 px-1 rounded">${bNotes}</span>` : ''}
       </div>
     `;
   }
@@ -2003,7 +2003,7 @@ function selectActiveWhBatch(batchId) {
     if (!distinctGroups.includes('المقاس')) distinctGroups.unshift('المقاس');
     const grpSelect = document.getElementById('ew-new-var-group-select');
     if (grpSelect) {
-      grpSelect.innerHTML = distinctGroups.map(g => `<option value="${g}">${g}</option>`).join('') + '<option value="__custom__">➕ نوع / عنوان جديد...</option>';
+      grpSelect.innerHTML = distinctGroups.map(g => `<option value="${g}">${g}</option>`).join('') + '<option value="__custom__">نوع / عنوان جديد...</option>';
     }
 
     // Read batch's own variants or initialize cleanly
@@ -2278,12 +2278,12 @@ async function saveActiveBatchChanges(silent = false) {
     await Promise.all(savePromises);
     await loadWarehouseData();
     if (!silent) {
-      alert('✅ تم حفظ تعديلات الشحنات والمقاسات بنجاح!');
+      alert('تم حفظ تعديلات الشحنات والمقاسات بنجاح!');
       if (_currentEditingWhItem) loadAndRenderWhBatches(_currentEditingWhItem.id);
     }
     return true;
   } catch (err) {
-    if (!silent) alert('❌ خطأ: ' + err.message);
+    if (!silent) alert('خطأ: ' + err.message);
     return false;
   }
 }
@@ -2305,10 +2305,10 @@ async function deleteActiveBatch() {
     }
     _activeBatchId = null;
     await loadWarehouseData();
-    alert('🗑️ تم حذف الشحنة بنجاح!');
+    alert('تم حذف الشحنة بنجاح!');
     if (_currentEditingWhItem) loadAndRenderWhBatches(_currentEditingWhItem.id);
   } catch (err) {
-    alert('❌ خطأ: ' + err.message);
+    alert('خطأ: ' + err.message);
   }
 }
 
@@ -2356,10 +2356,10 @@ async function addNewWhBatch() {
       _activeBatchId = data.batch.id;
     }
     await loadWarehouseData();
-    alert('✅ تمت إضافة الشحنة الجديدة بنجاح!');
+    alert('تمت إضافة الشحنة الجديدة بنجاح!');
     loadAndRenderWhBatches(_currentEditingWhItem.id);
   } catch (err) {
-    alert('❌ خطأ: ' + err.message);
+    alert('خطأ: ' + err.message);
   }
 }
 
@@ -2413,7 +2413,7 @@ async function submitEditWarehouseItem(e) {
 
     closeEditWarehouseModal();
     await loadWarehouseData();
-    alert('✅ تم حفظ كافة تعديلات الصنف والشحنات والمقاسات بنجاح!');
+    alert('تم حفظ كافة تعديلات الصنف والشحنات والمقاسات بنجاح!');
   } catch (err) {
     errEl.textContent = err.message;
     errEl.classList.remove('hidden');
@@ -2433,9 +2433,9 @@ async function deleteWarehouseItem() {
 
     closeEditWarehouseModal();
     await loadWarehouseData();
-    alert('✅ تم حذف الصنف من المستودع بنجاح');
+    alert('تم حذف الصنف من المستودع بنجاح');
   } catch (err) {
-    alert('❌ خطأ: ' + err.message);
+    alert('خطأ: ' + err.message);
   }
 }
 
@@ -2495,11 +2495,11 @@ function openVariantCompareModal(itemId) {
 
       let statusBadge = '';
       if (sQty <= 0) {
-        statusBadge = `<span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-red-100 text-red-700 border border-red-200">🔴 نافد بالمحل</span>`;
+        statusBadge = `<span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-red-100 text-red-700 border border-red-200">نافد بالمحل</span>`;
       } else if (sQty <= 2) {
-        statusBadge = `<span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-200">🟡 كمية منخفضة</span>`;
+        statusBadge = `<span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-200">كمية منخفضة</span>`;
       } else {
-        statusBadge = `<span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">🟢 متوفر بالمحل</span>`;
+        statusBadge = `<span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">متوفر بالمحل</span>`;
       }
 
       return `
@@ -2517,7 +2517,7 @@ function openVariantCompareModal(itemId) {
           <td class="p-3 text-center">
             <button onclick="quickTransferSpecificVariant(${item.id}, '${rawKey.replace(/'/g, "\\'")}', ${wQty})" ${wQty <= 0 ? 'disabled' : ''}
               class="bg-blue-600 hover:bg-blue-700 disabled:opacity-30 text-white font-bold px-3 py-1 rounded-xl text-xs shadow-sm transition-all flex items-center gap-1 mx-auto">
-              <span>🚚</span> تحويل للمحل
+              <span></span> تحويل للمحل
             </button>
           </td>
         </tr>
@@ -2546,12 +2546,12 @@ function openTransferModal(itemId, initialBatchId = null) {
   // Populate Batches Selector
   const bSelect = document.getElementById('tr-batch-select');
   const batches = item.batches || [];
-  bSelect.innerHTML = '<option value="">⚡ تلقائي (الأقرب صلاحية والأقدم - FIFO)</option>' +
+  bSelect.innerHTML = '<option value="">تلقائي (الأقرب صلاحية والأقدم - FIFO)</option>' +
     batches.map(b => {
       const expStr = b.expiry_date ? `صلاحية: ${b.expiry_date}` : 'صلاحية: بدون (0)';
       const costStr = `${parseFloat(b.cost_price || 0).toFixed(2)} ج`;
       const numStr = b.batch_number || `شحنة #${b.id}`;
-      return `<option value="${b.id}">📦 ${numStr} (متاح: ${b.quantity} | تكلفة: ${costStr} | ${expStr})</option>`;
+      return `<option value="${b.id}">${numStr} (متاح: ${b.quantity} | تكلفة: ${costStr} | ${expStr})</option>`;
     }).join('');
 
   if (initialBatchId && batches.some(b => String(b.id) === String(initialBatchId))) {
@@ -2715,7 +2715,7 @@ async function confirmTransferToStore() {
 
     closeTransferModal();
     await loadWarehouseData();
-    alert(`✅ تم تحويل ${qty} قطعة إلى المحل بنجاح وتحديث الموقع الإلكتروني والتكلفة!`);
+    alert(`تم تحويل ${qty} قطعة إلى المحل بنجاح وتحديث الموقع الإلكتروني والتكلفة!`);
   } catch (err) {
     errEl.textContent = err.message;
     errEl.classList.remove('hidden');
@@ -2812,7 +2812,7 @@ async function submitReturnToWarehouse(e) {
 
     closeReturnModal();
     await loadWarehouseData();
-    alert(`✅ تم إرجاع ${qty} قطعة من المحل إلى المستودع بنجاح!`);
+    alert(`تم إرجاع ${qty} قطعة من المحل إلى المستودع بنجاح!`);
   } catch (err) {
     errEl.textContent = err.message;
     errEl.classList.remove('hidden');
@@ -2855,7 +2855,7 @@ async function downloadExcelFile(type, btn) {
 
   if (btn) {
     btn.disabled = true;
-    btn.innerHTML = '<span>⏳</span><span>جارٍ التجهيز...</span>';
+    btn.innerHTML = '<span></span><span>جارٍ التجهيز...</span>';
   }
 
   try {
@@ -2877,7 +2877,7 @@ async function downloadExcelFile(type, btn) {
         return;
       }
 
-      if (btn) btn.innerHTML = '<span>⏳</span><span>جارٍ حفظ الملف...</span>';
+      if (btn) btn.innerHTML = '<span></span><span>جارٍ حفظ الملف...</span>';
 
       const res = await fetch(`<%= base %>/api/export/excel?type=${type}`);
       if (!res.ok) throw new Error('تعذر جلب الملف من السيرفر (كود ' + res.status + ')');
@@ -2887,12 +2887,12 @@ async function downloadExcelFile(type, btn) {
       await writableStream.write(blob);
       await writableStream.close();
 
-      alert('✅ تم حفظ ملف الإكسيل بنجاح على جهازك!');
+      alert('تم حفظ ملف الإكسيل بنجاح على جهازك!');
       return;
     }
 
     // 2. Fallback for Mobile / other browsers
-    if (btn) btn.innerHTML = '<span>⏳</span><span>جارٍ التنزيل...</span>';
+    if (btn) btn.innerHTML = '<span></span><span>جارٍ التنزيل...</span>';
     const res = await fetch(`<%= base %>/api/export/excel?type=${type}`);
     if (!res.ok) throw new Error('تعذر جلب الملف من السيرفر (كود ' + res.status + ')');
     const blob = await res.blob();

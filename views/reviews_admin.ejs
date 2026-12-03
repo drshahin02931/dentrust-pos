@@ -2,7 +2,7 @@
 <div class="max-w-6xl mx-auto space-y-5">
   <div class="flex flex-wrap items-center justify-between gap-3">
     <div>
-      <h1 class="text-2xl font-black text-gray-800">⭐ تقييمات العملاء ومكافآت الواتساب</h1>
+      <h1 class="text-2xl font-black text-gray-800">تقييمات العملاء ومكافآت الواتساب</h1>
       <p class="text-sm text-gray-500 mt-0.5">راجع تعليقات الدكاترة وأرسل كود خصم صالح 30 يوم بضغطة زر على الواتساب</p>
     </div>
     <div class="flex gap-2">
@@ -20,7 +20,7 @@
 <div id="rewardModal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
   <div class="bg-white rounded-2xl w-full max-w-md shadow-2xl overflow-hidden">
     <div class="p-5 bg-gradient-to-r from-[#10246b] to-[#521959] text-white flex items-center justify-between">
-      <h3 class="font-bold text-lg">🎁 إنشاء وإرسال برومو 30 يوم</h3>
+      <h3 class="font-bold text-lg">إنشاء وإرسال برومو 30 يوم</h3>
       <button onclick="closeRewardModal()" class="text-white/80 hover:text-white text-2xl leading-none">×</button>
     </div>
     <div class="p-5 space-y-4">
@@ -41,7 +41,7 @@
         <label class="text-xs font-bold text-gray-600 block mb-1">كود الخصم</label>
         <div class="flex gap-2">
           <input id="rw-code" type="text" dir="ltr" class="flex-1 border rounded-xl px-3 py-2 text-sm font-mono uppercase"/>
-          <button type="button" onclick="regenReviewCode()" class="bg-purple-100 hover:bg-purple-200 text-purple-800 font-bold px-3 rounded-xl text-xs whitespace-nowrap">🎲 توليد عشوائي</button>
+          <button type="button" onclick="regenReviewCode()" class="bg-purple-100 hover:bg-purple-200 text-purple-800 font-bold px-3 rounded-xl text-xs whitespace-nowrap">توليد عشوائي</button>
         </div>
       </div>
 
@@ -67,7 +67,7 @@
 
       <div class="flex gap-2 pt-1">
         <button onclick="submitRewardPromo()" id="rw-submit-btn" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 rounded-xl text-sm">
-          📲 حفظ وإرسال واتساب
+          حفظ وإرسال واتساب
         </button>
         <button onclick="closeRewardModal()" class="bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold px-4 py-2.5 rounded-xl text-sm">إلغاء</button>
       </div>
@@ -112,18 +112,18 @@ function renderReviews() {
   document.getElementById("noReviews").classList.add("hidden");
 
   container.innerHTML = list.map(r => {
-    const stars = "⭐".repeat(Math.max(1, Math.min(5, Number(r.rating || 5))));
+    const stars = "".repeat(Math.max(1, Math.min(5, Number(r.rating || 5))));
     const dateStr = r.created_at ? new Date(r.created_at).toLocaleString("ar-EG") : "—";
     const orderBadge = r.order_id ? `<span class="text-[11px] bg-blue-50 text-blue-700 px-2 py-0.5 rounded-full font-bold">طلب #${r.order_id}</span>` : "";
     const prodLabel = r.product_name || "تقييم للموقع";
     const rewardBlock = r.reward_promo_code
       ? `<div class="bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-2 flex items-center justify-between">
-           <span class="text-xs font-bold text-emerald-800">✅ تم إرسال برومو: <span class="font-mono">${r.reward_promo_code}</span></span>
+           <span class="text-xs font-bold text-emerald-800">تم إرسال برومو: <span class="font-mono">${r.reward_promo_code}</span></span>
            <span class="text-[10px] text-emerald-600">${r.reward_sent_at ? new Date(r.reward_sent_at).toLocaleDateString("ar-EG") : ""}</span>
          </div>`
       : `<button onclick='openRewardModal(${JSON.stringify(JSON.stringify(r))})'
            class="w-full bg-gradient-to-r from-[#10246b] to-[#521959] hover:opacity-95 text-white font-bold py-2.5 rounded-xl text-xs flex items-center justify-center gap-1.5">
-           🎁 إنشاء وإرسال برومو (30 يوم)
+           إنشاء وإرسال برومو (30 يوم)
          </button>`;
 
     return `<div class="bg-white rounded-2xl border shadow-sm p-4 space-y-3 flex flex-col justify-between">

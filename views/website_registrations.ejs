@@ -5,14 +5,14 @@
   <div class="flex flex-wrap items-center justify-between gap-3">
     <div>
       <h1 class="text-2xl font-black text-gray-800 flex items-center gap-2">
-        <span>🔑 تسجيل دخول عملاء الموقع</span>
+        <span>تسجيل دخول عملاء الموقع</span>
         <span class="text-xs bg-emerald-100 text-emerald-800 font-bold px-2.5 py-1 rounded-full">إدارة الحسابات وكلمات المرور</span>
       </h1>
       <p class="text-xs text-gray-500 mt-1">صفحة مخصصة لإدارة حسابات الأطباء المسجلين على الموقع، الأكواد الطبية (6 أرقام)، أرقام الهواتف، وتصفير كلمة المرور إلى 1234567 فوراً.</p>
     </div>
     <div class="flex items-center gap-2">
       <button onclick="loadRegistrations()" class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl flex items-center gap-1.5 transition-all shadow-sm">
-        🔄 تحديث البيانات
+        تحديث البيانات
       </button>
     </div>
   </div>
@@ -25,11 +25,11 @@
     </div>
     <div class="bg-white border rounded-2xl p-4 text-center shadow-sm">
       <div id="cnt-orders" class="text-2xl font-black text-emerald-600">—</div>
-      <div class="text-xs text-emerald-600 mt-0.5">🛒 أجروا طلبات شراء</div>
+      <div class="text-xs text-emerald-600 mt-0.5">أجروا طلبات شراء</div>
     </div>
     <div class="bg-white border rounded-2xl p-4 text-center shadow-sm">
       <div id="cnt-no-orders" class="text-2xl font-black text-amber-600">—</div>
-      <div class="text-xs text-amber-600 mt-0.5">⏳ بانتظار أول طلب</div>
+      <div class="text-xs text-amber-600 mt-0.5">بانتظار أول طلب</div>
     </div>
     <div class="bg-white border rounded-2xl p-4 text-center shadow-sm">
       <div id="cnt-debt" class="text-2xl font-black text-red-600">—</div>
@@ -40,7 +40,7 @@
   <!-- Search & Filter Bar -->
   <div class="bg-white rounded-2xl border shadow-sm p-4 flex flex-wrap gap-3 items-center">
     <div class="relative flex-1 min-w-[220px]">
-      <input id="searchInput" type="text" placeholder="🔍 ابحث باسم الطبيب، كود العميل، أو رقم الهاتف..." oninput="filterList()"
+      <input id="searchInput" type="text" placeholder="ابحث باسم الطبيب، كود العميل، أو رقم الهاتف..." oninput="filterList()"
         class="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-300"/>
     </div>
     <select id="filterSelect" onchange="filterList()" class="border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none bg-white font-medium text-gray-700">
@@ -63,7 +63,7 @@
   </div>
 
   <div id="noResults" class="hidden bg-white border rounded-2xl p-12 text-center text-gray-400">
-    <div class="text-3xl mb-2">🔍</div>
+    <div class="text-3xl mb-2"></div>
     <div class="font-bold text-gray-700">لا توجد تسجيلات مطابقة للبحث</div>
     <div class="text-xs text-gray-400 mt-1">تأكد من كتابة الاسم أو الرقم أو الكود بشكل صحيح</div>
   </div>
@@ -72,7 +72,7 @@
 <!-- Reset Password Modal -->
 <div id="resetPwModal" class="hidden fixed inset-0 bg-black/50 backdrop-blur-xs flex items-center justify-center z-50 p-4">
   <div class="bg-white rounded-2xl w-full max-w-sm shadow-2xl p-5 text-center">
-    <div class="w-12 h-12 rounded-full bg-amber-100 text-amber-700 text-2xl flex items-center justify-center mx-auto mb-3">🔑</div>
+    <div class="w-12 h-12 rounded-full bg-amber-100 text-amber-700 text-2xl flex items-center justify-center mx-auto mb-3"></div>
     <h3 class="font-bold text-gray-800 text-lg mb-1">تصفير كلمة المرور</h3>
     <p class="text-xs text-gray-600 mb-4">
       هل أنت متأكد من رغبتك في إعادة تعيين كلمة مرور الطبيب <span id="resetCustName" class="font-bold text-blue-700"></span> إلى كلمة المرور الافتراضية <strong class="text-emerald-700 font-mono text-sm">1234567</strong>؟
@@ -176,14 +176,14 @@ function renderRegistrations(list) {
               <div class="flex items-center gap-2 flex-wrap">
                 <span class="font-black text-gray-900 text-base">${c.name}</span>
                 <span class="bg-blue-50 text-blue-700 font-mono font-black text-xs px-2 py-0.5 rounded-lg border border-blue-200">${code}</span>
-                <span class="bg-emerald-50 text-emerald-700 font-bold text-[11px] px-2 py-0.5 rounded-lg border border-emerald-200">🌐 مسجل بالموقع</span>
+                <span class="bg-emerald-50 text-emerald-700 font-bold text-[11px] px-2 py-0.5 rounded-lg border border-emerald-200">مسجل بالموقع</span>
                 ${debt > 0 ? `<span class="bg-red-50 text-red-700 font-bold text-[11px] px-2 py-0.5 rounded-lg border border-red-200">دين: ${debt.toFixed(2)} ج</span>` : ''}
-                ${points > 0 ? `<span class="bg-amber-50 text-amber-700 font-bold text-[11px] px-2 py-0.5 rounded-lg border border-amber-200">⭐ ${points} نقطة</span>` : ''}
+                ${points > 0 ? `<span class="bg-amber-50 text-amber-700 font-bold text-[11px] px-2 py-0.5 rounded-lg border border-amber-200">${points} نقطة</span>` : ''}
               </div>
 
               <!-- Phones Row -->
               <div class="flex items-center gap-2 text-xs text-gray-600 mt-1.5 flex-wrap">
-                <span class="font-semibold text-gray-800">📱 الرقم الأساسي:</span>
+                <span class="font-semibold text-gray-800">الرقم الأساسي:</span>
                 <a href="tel:${c.phone}" class="font-mono text-blue-600 hover:underline font-bold">${c.phone || '—'}</a>
                 ${extraPhonesList.length ? `
                   <span class="text-gray-300">|</span>
@@ -194,20 +194,20 @@ function renderRegistrations(list) {
 
               <!-- Password Status Row -->
               <div class="flex items-center gap-2 text-xs mt-1.5 flex-wrap">
-                <span class="font-semibold text-gray-800">🔑 حالة كلمة المرور:</span>
+                <span class="font-semibold text-gray-800">حالة كلمة المرور:</span>
                 ${(!c.password_hash || c.password_hash === '1234567')
                   ? `<span class="bg-amber-50 text-amber-800 font-mono font-bold text-[11px] px-2.5 py-0.5 rounded-lg border border-amber-200">الافتراضية: 1234567</span>`
-                  : `<span class="bg-emerald-50 text-emerald-800 font-bold text-[11px] px-2.5 py-0.5 rounded-lg border border-emerald-200">مخصصة ومحفوظة بتشفير آمن 🔒</span>`
+                  : `<span class="bg-emerald-50 text-emerald-800 font-bold text-[11px] px-2.5 py-0.5 rounded-lg border border-emerald-200">مخصصة ومحفوظة بتشفير آمن </span>`
                 }
               </div>
 
               <!-- Addresses preview -->
               ${addresses.length ? `
                 <div class="text-xs text-gray-500 mt-1 flex items-center gap-1.5 flex-wrap">
-                  <span class="font-semibold text-gray-700">🏥 العيادات المسجلة (${addresses.length}):</span>
+                  <span class="font-semibold text-gray-700">العيادات المسجلة (${addresses.length}):</span>
                   ${addresses.map(a => `<span class="bg-gray-100 text-gray-700 px-2 py-0.5 rounded-md text-[11px]">${a.title || 'عيادة'}: ${a.address || a.city || ''}</span>`).join(' ')}
                 </div>
-              ` : (c.address ? `<div class="text-xs text-gray-400 mt-1">📍 ${c.address}</div>` : '')}
+              ` : (c.address ? `<div class="text-xs text-gray-400 mt-1">${c.address}</div>` : '')}
 
               <div class="text-[11px] text-gray-400 mt-1.5">
                 تاريخ التسجيل: ${c.created_at ? new Date(c.created_at).toLocaleDateString('ar-EG', {year:'numeric',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'}) : '—'}
@@ -222,19 +222,19 @@ function renderRegistrations(list) {
               <a href="https://wa.me/${waPhone}?text=${encodeURIComponent('مرحباً دكتور ' + c.name + '، سعداء بتواصلكم مع DenTrust. كود حسابكم: ' + code)}" target="_blank"
                 class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs px-3 py-2 rounded-xl flex items-center gap-1.5 transition-all shadow-sm"
                 title="محادثة واتساب">
-                <span>💬</span> واتساب
+                <span></span> واتساب
               </a>
               <a href="tel:${c.phone}"
                 class="bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold text-xs px-3 py-2 rounded-xl flex items-center gap-1.5 border border-blue-200 transition-all"
                 title="اتصال هاتفي">
-                <span>📞</span> اتصال
+                <span></span> اتصال
               </a>
             ` : ''}
             
             <button onclick="promptResetPassword(${c.id}, '${c.name.replace(/'/g, "\\'")}', '${waPhone}')"
               class="bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs px-3.5 py-2 rounded-xl flex items-center gap-1.5 transition-all shadow-sm"
               title="إعادة تعيين كلمة المرور إلى 1234567">
-              <span>🔑</span> تصفير كلمة المرور
+              <span></span> تصفير كلمة المرور
             </button>
           </div>
 
@@ -268,11 +268,11 @@ async function confirmResetPassword() {
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || "فشل التصفير");
-    alert("✅ تم تصفير كلمة المرور بنجاح إلى: 1234567");
+    alert("تم تصفير كلمة المرور بنجاح إلى: 1234567");
     closeResetModal();
     loadRegistrations();
   } catch (err) {
-    alert("❌ خطأ: " + err.message);
+    alert("خطأ: " + err.message);
   } finally {
     btn.disabled = false;
     btn.textContent = "نعم، تصفير الآن";

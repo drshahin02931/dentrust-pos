@@ -5,7 +5,7 @@
   <div class="flex flex-wrap items-center justify-between gap-4">
     <div>
       <h1 class="text-2xl font-black text-gray-800 flex items-center gap-2">
-        <span>🔥</span> تقرير الأكثر مبيعاً وسرعة دوران المقاسات
+        <span></span> تقرير الأكثر مبيعاً وسرعة دوران المقاسات
       </h1>
       <p class="text-xs text-gray-500 mt-1">تحليل مفصل للمنتجات والمقاسات الأكثر طلباً وخروجاً من المخزن ومعدلات الربحية</p>
     </div>
@@ -24,22 +24,22 @@
   <!-- Summary Cards -->
   <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
     <div class="bg-gradient-to-br from-blue-700 to-indigo-800 text-white rounded-3xl p-5 shadow-lg">
-      <span class="text-xs text-blue-200 font-semibold block">📦 إجمالي القطع المباعة</span>
+      <span class="text-xs text-blue-200 font-semibold block">إجمالي القطع المباعة</span>
       <span id="stat-total-qty" class="text-3xl font-black block mt-2">0</span>
       <span class="text-[11px] text-blue-200 mt-1 block">خلال الفترة المحددة</span>
     </div>
     <div class="bg-gradient-to-br from-emerald-600 to-teal-800 text-white rounded-3xl p-5 shadow-lg">
-      <span class="text-xs text-emerald-200 font-semibold block">💰 إجمالي المبيعات</span>
+      <span class="text-xs text-emerald-200 font-semibold block">إجمالي المبيعات</span>
       <span id="stat-total-rev" class="text-3xl font-black block mt-2">0.00 ج</span>
       <span class="text-[11px] text-emerald-200 mt-1 block">إيراد المبيعات</span>
     </div>
     <div class="bg-gradient-to-br from-amber-600 to-orange-800 text-white rounded-3xl p-5 shadow-lg">
-      <span class="text-xs text-amber-200 font-semibold block">📈 صافي الربح المحقق</span>
+      <span class="text-xs text-amber-200 font-semibold block">صافي الربح المحقق</span>
       <span id="stat-total-profit" class="text-3xl font-black block mt-2">0.00 ج</span>
       <span class="text-[11px] text-amber-200 mt-1 block">الأرباح بعد التكلفة</span>
     </div>
     <div class="bg-gradient-to-br from-purple-700 to-slate-900 text-white rounded-3xl p-5 shadow-lg">
-      <span class="text-xs text-purple-200 font-semibold block">👑 الصنف الأكثر طلباً</span>
+      <span class="text-xs text-purple-200 font-semibold block">الصنف الأكثر طلباً</span>
       <span id="stat-top-prod" class="text-lg font-black block mt-2 truncate">—</span>
       <span id="stat-top-prod-sub" class="text-[11px] text-purple-200 mt-1 block">0 قطعة مباعة</span>
     </div>
@@ -48,14 +48,14 @@
   <!-- Search in report -->
   <div class="bg-white rounded-2xl shadow-sm border p-4 flex items-center justify-between gap-3">
     <div class="flex-1 relative">
-      <span class="absolute inset-y-0 right-3 flex items-center text-gray-400">🔍</span>
+      <span class="absolute inset-y-0 right-3 flex items-center text-gray-400"></span>
       <input id="reportSearch" type="text" placeholder="ابحث باسم المنتج أو المقاس في التقرير..."
         oninput="filterTopSellingTable()"
         class="w-full pl-4 pr-10 py-2.5 border rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-300"/>
     </div>
     <div class="flex items-center gap-2">
       <button onclick="loadTopSellingData()" class="bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold px-4 py-2.5 rounded-xl text-sm transition-all">
-        🔄 تحديث
+        تحديث
       </button>
     </div>
   </div>
@@ -64,7 +64,7 @@
   <div class="bg-white rounded-2xl shadow-sm border overflow-hidden">
     <div class="p-4 border-b bg-gray-50/70 flex items-center justify-between">
       <h2 class="font-bold text-gray-800 text-base flex items-center gap-2">
-        <span>🏆</span> ترتيب الأصناف والمقاسات حسب الأعلى خروجاً
+        <span></span> ترتيب الأصناف والمقاسات حسب الأعلى خروجاً
       </h2>
       <span id="reportCountBadge" class="text-xs bg-blue-100 text-blue-800 font-bold px-2.5 py-1 rounded-full">0 منتج</span>
     </div>
@@ -89,7 +89,7 @@
       </table>
     </div>
     <div id="topNoData" class="hidden text-center py-12 text-gray-400">
-      <span class="text-3xl block mb-2">📊</span>
+      <span class="text-3xl block mb-2"></span>
       لا توجد مبيعات مسجلة خلال الفترة الزمنية المحددة
     </div>
   </div>
@@ -162,9 +162,9 @@ function renderTopSellingTable(products) {
     // Velocity badge
     let velBadge = '';
     if (idx < 3 || pct >= 70) {
-      velBadge = `<span class="bg-red-100 text-red-700 font-bold px-2.5 py-1 rounded-full text-xs flex items-center gap-1 justify-center">🔥 حركة سريعة جداً</span>`;
+      velBadge = `<span class="bg-red-100 text-red-700 font-bold px-2.5 py-1 rounded-full text-xs flex items-center gap-1 justify-center">حركة سريعة جداً</span>`;
     } else if (pct >= 30) {
-      velBadge = `<span class="bg-amber-100 text-amber-800 font-bold px-2.5 py-1 rounded-full text-xs flex items-center gap-1 justify-center">⚡ حركة متوسطة</span>`;
+      velBadge = `<span class="bg-amber-100 text-amber-800 font-bold px-2.5 py-1 rounded-full text-xs flex items-center gap-1 justify-center">حركة متوسطة</span>`;
     } else {
       velBadge = `<span class="bg-gray-100 text-gray-600 font-semibold px-2.5 py-1 rounded-full text-xs flex items-center gap-1 justify-center">حركة عادية</span>`;
     }
@@ -174,7 +174,7 @@ function renderTopSellingTable(products) {
     if (p.variants_breakdown && p.variants_breakdown.length > 0) {
       variantsBreakdownHtml = `
         <div class="mt-2 bg-gray-50 border border-gray-200/80 rounded-xl p-2.5 space-y-1.5">
-          <div class="text-[11px] font-bold text-gray-500">📊 تفصيل المقاسات والخيارات الأكثر خروجاً:</div>
+          <div class="text-[11px] font-bold text-gray-500">تفصيل المقاسات والخيارات الأكثر خروجاً:</div>
           <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
             ${p.variants_breakdown.map(v => {
               const vQty = parseInt(v.quantity || 0);

@@ -1,10 +1,10 @@
 <%- include('partials/header', Object.assign({pageTitle: 'الباركود'}, locals)) %>
 <div class="space-y-6 no-print">
   <div class="flex items-center justify-between">
-    <h1 class="text-2xl font-bold text-gray-800">🏷️ طباعة الباركود</h1>
+    <h1 class="text-2xl font-bold text-gray-800">طباعة الباركود</h1>
     <button onclick="printBarcodes()"
       class="bg-blue-700 text-white px-5 py-2.5 rounded-xl font-semibold hover:bg-blue-800 shadow flex items-center gap-2">
-      🖨️ طباعة المحدد
+      طباعة المحدد
     </button>
   </div>
 
@@ -54,9 +54,9 @@
 <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
 
 <style>
-  .label-small  { width: 189px; height: 94px; padding: 3px; }
+  .label-small { width: 189px; height: 94px; padding: 3px; }
   .label-medium { width: 215px; height: 121px; padding: 6px; }
-  .label-large  { width: 302px; height: 189px; padding: 8px; }
+  .label-large { width: 302px; height: 189px; padding: 8px; }
 
   .barcode-label {
     border: 1px solid #e5e7eb;
@@ -103,7 +103,7 @@
     }
     .print-label-small,
     .print-label-medium,
-    .print-label-large  { width: 100%; height: 100%; padding: 1mm; box-sizing: border-box; }
+    .print-label-large { width: 100%; height: 100%; padding: 1mm; box-sizing: border-box; }
     .barcode-label {
       border: none;
       page-break-after: always;
@@ -133,10 +133,10 @@ let allProducts = [];
 let selected = new Set();
 
 const SIZES = {
-  //                                                             ── screen ──────────  ── print (larger so SVG fills label) ──
-  small:  { cls: "label-small",  printCls: "print-label-small",  storeFz: "7px",  nameFz: "6px",  priceFz: "7px",  barH: 28, printBarH: 42, printBarW: 1.5, printFsize: 11 },
-  medium: { cls: "label-medium", printCls: "print-label-medium", storeFz: "9px",  nameFz: "7px",  priceFz: "8px",  barH: 40, printBarH: 58, printBarW: 1.9, printFsize: 12 },
-  large:  { cls: "label-large",  printCls: "print-label-large",  storeFz: "12px", nameFz: "9px",  priceFz: "11px", barH: 65, printBarH: 90, printBarW: 2.8, printFsize: 14 },
+  // ── screen ────────── ── print (larger so SVG fills label) ──
+  small: { cls: "label-small", printCls: "print-label-small", storeFz: "7px", nameFz: "6px", priceFz: "7px", barH: 28, printBarH: 42, printBarW: 1.5, printFsize: 11 },
+  medium: { cls: "label-medium", printCls: "print-label-medium", storeFz: "9px", nameFz: "7px", priceFz: "8px", barH: 40, printBarH: 58, printBarW: 1.9, printFsize: 12 },
+  large: { cls: "label-large", printCls: "print-label-large", storeFz: "12px", nameFz: "9px", priceFz: "11px", barH: 65, printBarH: 90, printBarW: 2.8, printFsize: 14 },
 };
 
 async function load() {
@@ -194,9 +194,9 @@ function makeLabelHtml(p, size, isPreview) {
   // Print uses larger bar dimensions so the SVG fills the physical label.
   // After JsBarcode renders, the SVG is made responsive (width:100%) so it
   // scales to the container without distortion (JsBarcode sets a viewBox).
-  const barW  = isPreview ? 1    : (s.printBarW  || 1.5);
-  const barH  = isPreview ? s.barH : (s.printBarH || Math.round(s.barH * 1.5));
-  const fsize = isPreview ? 8    : (s.printFsize || 11);
+  const barW = isPreview ? 1 : (s.printBarW || 1.5);
+  const barH = isPreview ? s.barH : (s.printBarH || Math.round(s.barH * 1.5));
+  const fsize = isPreview ? 8 : (s.printFsize || 11);
   return `
     <div class="barcode-label ${isPreview ? s.cls : s.printCls}"
       style="display:flex;flex-direction:column;align-items:center;justify-content:center;box-sizing:border-box;background:white;"
@@ -212,10 +212,10 @@ function renderBarcodes(container) {
   container.querySelectorAll('[data-barcode]').forEach(div => {
     const svg = div.querySelector('.barcode-svg');
     if (!svg) return;
-    const bc    = div.dataset.barcode;
-    const w     = parseFloat(div.dataset.barWidth)  || 1;
-    const h     = parseInt(div.dataset.barHeight)    || 40;
-    const fsize = parseInt(div.dataset.barFsize)     || 8;
+    const bc = div.dataset.barcode;
+    const w = parseFloat(div.dataset.barWidth) || 1;
+    const h = parseInt(div.dataset.barHeight) || 40;
+    const fsize = parseInt(div.dataset.barFsize) || 8;
     try {
       JsBarcode(svg, bc, {
         format: "CODE128", width: w, height: h,
@@ -227,8 +227,8 @@ function renderBarcodes(container) {
       // Solution: remove the explicit width attribute (keep viewBox which JsBarcode
       // always sets) then let CSS width:100% scale the barcode to fill its container.
       svg.removeAttribute('width');
-      svg.style.width   = '100%';
-      svg.style.height  = 'auto';
+      svg.style.width = '100%';
+      svg.style.height = 'auto';
       svg.style.display = 'block';
     } catch(e) {
       svg.style.display = "none";
@@ -267,9 +267,9 @@ function printBarcodes() {
   if (!selectedProducts.length) { alert("اختر منتجاً واحداً على الأقل"); return; }
 
   const pageSizes = {
-    small:  { w: '50mm', h: '25mm' },
+    small: { w: '50mm', h: '25mm' },
     medium: { w: '57mm', h: '32mm' },
-    large:  { w: '80mm', h: '50mm' },
+    large: { w: '80mm', h: '50mm' },
   };
   const ps = pageSizes[size] || pageSizes.small;
   let dynStyle = document.getElementById('_dynPrintStyle');

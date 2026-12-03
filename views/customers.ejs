@@ -1,10 +1,10 @@
 <%- include('partials/header', Object.assign({pageTitle: 'العملاء'}, locals)) %>
 <div class="space-y-5">
   <div class="flex items-center justify-between">
-    <h1 class="text-2xl font-bold text-gray-800" data-ar="👥 العملاء والآجل" data-en="👥 Customers &amp; Credit">👥 العملاء والآجل</h1>
+    <h1 class="text-2xl font-bold text-gray-800" data-ar="العملاء والآجل" data-en="Customers &amp; Credit">العملاء والآجل</h1>
     <div class="flex gap-2">
     <button onclick="openAddModal()" class="bg-blue-700 text-white px-5 py-2.5 rounded-xl font-semibold hover:bg-blue-800 shadow">+ إضافة عميل</button>
-    <button onclick="openMergeModal()" class="bg-purple-600 text-white px-4 py-2.5 rounded-xl font-semibold hover:bg-purple-700 shadow">🔀 دمج عميلين</button>
+    <button onclick="openMergeModal()" class="bg-purple-600 text-white px-4 py-2.5 rounded-xl font-semibold hover:bg-purple-700 shadow">دمج عميلين</button>
   </div>
   </div>
 
@@ -23,11 +23,11 @@
   <!-- Search + Debtors filter -->
   <div class="flex gap-2">
     <input id="searchInput" oninput="filterCustomers()" type="text"
-      data-ar-placeholder="🔍 بحث عن عميل..." data-en-placeholder="🔍 Search customer..."
-      placeholder="🔍 بحث عن عميل..." class="flex-1 border rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-200"/>
+      data-ar-placeholder="بحث عن عميل..." data-en-placeholder="Search customer..."
+      placeholder="بحث عن عميل..." class="flex-1 border rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-200"/>
     <button id="debtorsBtn" onclick="toggleDebtorsFilter()"
       class="flex items-center gap-1.5 px-4 py-2.5 rounded-xl border text-sm font-semibold transition-all bg-white border-gray-200 text-gray-600 hover:border-red-300 hover:bg-red-50 hover:text-red-600">
-      🔴 المديونون
+      المديونون
     </button>
   </div>
 
@@ -54,7 +54,7 @@
         <div class="flex items-center justify-between mb-1">
           <label class="text-xs font-bold text-gray-700">الباركود (6 أرقام عشوائية) <span class="text-red-500">*</span></label>
           <button type="button" onclick="generateNewBarcodeForModal('f-barcode')" class="text-xs text-blue-600 hover:text-blue-800 font-bold flex items-center gap-1">
-            <span>🔄</span> توليد باركود جديد
+            <span></span> توليد باركود جديد
           </button>
         </div>
         <input id="f-barcode" required type="text" maxlength="6" pattern="[0-9]{6}"
@@ -66,12 +66,12 @@
       <!-- Phone numbers section -->
       <div class="bg-gray-50/90 border border-gray-200 rounded-xl p-3 space-y-2.5">
         <div>
-          <label class="text-xs font-bold text-gray-700 block mb-1">📞 رقم الهاتف الأساسي</label>
+          <label class="text-xs font-bold text-gray-700 block mb-1">رقم الهاتف الأساسي</label>
           <input id="f-phone" type="tel" class="w-full border border-gray-300 rounded-xl px-3 py-2 text-sm font-mono bg-white focus:outline-none focus:ring-2 focus:ring-blue-300" placeholder="01xxxxxxxxx"/>
         </div>
         <div id="extraPhonesContainer" class="space-y-1.5"></div>
         <button type="button" onclick="addExtraPhoneField('extraPhonesContainer')" class="w-full py-2 px-3 bg-white border border-emerald-300 hover:bg-emerald-50 text-emerald-700 font-bold text-xs rounded-xl flex items-center justify-center gap-1.5 transition-all shadow-2xs cursor-pointer">
-          <span>➕</span> إضافة رقم هاتف إضافي (عيادة / مساعد / واتساب)
+          <span></span> إضافة رقم هاتف إضافي (عيادة / مساعد / واتساب)
         </button>
       </div>
 
@@ -79,9 +79,9 @@
       <div class="bg-blue-50/50 border border-blue-200 rounded-xl p-3.5 space-y-2.5">
         <div class="flex items-center justify-between">
           <label class="text-xs font-bold text-gray-800 flex items-center gap-1.5">
-            <span>🏥</span> عنوان العيادة الرئيسية (اختياري)
+            <span></span> عنوان العيادة الرئيسية (اختياري)
           </label>
-          <span class="text-[10px] bg-blue-100 text-blue-800 font-bold px-2 py-0.5 rounded-full border border-blue-200">⭐ عنوان افتراضي</span>
+          <span class="text-[10px] bg-blue-100 text-blue-800 font-bold px-2 py-0.5 rounded-full border border-blue-200">عنوان افتراضي</span>
         </div>
         <input id="f-clinic-name" class="w-full border border-gray-300 rounded-xl px-3 py-2 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-blue-300" placeholder="اسم العيادة (مثال: عيادة المهندسين / د. فلان)"/>
         <div class="grid grid-cols-2 gap-2">
@@ -111,7 +111,7 @@
         </div>
         <div id="extraAddClinicsContainer" class="space-y-2.5 mt-2"></div>
         <button type="button" onclick="addExtraClinicInAddModal()" class="text-xs text-blue-700 font-bold flex items-center gap-1.5 bg-white border border-blue-300 hover:bg-blue-50 px-3 py-2 rounded-xl transition-all w-full justify-center shadow-2xs">
-          <span>➕</span> إضافة عيادة / فرع آخر للطبيب
+          <span></span> إضافة عيادة / فرع آخر للطبيب
         </button>
       </div>
 
@@ -141,15 +141,15 @@
         <p id="detailAddress" class="text-xs text-gray-500 font-medium mt-0.5"></p>
         <div class="flex items-center gap-2 mt-2 flex-wrap">
           <span id="detailDebtBadge" class="text-sm font-bold px-3 py-1 rounded-full"></span>
-          <span id="detailPointsBadge" class="text-sm font-bold px-3 py-1 rounded-full bg-amber-100 text-amber-800 border border-amber-300">⭐ 0 نقطة</span>
-          <button onclick="openEditPointsModal()" class="text-xs bg-amber-50 hover:bg-amber-100 text-amber-800 font-bold px-2.5 py-1 rounded-lg border border-amber-200 transition-all flex items-center gap-1 shadow-2xs">✏️ تعديل النقاط</button>
+          <span id="detailPointsBadge" class="text-sm font-bold px-3 py-1 rounded-full bg-amber-100 text-amber-800 border border-amber-300">0 نقطة</span>
+          <button onclick="openEditPointsModal()" class="text-xs bg-amber-50 hover:bg-amber-100 text-amber-800 font-bold px-2.5 py-1 rounded-lg border border-amber-200 transition-all flex items-center gap-1 shadow-2xs">تعديل النقاط</button>
           <span id="detailPlan" class="text-xs text-gray-400"></span>
         </div>
         <div class="flex items-center gap-2 mt-2 flex-wrap">
-          <span class="text-xs text-gray-500 font-semibold">🏷️ الباركود:</span>
+          <span class="text-xs text-gray-500 font-semibold">الباركود:</span>
           <span id="detailBarcodeText" class="font-mono font-black text-sm text-blue-700 bg-blue-50 px-2.5 py-0.5 rounded-md border border-blue-200"></span>
-          <button onclick="promptEditBarcode()" class="text-xs text-blue-600 hover:text-blue-800 font-bold underline">✏️ تعديل الباركود</button>
-          <span id="detailVipBadge" class="hidden bg-gradient-to-r from-amber-400 to-yellow-500 text-slate-900 font-black text-xs px-2.5 py-0.5 rounded-md shadow-xs">👑 VIP MEMBER</span>
+          <button onclick="promptEditBarcode()" class="text-xs text-blue-600 hover:text-blue-800 font-bold underline">تعديل الباركود</button>
+          <span id="detailVipBadge" class="hidden bg-gradient-to-r from-amber-400 to-yellow-500 text-slate-900 font-black text-xs px-2.5 py-0.5 rounded-md shadow-xs">VIP MEMBER</span>
         </div>
         <!-- Statement summary strip -->
         <div id="statementStrip" class="hidden mt-3 grid grid-cols-1 sm:grid-cols-3 gap-2 text-center">
@@ -200,10 +200,10 @@
 
     <!-- Tabs -->
     <div class="flex border-b shrink-0 overflow-x-auto">
-      <button id="tabOrders"       onclick="switchTab('orders')"       class="flex-1 py-2.5 text-xs font-semibold text-blue-700 border-b-2 border-blue-700 whitespace-nowrap">الطلبات</button>
-      <button id="tabPayments"     onclick="switchTab('payments')"     class="flex-1 py-2.5 text-xs font-semibold text-gray-500 whitespace-nowrap">الدفعات</button>
+      <button id="tabOrders" onclick="switchTab('orders')" class="flex-1 py-2.5 text-xs font-semibold text-blue-700 border-b-2 border-blue-700 whitespace-nowrap">الطلبات</button>
+      <button id="tabPayments" onclick="switchTab('payments')" class="flex-1 py-2.5 text-xs font-semibold text-gray-500 whitespace-nowrap">الدفعات</button>
       <button id="tabInstallments" onclick="switchTab('installments')" class="flex-1 py-2.5 text-xs font-semibold text-gray-500 whitespace-nowrap">الأقساط</button>
-      <button id="tabDebts"        onclick="switchTab('debts')"        class="flex-1 py-2.5 text-xs font-semibold text-gray-500 whitespace-nowrap">السلف</button>
+      <button id="tabDebts" onclick="switchTab('debts')" class="flex-1 py-2.5 text-xs font-semibold text-gray-500 whitespace-nowrap">السلف</button>
     </div>
 
     <!-- Scrollable content -->
@@ -216,11 +216,11 @@
 <!-- ══════════════════════ Pay Modal ══════════════════════ -->
 <div id="payModal" class="hidden fixed inset-0 bg-black/40 flex items-center justify-center z-[60] p-4">
   <div class="bg-white rounded-2xl w-full max-w-md shadow-2xl p-6 space-y-4 max-h-[90vh] overflow-y-auto">
-    <h3 class="font-bold text-gray-800 text-lg flex items-center gap-2"><span>💸</span> تسجيل دفعة من العميل</h3>
+    <h3 class="font-bold text-gray-800 text-lg flex items-center gap-2"><span></span> تسجيل دفعة من العميل</h3>
     <p id="payCustomerLabel" class="text-sm text-gray-600 bg-gray-50 rounded-xl p-3 font-medium"></p>
     <div class="bg-green-50 border border-green-200 rounded-xl p-3 space-y-2.5">
       <div class="flex items-center gap-2">
-        <span class="flex items-center gap-1.5 text-xs font-semibold text-gray-700 w-28 shrink-0"><span>🪙</span> نقدي</span>
+        <span class="flex items-center gap-1.5 text-xs font-semibold text-gray-700 w-28 shrink-0"><span></span> نقدي</span>
         <input id="payCash" type="number" min="0" step="0.01" value="0" oninput="updatePayTotalInfo()"
           class="flex-1 bg-white border rounded-lg px-2 py-1.5 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-green-300"/>
         <span class="text-xs text-gray-400">ج</span>
@@ -249,7 +249,7 @@
       </div>
       <% if (typeof isMgr !== 'undefined' && isMgr) { %>
       <div class="flex items-center gap-2 pt-1.5 border-t border-green-200/70">
-        <span class="flex items-center gap-1.5 text-xs font-bold text-amber-800 w-28 shrink-0"><span>🏷️</span> خصم على الآجل</span>
+        <span class="flex items-center gap-1.5 text-xs font-bold text-amber-800 w-28 shrink-0"><span></span> خصم على الآجل</span>
         <input id="payDiscount" type="number" min="0" step="0.01" value="0" oninput="updatePayTotalInfo()"
           class="flex-1 bg-amber-50/60 border border-amber-300 rounded-lg px-2 py-1.5 text-sm font-mono font-bold text-amber-900 focus:outline-none focus:ring-2 focus:ring-amber-400"/>
         <span class="text-xs text-gray-400">ج</span>
@@ -263,7 +263,7 @@
     <div class="border border-blue-200 rounded-xl p-3 bg-blue-50/50 space-y-2">
       <div class="flex items-center justify-between">
         <label class="text-xs font-bold text-blue-900 flex items-center gap-1">
-          <span>🧾</span> تسوية الفواتير غير المسددة:
+          <span></span> تسوية الفواتير غير المسددة:
         </label>
         <label class="flex items-center gap-1.5 text-xs text-blue-800 cursor-pointer font-semibold">
           <input type="checkbox" id="payAutoFifo" checked onchange="togglePayFifoMode()" class="accent-blue-700"/>
@@ -290,7 +290,7 @@
 <!-- ══════════════════════ Debt Collection Modal ══════════════════════ -->
 <div id="debtCollectModal" class="hidden fixed inset-0 bg-black/40 flex items-center justify-center z-[70] p-4">
   <div class="bg-white rounded-2xl w-full max-w-sm shadow-2xl p-6 space-y-4">
-    <h3 class="font-bold text-gray-800 text-lg flex items-center gap-2"><span>💳</span> سداد فاتورة آجل</h3>
+    <h3 class="font-bold text-gray-800 text-lg flex items-center gap-2"><span></span> سداد فاتورة آجل</h3>
     <p id="debtCollectLabel" class="text-sm text-orange-700 bg-orange-50 rounded-xl p-3 font-medium border border-orange-200"></p>
     
     <div class="space-y-1">
@@ -303,7 +303,7 @@
     <div class="bg-blue-50 border border-blue-200 rounded-xl p-3 space-y-2">
       <p class="text-xs font-semibold text-blue-700 mb-1">كيف تم استلام المبلغ؟</p>
       <div class="flex items-center gap-2">
-        <span class="flex items-center gap-1.5 text-xs font-semibold text-gray-700 w-28 shrink-0"><span>🪙</span> نقدي</span>
+        <span class="flex items-center gap-1.5 text-xs font-semibold text-gray-700 w-28 shrink-0"><span></span> نقدي</span>
         <input id="debtCash" type="number" min="0" step="0.01" value="0"
           oninput="updateDebtSplitInfo()"
           class="flex-1 bg-white border-2 border-gray-200 rounded-xl px-3 py-2 text-sm font-mono focus:outline-none focus:border-orange-400"/>
@@ -345,7 +345,7 @@
 <div id="editPointsModal" class="hidden fixed inset-0 bg-black/40 flex items-center justify-center z-[75] p-4">
   <div class="bg-white rounded-2xl w-full max-w-sm shadow-2xl p-6 space-y-4">
     <div class="flex items-center justify-between border-b pb-3">
-      <h3 class="font-bold text-gray-800 text-base flex items-center gap-2"><span>⭐</span> تعديل نقاط الولاء</h3>
+      <h3 class="font-bold text-gray-800 text-base flex items-center gap-2"><span></span> تعديل نقاط الولاء</h3>
       <button onclick="closeEditPointsModal()" class="text-gray-400 hover:text-gray-600 text-xl font-bold leading-none">✕</button>
     </div>
     <p id="editPointsCustomerName" class="text-xs text-gray-600 bg-amber-50 border border-amber-200 rounded-xl p-2.5 font-bold"></p>
@@ -372,7 +372,7 @@
     <!-- Header -->
     <div class="bg-gradient-to-r from-emerald-600 to-teal-700 px-5 py-4 text-white flex items-center justify-between shrink-0 shadow-sm">
       <div class="flex items-center gap-2.5">
-        <span class="text-2xl">💬</span>
+        <span class="text-2xl"></span>
         <div>
           <h3 class="font-black text-base sm:text-lg">مراسلة واتساب ذكية</h3>
           <p class="text-emerald-100 text-xs">قوالب وتواصل مباشر مع الطبيب عبر واتساب</p>
@@ -392,7 +392,7 @@
       </div>
       <!-- Phone Selector -->
       <div class="flex items-center gap-1.5">
-        <label class="text-xs font-bold text-gray-600">📱 الرقم:</label>
+        <label class="text-xs font-bold text-gray-600">الرقم:</label>
         <select id="waPhoneSelect" class="border border-emerald-300 rounded-xl px-2.5 py-1 text-xs font-mono font-bold bg-white text-emerald-900 focus:outline-none focus:ring-2 focus:ring-emerald-400">
         </select>
       </div>
@@ -405,19 +405,19 @@
         <label class="text-xs font-bold text-gray-700 block mb-2">اختر قالب الرسالة:</label>
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
           <button type="button" onclick="selectWaTemplate('care')" id="btnTpl-care" class="wa-tpl-btn p-2.5 rounded-xl border text-center transition-all bg-emerald-50 border-emerald-400 text-emerald-900 font-bold text-xs shadow-xs">
-            <div class="text-base mb-1">🌟</div>
+            <div class="text-base mb-1"></div>
             <div>اطمئنان وشكاوى</div>
           </button>
           <button type="button" onclick="selectWaTemplate('debt')" id="btnTpl-debt" class="wa-tpl-btn p-2.5 rounded-xl border text-center transition-all bg-gray-50 border-gray-200 text-gray-700 hover:bg-emerald-50 font-bold text-xs">
-            <div class="text-base mb-1">💳</div>
+            <div class="text-base mb-1"></div>
             <div>كشف حساب</div>
           </button>
           <button type="button" onclick="selectWaTemplate('restock')" id="btnTpl-restock" class="wa-tpl-btn p-2.5 rounded-xl border text-center transition-all bg-gray-50 border-gray-200 text-gray-700 hover:bg-emerald-50 font-bold text-xs">
-            <div class="text-base mb-1">📦</div>
+            <div class="text-base mb-1"></div>
             <div>نواقص العيادة</div>
           </button>
           <button type="button" onclick="selectWaTemplate('custom')" id="btnTpl-custom" class="wa-tpl-btn p-2.5 rounded-xl border text-center transition-all bg-gray-50 border-gray-200 text-gray-700 hover:bg-emerald-50 font-bold text-xs">
-            <div class="text-base mb-1">✍️</div>
+            <div class="text-base mb-1"></div>
             <div>رسالة مخصصة</div>
           </button>
         </div>
@@ -436,12 +436,12 @@
     <!-- Footer Actions -->
     <div class="p-4 border-t bg-gray-50 flex items-center justify-between gap-2 shrink-0">
       <button type="button" onclick="copyWaText()" id="btnCopyWa" class="px-3.5 py-2.5 bg-white border border-gray-300 hover:bg-gray-100 text-gray-700 rounded-xl font-bold text-xs sm:text-sm flex items-center gap-1.5 transition-all shadow-2xs">
-        <span id="copyWaIcon">📋</span> <span id="copyWaText">نسخ النص</span>
+        <span id="copyWaIcon"></span> <span id="copyWaText">نسخ النص</span>
       </button>
       <div class="flex items-center gap-2">
         <button type="button" onclick="closeWhatsAppModal()" class="px-4 py-2.5 bg-gray-200 hover:bg-gray-300 text-gray-700 rounded-xl font-bold text-xs sm:text-sm transition-all">إلغاء</button>
         <button type="button" onclick="sendWhatsAppDirect()" class="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white rounded-xl font-black text-xs sm:text-sm flex items-center gap-2 shadow-md transition-all">
-          <span>🚀</span> فتح في واتساب
+          <span></span> فتح في واتساب
         </button>
       </div>
     </div>
@@ -568,13 +568,13 @@ function renderCustomers(data) {
     const purchases = parseFloat(c.total_purchases || 0);
     const custCode = c.customer_code || c.barcode || String(100000 + c.id);
     const srcBadge = c.source === 'website'
-      ? '<span class="bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold px-1.5 py-0.5 rounded-md">🌐 الموقع</span>'
-      : '<span class="bg-blue-50 text-blue-700 border border-blue-200 text-[10px] font-bold px-1.5 py-0.5 rounded-md">🏪 كاشير</span>';
+      ? '<span class="bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold px-1.5 py-0.5 rounded-md">الموقع</span>'
+      : '<span class="bg-blue-50 text-blue-700 border border-blue-200 text-[10px] font-bold px-1.5 py-0.5 rounded-md">كاشير</span>';
     const pointsBadge = (c.points_balance > 0)
-      ? `<span class="bg-amber-50 text-amber-700 border border-amber-200 text-[10px] font-bold px-1.5 py-0.5 rounded-md">⭐ ${c.points_balance} نقطة</span>`
+      ? `<span class="bg-amber-50 text-amber-700 border border-amber-200 text-[10px] font-bold px-1.5 py-0.5 rounded-md">${c.points_balance} نقطة</span>`
       : '';
     const rankBadge = idx < 3
-      ? ['🥇','🥈','🥉'][idx]
+      ? ['','',''][idx]
       : `#${idx+1}`;
     return `
     <div onclick="openDetail(${c.id})" class="cursor-pointer rounded-2xl border shadow-sm p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:shadow-md transition-all
@@ -591,7 +591,7 @@ function renderCustomers(data) {
           <div class="flex items-center gap-1.5 flex-wrap">
             <span class="font-bold text-gray-800">${c.name}</span>
             <span class="bg-blue-100 text-blue-800 font-mono font-black text-[11px] px-1.5 py-0.5 rounded-md">${c.barcode || custCode}</span>
-            ${c.is_vip ? '<span class="bg-gradient-to-r from-amber-400 to-yellow-500 text-slate-900 font-black text-[10px] px-2 py-0.5 rounded-md shadow-xs flex items-center gap-1">👑 VIP</span>' : ''}
+            ${c.is_vip ? '<span class="bg-gradient-to-r from-amber-400 to-yellow-500 text-slate-900 font-black text-[10px] px-2 py-0.5 rounded-md shadow-xs flex items-center gap-1">VIP</span>' : ''}
             ${srcBadge}
             ${pointsBadge}
           </div>
@@ -599,9 +599,9 @@ function renderCustomers(data) {
           ${(() => {
             let addrs = [];
             try { addrs = typeof c.addresses === 'string' ? JSON.parse(c.addresses) : (c.addresses || []); } catch(_) {}
-            return addrs.length ? `<div class="text-[11px] text-gray-600 mt-0.5 flex items-center gap-1"><span>🏥 العيادات:</span> <span class="font-semibold text-blue-700">${addrs.map(a => a.title || 'عيادة').join('، ')}</span></div>` : '';
+            return addrs.length ? `<div class="text-[11px] text-gray-600 mt-0.5 flex items-center gap-1"><span>العيادات:</span> <span class="font-semibold text-blue-700">${addrs.map(a => a.title || 'عيادة').join('، ')}</span></div>` : '';
           })()}
-          <div class="text-xs text-blue-600 font-semibold mt-0.5">🛒 ${purchases.toLocaleString('ar-EG', {minimumFractionDigits:2})} ج مشتريات</div>
+          <div class="text-xs text-blue-600 font-semibold mt-0.5">${purchases.toLocaleString('ar-EG', {minimumFractionDigits:2})} ج مشتريات</div>
         </div>
       </div>
       <div class="text-right shrink-0">
@@ -614,17 +614,17 @@ function renderCustomers(data) {
           <button onclick="event.stopPropagation(); openWhatsAppModal(${c.id})"
             class="text-[11px] font-bold bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 px-2 py-0.5 rounded-lg transition-all flex items-center gap-1 shadow-2xs"
             title="مراسلة الطبيب عبر واتساب">
-            <span>💬</span> واتساب
+            <span></span> واتساب
           </button>
           <button onclick="event.stopPropagation(); quickToggleVip(${c.id}, '${c.name.replace(/'/g, "\\'")}')"
             class="text-[11px] font-bold ${c.is_vip ? 'bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300' : 'bg-gray-100 hover:bg-amber-50 text-gray-700 hover:text-amber-700 border border-gray-200'} px-2 py-0.5 rounded-lg transition-all"
             title="${c.is_vip ? 'إلغاء عضوية VIP' : 'ترقية العميل إلى VIP'}">
-            ${c.is_vip ? '👑 VIP' : '+ ترقية VIP'}
+            ${c.is_vip ? 'VIP' : '+ ترقية VIP'}
           </button>
           <button onclick="event.stopPropagation(); quickResetPassword(${c.id}, '${c.name.replace(/'/g, "\\'")}')"
             class="text-[11px] font-bold bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 px-2 py-0.5 rounded-lg transition-all"
             title="إعادة تعيين كلمة المرور إلى 1234567">
-            🔑 تصفير
+            تصفير
           </button>
         </div>
       </div>
@@ -637,10 +637,10 @@ function toggleDebtorsFilter() {
   const btn = document.getElementById("debtorsBtn");
   if (_debtorsOnly) {
     btn.className = "flex items-center gap-1.5 px-4 py-2.5 rounded-xl border text-sm font-semibold transition-all bg-red-600 border-red-600 text-white shadow";
-    btn.innerHTML = `🔴 المديونون <span class="bg-white text-red-600 rounded-full text-xs font-black px-1.5 leading-none py-0.5">${allCustomers.filter(c=>c.total_debt>0).length}</span>`;
+    btn.innerHTML = `المديونون <span class="bg-white text-red-600 rounded-full text-xs font-black px-1.5 leading-none py-0.5">${allCustomers.filter(c=>c.total_debt>0).length}</span>`;
   } else {
     btn.className = "flex items-center gap-1.5 px-4 py-2.5 rounded-xl border text-sm font-semibold transition-all bg-white border-gray-200 text-gray-600 hover:border-red-300 hover:bg-red-50 hover:text-red-600";
-    btn.innerHTML = "🔴 المديونون";
+    btn.innerHTML = "المديونون";
   }
   filterCustomers();
 }
@@ -686,7 +686,7 @@ function addExtraPhoneField(containerId, initialVal = "") {
   const div = document.createElement("div");
   div.className = "flex items-center gap-2 bg-white p-1.5 border border-gray-200 rounded-xl shadow-2xs";
   div.innerHTML = `
-    <span class="text-xs font-bold text-gray-500 mr-1 shrink-0">📞 رقم #${currentCount + 2}:</span>
+    <span class="text-xs font-bold text-gray-500 mr-1 shrink-0">رقم #${currentCount + 2}:</span>
     <input type="tel" value="${initialVal}" placeholder="01xxxxxxxxx (هاتف إضافي)"
       class="flex-1 border border-gray-200 rounded-lg px-2.5 py-1.5 text-xs font-mono bg-white focus:outline-none focus:ring-1 focus:ring-blue-300"/>
     <button type="button" onclick="this.parentElement.remove()" class="text-red-500 hover:text-red-700 hover:bg-red-50 text-xs font-bold px-2 py-1 rounded-lg transition-all shrink-0">حذف ✕</button>
@@ -720,11 +720,11 @@ function createEcClinicCardHtml(clinic = {}, idx = 0, isDefault = false) {
         <div class="flex items-center justify-between">
           <div class="flex items-center gap-2">
             <span class="text-xs font-bold text-blue-900 flex items-center gap-1">
-              <span>🏥</span> فرع #${idx + 1}
+              <span></span> فرع #${idx + 1}
             </span>
             <label class="text-[11px] text-gray-700 flex items-center gap-1.5 cursor-pointer font-bold bg-white px-2 py-0.5 rounded-lg border border-blue-200">
               <input type="radio" name="ec_default_clinic" value="${uid}" ${isDefault ? 'checked' : ''} class="text-blue-600"/>
-              <span>عنوان افتراضي للشحن ⭐</span>
+              <span>عنوان افتراضي للشحن </span>
             </label>
           </div>
           <button type="button" onclick="removeEcClinicCard(this)" class="ec-del-clinic-btn text-red-500 hover:text-red-700 hover:bg-red-50 text-xs font-bold px-2 py-0.5 rounded transition-all">حذف الفرع ✕</button>
@@ -756,7 +756,7 @@ function createEcClinicCardHtml(clinic = {}, idx = 0, isDefault = false) {
         <!-- Per-Branch Location Pin Picker -->
         <div class="bg-white/90 border border-sky-200 rounded-xl p-2.5 space-y-2">
           <div class="flex items-center justify-between gap-2">
-            <span class="text-[11px] font-black text-sky-900">📍 لوكيشن الفرع (للطيار)</span>
+            <span class="text-[11px] font-black text-sky-900">لوكيشن الفرع (للطيار)</span>
             <span class="${badgeCls}">${badgeText}</span>
           </div>
           <input type="text" oninput="parseBranchCoordsPaste(this)" placeholder="الصق رابط Google Maps أو الإحداثيات (31.1114, 29.7870)"
@@ -768,8 +768,8 @@ function createEcClinicCardHtml(clinic = {}, idx = 0, isDefault = false) {
               class="ec-card-lng w-full border border-sky-200 rounded-lg px-2 py-1 text-[11px] font-mono bg-white"/>
           </div>
           <div class="flex gap-1.5">
-            <button type="button" onclick="openBranchPinPicker(this)" class="flex-1 py-1.5 px-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-[11px] rounded-lg transition cursor-pointer">🗺️ اختار بالدبوس على الخريطة</button>
-            <button type="button" onclick="captureBranchGps(this)" class="py-1.5 px-2.5 bg-sky-50 border border-sky-200 hover:bg-sky-100 text-sky-800 font-bold text-[11px] rounded-lg transition cursor-pointer">📡 موقعي</button>
+            <button type="button" onclick="openBranchPinPicker(this)" class="flex-1 py-1.5 px-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-[11px] rounded-lg transition cursor-pointer">اختار بالدبوس على الخريطة</button>
+            <button type="button" onclick="captureBranchGps(this)" class="py-1.5 px-2.5 bg-sky-50 border border-sky-200 hover:bg-sky-100 text-sky-800 font-bold text-[11px] rounded-lg transition cursor-pointer">موقعي</button>
             <button type="button" onclick="clearBranchCoords(this)" class="py-1.5 px-2 bg-gray-50 border border-gray-200 hover:bg-gray-100 text-gray-500 font-bold text-[11px] rounded-lg transition cursor-pointer">مسح</button>
           </div>
         </div>
@@ -813,7 +813,7 @@ function addExtraClinicInAddModal() {
   div.className = "extra-add-clinic-block bg-white border border-blue-200 rounded-xl p-3 space-y-2 relative shadow-2xs";
   div.innerHTML = `
     <div class="flex items-center justify-between">
-      <span class="text-xs font-bold text-blue-900 flex items-center gap-1"><span>🏥</span> عيادة / فرع إضافي #${count}</span>
+      <span class="text-xs font-bold text-blue-900 flex items-center gap-1"><span></span> عيادة / فرع إضافي #${count}</span>
       <button type="button" onclick="this.closest('.extra-add-clinic-block').remove()" class="text-red-500 hover:text-red-700 text-xs font-bold px-2 py-0.5 rounded bg-red-50 hover:bg-red-100 transition-all">حذف الفرع ✕</button>
     </div>
     <input class="ext-clinic-title w-full border border-gray-300 rounded-xl px-3 py-1.5 text-xs bg-white focus:outline-none focus:ring-1 focus:ring-blue-300" placeholder="اسم العيادة (مثال: عيادة الشيخ زايد)"/>
@@ -869,7 +869,7 @@ function closeAddModal() {
 async function addCustomer(e) {
   e.preventDefault();
   const errEl = document.getElementById("addModalErr");
-  const btn   = document.getElementById("addModalBtn");
+  const btn = document.getElementById("addModalBtn");
   errEl.classList.add("hidden");
   btn.disabled = true; btn.textContent = "جارٍ الإضافة...";
 
@@ -930,7 +930,7 @@ async function addCustomer(e) {
   });
 
   try {
-    const res  = await fetch(`${BASE}/api/customers`, {
+    const res = await fetch(`${BASE}/api/customers`, {
       method:"POST", headers:{"Content-Type":"application/json"},
       body: JSON.stringify({
         name, phone, barcode,
@@ -962,7 +962,7 @@ async function promptEditBarcode() {
   if (newCode === null) return;
   const clean = newCode.trim();
   if (!/^\d{6}$/.test(clean)) {
-    alert("❌ عذراً، يجب أن يتكون الباركود من 6 أرقام فقط (مثال: 849201).");
+    alert("عذراً، يجب أن يتكون الباركود من 6 أرقام فقط (مثال: 849201).");
     return;
   }
   try {
@@ -973,13 +973,13 @@ async function promptEditBarcode() {
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || "فشل تعديل الباركود");
-    alert("✅ تم حفظ الباركود الجديد بنجاح: " + clean);
+    alert("تم حفظ الباركود الجديد بنجاح: " + clean);
     currentCustomer.barcode = clean;
     currentCustomer.customer_code = data.customer_code;
     document.getElementById("detailBarcodeText").textContent = clean;
     loadCustomers();
   } catch (err) {
-    alert("❌ " + err.message);
+    alert("" + err.message);
   }
 }
 
@@ -998,7 +998,7 @@ async function quickToggleVip(cid, name) {
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || "فشل تعديل حالة VIP");
-    alert(data.is_vip ? "✅ تم ترقية العميل إلى 👑 VIP بنجاح!" : "✅ تم إلغاء عضوية VIP بنجاح.");
+    alert(data.is_vip ? "تم ترقية العميل إلى VIP بنجاح!" : "تم إلغاء عضوية VIP بنجاح.");
     await loadCustomers();
     if (currentCustomer && currentCustomer.id === cid) {
       currentCustomer.is_vip = data.is_vip;
@@ -1006,7 +1006,7 @@ async function quickToggleVip(cid, name) {
       openDetail(cid);
     }
   } catch (err) {
-    alert("❌ " + err.message);
+    alert("" + err.message);
   }
 }
 
@@ -1022,8 +1022,8 @@ async function openDetail(cid) {
   currentTab = 'orders';
 
   document.getElementById("detailName").textContent = c.name;
-  document.getElementById("detailPhone").textContent = c.phone ? `📞 ${c.phone}` : "";
-  document.getElementById("detailAddress").textContent = c.address ? `📍 ${c.address}` : "📍 لا يوجد عنوان رئيسي مسجل";
+  document.getElementById("detailPhone").textContent = c.phone ? `${c.phone}` : "";
+  document.getElementById("detailAddress").textContent = c.address ? `${c.address}` : "لا يوجد عنوان رئيسي مسجل";
 
   let addrs = [];
   try { addrs = typeof c.addresses === 'string' ? JSON.parse(c.addresses) : (c.addresses || []); } catch(_) { addrs = []; }
@@ -1035,11 +1035,11 @@ async function openDetail(cid) {
   const btnToggleVip = document.getElementById("btnToggleVip");
   if (c.is_vip) {
     vipBadge.classList.remove("hidden");
-    btnToggleVip.textContent = "👑 VIP (مفعل - إلغاء)";
+    btnToggleVip.textContent = "VIP (مفعل - إلغاء)";
     btnToggleVip.className = "flex items-center gap-1.5 bg-amber-600 hover:bg-amber-700 text-white text-sm font-bold px-4 py-2 rounded-xl shadow-sm";
   } else {
     vipBadge.classList.add("hidden");
-    btnToggleVip.textContent = "👑 تحويل إلى VIP";
+    btnToggleVip.textContent = "تحويل إلى VIP";
     btnToggleVip.className = "flex items-center gap-1.5 bg-gray-100 hover:bg-amber-100 text-gray-700 hover:text-amber-800 text-sm font-bold px-4 py-2 rounded-xl shadow-sm border border-gray-200";
   }
 
@@ -1054,7 +1054,7 @@ async function openDetail(cid) {
 
   const ptsBadge = document.getElementById("detailPointsBadge");
   if (ptsBadge) {
-    ptsBadge.textContent = `⭐ ${parseInt(c.points_balance || 0, 10)} نقطة`;
+    ptsBadge.textContent = `${parseInt(c.points_balance || 0, 10)} نقطة`;
   }
 
   document.getElementById("detailPlan").textContent = c.installment_plan ? `خطة: ${c.installment_plan}` : "";
@@ -1068,9 +1068,9 @@ async function openDetail(cid) {
   // Load statement if customer has any credit activity
   fetch(`${BASE}/api/customers/${cid}/statement`).then(r=>r.json()).then(st => {
     if (!st.error && (st.total_invoiced > 0 || st.total_paid > 0)) {
-      document.getElementById("stmtInvoiced").textContent  = st.net_invoiced.toLocaleString('ar-EG', {minimumFractionDigits:2}) + " ج";
+      document.getElementById("stmtInvoiced").textContent = st.net_invoiced.toLocaleString('ar-EG', {minimumFractionDigits:2}) + " ج";
       const discText = (st.total_discount > 0) ? ` (منها خصم ${st.total_discount.toLocaleString('ar-EG', {minimumFractionDigits:2})} ج)` : "";
-      document.getElementById("stmtPaid").textContent      = st.total_paid.toLocaleString('ar-EG', {minimumFractionDigits:2}) + " ج" + discText;
+      document.getElementById("stmtPaid").textContent = st.total_paid.toLocaleString('ar-EG', {minimumFractionDigits:2}) + " ج" + discText;
       document.getElementById("stmtRemaining").textContent = st.remaining.toLocaleString('ar-EG', {minimumFractionDigits:2}) + " ج";
       document.getElementById("statementStrip").classList.remove("hidden");
     }
@@ -1123,14 +1123,14 @@ async function submitEditPoints() {
 
     currentCustomer.points_balance = newPts;
     const badge = document.getElementById("detailPointsBadge");
-    if (badge) badge.textContent = `⭐ ${newPts} نقطة`;
+    if (badge) badge.textContent = `${newPts} نقطة`;
     closeEditPointsModal();
     await loadCustomers();
-    alert("✅ تم تعديل رصيد النقاط بنجاح!");
+    alert("تم تعديل رصيد النقاط بنجاح!");
   } catch (err) {
     btn.disabled = false;
     btn.textContent = "حفظ الرصيد";
-    alert("❌ " + err.message);
+    alert("" + err.message);
   }
 }
 
@@ -1145,9 +1145,9 @@ async function resetCustomerPassword() {
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || "فشل التصفير");
-    alert("✅ تم تصفير كلمة المرور بنجاح إلى: 1234567");
+    alert("تم تصفير كلمة المرور بنجاح إلى: 1234567");
   } catch (err) {
-    alert("❌ خطأ: " + err.message);
+    alert("خطأ: " + err.message);
   }
 }
 
@@ -1161,9 +1161,9 @@ async function quickResetPassword(cid, name) {
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || 'فشل التصفير');
-    alert('✅ تم تصفير كلمة المرور بنجاح إلى: 1234567');
+    alert('تم تصفير كلمة المرور بنجاح إلى: 1234567');
   } catch (err) {
-    alert('❌ خطأ: ' + err.message);
+    alert('خطأ: ' + err.message);
   }
 }
 
@@ -1227,11 +1227,11 @@ async function saveNewClinicForCustomer() {
       currentCustomer.region = region;
       currentCustomer.address = newObj.address;
     }
-    alert('✅ تم حفظ عنوان العيادة بنجاح');
+    alert('تم حفظ عنوان العيادة بنجاح');
     switchTab('clinics');
     loadCustomers();
   } catch (err) {
-    alert('❌ خطأ: ' + err.message);
+    alert('خطأ: ' + err.message);
   }
 }
 
@@ -1268,7 +1268,7 @@ async function setDefaultClinicForCustomer(idx) {
     switchTab('clinics');
     loadCustomers();
   } catch (err) {
-    alert('❌ خطأ: ' + err.message);
+    alert('خطأ: ' + err.message);
   }
 }
 
@@ -1299,7 +1299,7 @@ async function deleteClinicForCustomer(idx) {
     switchTab('clinics');
     loadCustomers();
   } catch (err) {
-    alert('❌ خطأ: ' + err.message);
+    alert('خطأ: ' + err.message);
   }
 }
 
@@ -1319,12 +1319,12 @@ async function switchTab(tab) {
   content.innerHTML = `<div class="text-center text-gray-400 py-8">جار التحميل...</div>`;
 
   if (tab === 'installments') {
-    const res  = await fetch(`${BASE}/api/installments?customer_id=${currentCustomer.id}`);
+    const res = await fetch(`${BASE}/api/installments?customer_id=${currentCustomer.id}`);
     const data = await res.json();
-    const statusMap = { pending:'🔵 قادم', paid:'✅ مدفوع', overdue:'🔴 متأخر' };
+    const statusMap = { pending:'قادم', paid:'مدفوع', overdue:'متأخر' };
     const statusColor = { pending:'bg-blue-50 border-blue-200', paid:'bg-green-50 border-green-200', overdue:'bg-red-50 border-red-200' };
-    const textColor   = { pending:'text-blue-700', paid:'text-green-700', overdue:'text-red-700' };
-    const total   = data.reduce((s,i)=>s+(i.status!=='paid'?i.amount:0),0);
+    const textColor = { pending:'text-blue-700', paid:'text-green-700', overdue:'text-red-700' };
+    const total = data.reduce((s,i)=>s+(i.status!=='paid'?i.amount:0),0);
     const totalPd = data.reduce((s,i)=>s+(i.status==='paid'?i.amount:0),0);
     content.innerHTML = `
       <div class="flex items-center justify-between mb-3">
@@ -1340,13 +1340,13 @@ async function switchTab(tab) {
             <div class="flex items-center justify-between">
               <div>
                 <div class="text-sm font-bold ${textColor[inst.status]||'text-gray-700'}">قسط #${inst.installment_number} — ${inst.amount.toFixed(2)} جنيه</div>
-                <div class="text-xs text-gray-500 mt-0.5">📅 الاستحقاق: ${inst.due_date}${inst.paid_date ? ' — سُدّد: '+inst.paid_date : ''}</div>
+                <div class="text-xs text-gray-500 mt-0.5">الاستحقاق: ${inst.due_date}${inst.paid_date ? ' — سُدّد: '+inst.paid_date : ''}</div>
                 ${inst.notes ? `<div class="text-xs text-gray-400 mt-0.5">${inst.notes}</div>` : ''}
               </div>
               <div class="flex gap-1.5 items-center">
                 <span class="text-xs font-bold px-2 py-1 rounded-full ${statusColor[inst.status]} ${textColor[inst.status]}">${statusMap[inst.status]||inst.status}</span>
                 ${inst.status !== 'paid' ? `<button onclick="markInstallmentPaid(${inst.id})" class="text-xs bg-green-100 text-green-700 hover:bg-green-200 px-2 py-1 rounded-lg font-medium">✓ سداد</button>` : ''}
-                <button onclick="deleteInstallment(${inst.id})" class="text-xs text-red-400 hover:text-red-600 px-2 py-1 rounded-lg">🗑</button>
+                <button onclick="deleteInstallment(${inst.id})" class="text-xs text-red-400 hover:text-red-600 px-2 py-1 rounded-lg"></button>
               </div>
             </div>
           </div>`).join("")}`;
@@ -1358,14 +1358,14 @@ async function switchTab(tab) {
       const res = await fetch(`${BASE}/api/customers/${currentCustomer.id}/orders`);
       const orders = await res.json();
       if (!res.ok || !Array.isArray(orders)) {
-        content.innerHTML = `<div class="text-center text-red-500 py-8">⚠️ حدث خطأ أثناء تحميل الفواتير (${orders?.error || res.statusText || 'خطأ'})<br><button onclick="switchTab('orders')" class="mt-2 text-xs bg-blue-600 hover:bg-blue-700 text-white px-3 py-1.5 rounded-lg">إعادة المحاولة 🔄</button></div>`;
+        content.innerHTML = `<div class="text-center text-red-500 py-8">⚠️ حدث خطأ أثناء تحميل الفواتير (${orders?.error || res.statusText || 'خطأ'})<br><button onclick="switchTab('orders')" class="mt-2 text-xs bg-blue-600 hover:bg-blue-700 text-white px-3 py-1.5 rounded-lg">إعادة المحاولة </button></div>`;
         return;
       }
       if (!orders.length) { content.innerHTML = `<div class="text-center text-gray-400 py-8">لا توجد طلبات</div>`; return; }
 
     content.innerHTML = orders.map(o => {
       const isCredit = o.payment_method === 'credit';
-      const isSplit  = o.payment_method === 'split';
+      const isSplit = o.payment_method === 'split';
       const isCreditType = isCredit || isSplit;
       const isPaid = !isCreditType || (o.credit_paid === true || o.credit_paid === 1);
       const paidAmt = parseFloat(o.paid_amount || 0);
@@ -1388,7 +1388,7 @@ async function switchTab(tab) {
       }
       const remDebt = o.remaining_debt != null ? parseFloat(o.remaining_debt) : (isPaid ? 0 : Math.max(0, origDebt - paidAmt));
 
-      let payLabel = isCredit ? '📋 آجل' : isSplit ? '✂️ مقسّم' : o.payment_method === 'cash' ? '💵 كاش' : '📱 InstaPay';
+      let payLabel = isCredit ? 'آجل' : isSplit ? 'مقسّم' : o.payment_method === 'cash' ? 'كاش' : 'InstaPay';
       const itemsPreview = (o.items || []).slice(0,2).map(i => `${i.product_name} ×${i.quantity}`).join("، ") + ((o.items || []).length > 2 ? ` +${o.items.length-2}` : "");
 
       const cardClass = fullyReturned ? 'border-gray-200 bg-gray-50/60 opacity-80'
@@ -1406,19 +1406,19 @@ async function switchTab(tab) {
                        : 'bg-red-600 text-white';
 
       const returnBadge = isReturned
-        ? `<span class="text-xs font-bold text-orange-800 bg-orange-100 px-2 py-0.5 rounded-md border border-orange-200">↩️ مرتجع: ${totalRefunded.toLocaleString('ar-EG', {minimumFractionDigits:2})} ج</span>`
+        ? `<span class="text-xs font-bold text-orange-800 bg-orange-100 px-2 py-0.5 rounded-md border border-orange-200">مرتجع: ${totalRefunded.toLocaleString('ar-EG', {minimumFractionDigits:2})} ج</span>`
         : '';
 
       const statusBadge = fullyReturned
-        ? '<span class="text-xs font-bold text-red-700 bg-red-100 px-2 py-0.5 rounded-md border border-red-200">↩️ مستردّة كلياً</span>'
+        ? '<span class="text-xs font-bold text-red-700 bg-red-100 px-2 py-0.5 rounded-md border border-red-200">مستردّة كلياً</span>'
         : isPaid
-        ? '<span class="text-xs font-bold text-green-700 bg-green-100 px-2 py-0.5 rounded-md">🟢 مسددة بالكامل</span>'
+        ? '<span class="text-xs font-bold text-green-700 bg-green-100 px-2 py-0.5 rounded-md">مسددة بالكامل</span>'
         : isPartial
-        ? `<span class="text-xs font-bold text-amber-900 bg-amber-100 px-2 py-0.5 rounded-md border border-amber-300">🟡 مسددة جزئياً (مدفوع: ${paidAmt.toFixed(2)} ج | باقي: ${remDebt.toFixed(2)} ج)</span>`
-        : `<span class="text-xs font-bold text-red-700 bg-red-100 px-2 py-0.5 rounded-md border border-red-200">🔴 غير مسددة (متبقي: ${remDebt.toFixed(2)} ج)</span>`;
+        ? `<span class="text-xs font-bold text-amber-900 bg-amber-100 px-2 py-0.5 rounded-md border border-amber-300">مسددة جزئياً (مدفوع: ${paidAmt.toFixed(2)} ج | باقي: ${remDebt.toFixed(2)} ج)</span>`
+        : `<span class="text-xs font-bold text-red-700 bg-red-100 px-2 py-0.5 rounded-md border border-red-200">غير مسددة (متبقي: ${remDebt.toFixed(2)} ج)</span>`;
 
       const payBtn = hasDebt && !fullyReturned
-        ? `<button onclick="openDebtCollectionModal(${o.id}, ${remDebt}, ${origDebt}, ${paidAmt})" class="text-xs bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 rounded-lg font-bold shadow-xs transition-all flex items-center gap-1">💳 سداد / دفعة (${remDebt.toFixed(2)} ج)</button>`
+        ? `<button onclick="openDebtCollectionModal(${o.id}, ${remDebt}, ${origDebt}, ${paidAmt})" class="text-xs bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 rounded-lg font-bold shadow-xs transition-all flex items-center gap-1">سداد / دفعة (${remDebt.toFixed(2)} ج)</button>`
         : '';
 
       return `
@@ -1441,13 +1441,13 @@ async function switchTab(tab) {
         </div>
         <div class="text-xs text-gray-600 mb-2">${o.date?.slice(0,16) || ''} — ${itemsPreview}</div>
         <div class="flex gap-2 flex-wrap items-center pt-1 border-t border-gray-200/50">
-          <button onclick="printInvoice(${o.id})" class="text-xs bg-blue-50 text-blue-700 hover:bg-blue-100 px-3 py-1.5 rounded-lg font-medium">🖨 طباعة الفاتورة</button>
+          <button onclick="printInvoice(${o.id})" class="text-xs bg-blue-50 text-blue-700 hover:bg-blue-100 px-3 py-1.5 rounded-lg font-medium">طباعة الفاتورة</button>
           ${payBtn}
         </div>
       </div>`;
     }).join("");
     } catch (err) {
-      content.innerHTML = `<div class="text-center text-red-500 py-8">⚠️ تعذر تحميل الفواتير: ${err.message || 'خطأ في الاتصال'}<br><button onclick="switchTab('orders')" class="mt-2 text-xs bg-blue-600 hover:bg-blue-700 text-white px-3 py-1.5 rounded-lg">إعادة المحاولة 🔄</button></div>`;
+      content.innerHTML = `<div class="text-center text-red-500 py-8">⚠️ تعذر تحميل الفواتير: ${err.message || 'خطأ في الاتصال'}<br><button onclick="switchTab('orders')" class="mt-2 text-xs bg-blue-600 hover:bg-blue-700 text-white px-3 py-1.5 rounded-lg">إعادة المحاولة </button></div>`;
     }
   } else {
     const res = await fetch(`${BASE}/api/customers/${currentCustomer.id}/payments`);
@@ -1464,11 +1464,11 @@ async function switchTab(tab) {
           <div class="text-sm font-semibold ${discVal > 0 && paidVal <= 0 ? 'text-amber-800' : 'text-green-700'}">
             ${paidVal > 0 ? `دُفع: ${paidVal.toLocaleString('ar-EG', {minimumFractionDigits:2})} جنيه` : 'تسوية بالخصم بدون تحصيل نقدي'}
           </div>
-          ${discVal > 0 ? `<div class="text-xs font-bold text-amber-800 mt-0.5">🏷️ خصم تسوية: ${discVal.toLocaleString('ar-EG', {minimumFractionDigits:2})} جنيه (إجمالي المخصوم من الدين: ${totVal.toLocaleString('ar-EG', {minimumFractionDigits:2})} ج)</div>` : ''}
+          ${discVal > 0 ? `<div class="text-xs font-bold text-amber-800 mt-0.5">خصم تسوية: ${discVal.toLocaleString('ar-EG', {minimumFractionDigits:2})} جنيه (إجمالي المخصوم من الدين: ${totVal.toLocaleString('ar-EG', {minimumFractionDigits:2})} ج)</div>` : ''}
           ${p.note ? `<div class="text-xs text-gray-500 mt-0.5">${p.note}</div>` : ''}
           <div class="text-xs text-gray-400 mt-0.5">${p.date?.slice(0,16)||''}</div>
         </div>
-        <div class="text-2xl">${discVal > 0 && paidVal <= 0 ? '🏷️' : '✅'}</div>
+        <div class="text-2xl">${discVal > 0 && paidVal <= 0 ? '' : ''}</div>
       </div>`;
     }).join("");
   }
@@ -1489,10 +1489,10 @@ async function switchTab(tab) {
           <div class="rounded-xl border border-orange-200 bg-orange-50 p-3.5 flex items-center justify-between">
             <div>
               <div class="text-sm font-bold text-orange-700">${parseFloat(d.amount).toLocaleString('ar-EG', {minimumFractionDigits:2})} جنيه</div>
-              ${d.reason ? `<div class="text-xs text-gray-600 mt-0.5">📝 ${d.reason}</div>` : ''}
+              ${d.reason ? `<div class="text-xs text-gray-600 mt-0.5">${d.reason}</div>` : ''}
               <div class="text-xs text-gray-400 mt-0.5">${d.date?.slice(0,16)||''}</div>
             </div>
-            <button onclick="deleteManualDebt(${d.id})" class="text-red-400 hover:text-red-600 text-xs px-2 py-1 rounded-lg">🗑</button>
+            <button onclick="deleteManualDebt(${d.id})" class="text-red-400 hover:text-red-600 text-xs px-2 py-1 rounded-lg"></button>
           </div>`).join("")}
     `;
     return;
@@ -1553,7 +1553,7 @@ function _calcVodaNetFromGross(gross, remTarget = 0) {
 }
 
 function updateDebtSplitInfo() {
-  const cash  = parseFloat(document.getElementById("debtCash").value) || 0;
+  const cash = parseFloat(document.getElementById("debtCash").value) || 0;
   const insta = parseFloat(document.getElementById("debtInsta").value) || 0;
   const vodaGross = parseFloat(document.getElementById("debtVodafone").value) || 0;
   const remBeforeVoda = Math.max(0, _debtRemTotal - cash - insta);
@@ -1575,7 +1575,7 @@ function updateDebtSplitInfo() {
 
   if (total > 0) {
     const parts = [];
-    if (cash  > 0) parts.push(`نقدي: ${cash.toFixed(2)} ج`);
+    if (cash > 0) parts.push(`نقدي: ${cash.toFixed(2)} ج`);
     if (insta > 0) parts.push(`InstaPay: ${insta.toFixed(2)} ج`);
     if (vodaNet > 0) parts.push(`Vodafone صافي: ${vodaNet.toFixed(2)} ج`);
     el.textContent = `المخصوم من الفاتورة: ${total.toFixed(2)} ج (${parts.join(" + ")})`;
@@ -1594,7 +1594,7 @@ function updateDebtSplitInfo() {
 }
 
 async function submitDebtCollection() {
-  const cash  = parseFloat(document.getElementById("debtCash").value) || 0;
+  const cash = parseFloat(document.getElementById("debtCash").value) || 0;
   const insta = parseFloat(document.getElementById("debtInsta").value) || 0;
   const vodaGross = parseFloat(document.getElementById("debtVodafone").value) || 0;
   const { net: vodaNet, fee: vodaFee } = _calcVodaNetFromGross(vodaGross, Math.max(0, _debtRemTotal - cash - insta));
@@ -1624,9 +1624,9 @@ async function submitDebtCollection() {
       openDetail(updated.id);
     }
     switchTab('orders');
-    alert(`✅ ${data.message || 'تم تسجيل السداد بنجاح'}`);
+    alert(`${data.message || 'تم تسجيل السداد بنجاح'}`);
   } catch (e) {
-    alert("❌ فشل تسجيل السداد: " + e.message);
+    alert("فشل تسجيل السداد: " + e.message);
   }
 }
 
@@ -1639,14 +1639,14 @@ async function openPayModal() {
   if (!currentCustomer) return;
   document.getElementById("payCustomerLabel").textContent =
     `${currentCustomer.name} — إجمالي الآجل: ${currentCustomer.total_debt.toLocaleString('ar-EG', {minimumFractionDigits:2})} جنيه`;
-  document.getElementById("payCash").value  = "0";
+  document.getElementById("payCash").value = "0";
   document.getElementById("payInsta").value = "0";
   document.getElementById("payVodafone").value = "0";
   const discEl = document.getElementById("payDiscount");
   if (discEl) discEl.value = "0";
   const discHintEl = document.getElementById("payDiscountHint");
   if (discHintEl) discHintEl.classList.add("hidden");
-  document.getElementById("payNote").value  = "";
+  document.getElementById("payNote").value = "";
   document.getElementById("payAutoFifo").checked = true;
   document.getElementById("payVodaFeeHint").classList.add("hidden");
   const debtRem = Math.max(0, parseFloat(currentCustomer.total_debt || 0));
@@ -1719,7 +1719,7 @@ function togglePayFifoMode() {
 }
 
 function updatePayTotalInfo() {
-  const cash  = Math.max(0, parseFloat(document.getElementById("payCash").value) || 0);
+  const cash = Math.max(0, parseFloat(document.getElementById("payCash").value) || 0);
   const insta = Math.max(0, parseFloat(document.getElementById("payInsta").value) || 0);
   const vodaGross = Math.max(0, parseFloat(document.getElementById("payVodafone").value) || 0);
   const discount = Math.max(0, parseFloat(document.getElementById("payDiscount")?.value) || 0);
@@ -1747,7 +1747,7 @@ function updatePayTotalInfo() {
   const discHintEl = document.getElementById("payDiscountHint");
   if (discHintEl) {
     if (discount > 0) {
-      discHintEl.textContent = `🏷️ سيتم خصم ${discount.toFixed(2)} ج من مديونية الدكتور ومن صافي الأرباح (لا يدخل الدرج)`;
+      discHintEl.textContent = `سيتم خصم ${discount.toFixed(2)} ج من مديونية الدكتور ومن صافي الأرباح (لا يدخل الدرج)`;
       discHintEl.classList.remove("hidden");
     } else {
       discHintEl.classList.add("hidden");
@@ -1763,7 +1763,7 @@ function updatePayTotalInfo() {
 }
 
 async function submitPayment() {
-  const cash  = Math.max(0, parseFloat(document.getElementById("payCash").value) || 0);
+  const cash = Math.max(0, parseFloat(document.getElementById("payCash").value) || 0);
   const insta = Math.max(0, parseFloat(document.getElementById("payInsta").value) || 0);
   const vodaGross = Math.max(0, parseFloat(document.getElementById("payVodafone").value) || 0);
   const discount = Math.max(0, parseFloat(document.getElementById("payDiscount")?.value) || 0);
@@ -1825,9 +1825,9 @@ async function submitPayment() {
       currentCustomer = updated;
       openDetail(updated.id);
     }
-    alert("✅ " + (data.message || "تم تسجيل الدفعة وتسوية الفواتير بنجاح!"));
+    alert("" + (data.message || "تم تسجيل الدفعة وتسوية الفواتير بنجاح!"));
   } catch (err) {
-    alert("❌ " + err.message);
+    alert("" + err.message);
   }
 }
 
@@ -1847,9 +1847,9 @@ async function triggerReconcileCustomerDebt() {
 
     await switchTab('orders');
     await loadCustomers();
-    alert("✅ تم إعادة ضبط وتوزيع الفواتير بدقة مطابقة للدين الحالي!");
+    alert("تم إعادة ضبط وتوزيع الفواتير بدقة مطابقة للدين الحالي!");
   } catch (err) {
-    alert("❌ خطأ: " + err.message);
+    alert("خطأ: " + err.message);
   }
 }
 
@@ -1857,18 +1857,18 @@ async function triggerReconcileCustomerDebt() {
 function openAddInstallment() {
   const tomorrow = new Date(Date.now()+30*24*3600000).toISOString().split("T")[0];
   document.getElementById("inst-amount").value = "";
-  document.getElementById("inst-date").value   = tomorrow;
-  document.getElementById("inst-notes").value  = "";
+  document.getElementById("inst-date").value = tomorrow;
+  document.getElementById("inst-notes").value = "";
   document.getElementById("inst-err").classList.add("hidden");
   document.getElementById("instModal").classList.remove("hidden");
   setTimeout(()=>document.getElementById("inst-amount").focus(),100);
 }
 async function submitInstallment(e) {
   e.preventDefault();
-  const amount   = parseFloat(document.getElementById("inst-amount").value);
+  const amount = parseFloat(document.getElementById("inst-amount").value);
   const due_date = document.getElementById("inst-date").value;
-  const notes    = document.getElementById("inst-notes").value.trim();
-  const errEl    = document.getElementById("inst-err");
+  const notes = document.getElementById("inst-notes").value.trim();
+  const errEl = document.getElementById("inst-err");
   if (!amount || amount <= 0) { errEl.textContent="أدخل مبلغاً صحيحاً"; errEl.classList.remove("hidden"); return; }
   if (!due_date) { errEl.textContent="أدخل تاريخ الاستحقاق"; errEl.classList.remove("hidden"); return; }
   const btn = document.getElementById("inst-submit");
@@ -1972,7 +1972,7 @@ loadCustomers();
 <div id="instModal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
   <div class="bg-white rounded-2xl w-full max-w-sm shadow-2xl">
     <div class="p-5 border-b flex items-center justify-between">
-      <h3 class="font-bold text-gray-800">➕ إضافة قسط جديد</h3>
+      <h3 class="font-bold text-gray-800">إضافة قسط جديد</h3>
       <button onclick="document.getElementById('instModal').classList.add('hidden')" class="text-gray-400 hover:text-gray-600 text-2xl leading-none">×</button>
     </div>
     <form onsubmit="submitInstallment(event)" class="p-5 space-y-3">
@@ -2005,7 +2005,7 @@ loadCustomers();
 <div id="manualDebtModal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center z-[70] p-4">
   <div class="bg-white rounded-2xl w-full max-w-sm shadow-2xl">
     <div class="p-5 border-b flex items-center justify-between">
-      <h3 class="font-bold text-gray-800">💰 إضافة سلفة / دين</h3>
+      <h3 class="font-bold text-gray-800">إضافة سلفة / دين</h3>
       <button onclick="document.getElementById('manualDebtModal').classList.add('hidden')" class="text-gray-400 hover:text-gray-600 text-2xl leading-none">×</button>
     </div>
     <form onsubmit="submitManualDebt(event)" class="p-5 space-y-3">
@@ -2033,13 +2033,13 @@ loadCustomers();
 <div id="mergeModal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center z-[70] p-4">
   <div class="bg-white rounded-2xl w-full max-w-md shadow-2xl">
     <div class="p-5 border-b flex items-center justify-between">
-      <h3 class="font-bold text-gray-800 text-lg">🔀 دمج عميلين</h3>
+      <h3 class="font-bold text-gray-800 text-lg">دمج عميلين</h3>
       <button onclick="closeMergeModal()" class="text-gray-400 hover:text-gray-600 text-2xl leading-none">×</button>
     </div>
     <div class="p-5 space-y-4">
       <!-- العميل الأصلي -->
       <div>
-        <label class="text-xs font-semibold text-gray-500 block mb-1">✅ العميل الأصلي (سيبقى)</label>
+        <label class="text-xs font-semibold text-gray-500 block mb-1">العميل الأصلي (سيبقى)</label>
         <input id="mergeKeepSearch" type="text" placeholder="ابحث بالاسم أو الهاتف..."
           oninput="filterMergeList('keep')"
           class="w-full border rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-green-300"/>
@@ -2056,7 +2056,7 @@ loadCustomers();
 
       <!-- العميل المكرر -->
       <div>
-        <label class="text-xs font-semibold text-gray-500 block mb-1">🗑 العميل المكرر (سيُحذف)</label>
+        <label class="text-xs font-semibold text-gray-500 block mb-1">العميل المكرر (سيُحذف)</label>
         <input id="mergeDropSearch" type="text" placeholder="ابحث بالاسم أو الهاتف..."
           oninput="filterMergeList('drop')"
           class="w-full border rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-300"/>
@@ -2081,7 +2081,7 @@ loadCustomers();
       <div class="flex gap-3 pt-1">
         <button id="mergeConfirmBtn" onclick="confirmMerge()"
           class="flex-1 bg-purple-700 hover:bg-purple-800 text-white font-bold py-2.5 rounded-xl text-sm">
-          🔀 تأكيد الدمج
+          تأكيد الدمج
         </button>
         <button onclick="closeMergeModal()" class="px-5 bg-gray-100 hover:bg-gray-200 text-gray-600 font-bold py-2.5 rounded-xl text-sm">إلغاء</button>
       </div>
@@ -2093,7 +2093,7 @@ loadCustomers();
 <div id="editCustomerModal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center z-[70] p-4">
   <div class="bg-white rounded-2xl w-full max-w-xl shadow-2xl max-h-[92vh] flex flex-col">
     <div class="p-5 border-b flex items-center justify-between shrink-0">
-      <h3 class="font-bold text-gray-800 text-lg flex items-center gap-2"><span>✏️</span> تعديل بيانات وعيادات العميل</h3>
+      <h3 class="font-bold text-gray-800 text-lg flex items-center gap-2"><span></span> تعديل بيانات وعيادات العميل</h3>
       <button onclick="closeEditCustomerModal()" class="text-gray-400 hover:text-gray-600 text-2xl leading-none">×</button>
     </div>
     <form onsubmit="saveEditCustomer(event)" class="p-5 space-y-4 overflow-y-auto">
@@ -2105,12 +2105,12 @@ loadCustomers();
       <!-- Phones Section in Edit Modal -->
       <div class="bg-gray-50/90 border border-gray-200 rounded-xl p-3.5 space-y-2.5">
         <div>
-          <label class="text-xs font-bold text-gray-700 block mb-1">📞 رقم الهاتف الأساسي</label>
+          <label class="text-xs font-bold text-gray-700 block mb-1">رقم الهاتف الأساسي</label>
           <input id="ec-phone" type="tel" class="w-full border border-gray-300 rounded-xl px-3 py-2 text-sm font-mono bg-white focus:outline-none focus:ring-2 focus:ring-blue-200" placeholder="01xxxxxxxxx"/>
         </div>
         <div id="ecExtraPhonesContainer" class="space-y-1.5"></div>
         <button type="button" onclick="addExtraPhoneField('ecExtraPhonesContainer')" class="w-full py-2 px-3 bg-white border border-emerald-300 hover:bg-emerald-50 text-emerald-700 font-bold text-xs rounded-xl flex items-center justify-center gap-1.5 transition-all shadow-2xs cursor-pointer">
-          <span>➕</span> إضافة رقم هاتف إضافي (عيادة / مساعد / واتساب)
+          <span></span> إضافة رقم هاتف إضافي (عيادة / مساعد / واتساب)
         </button>
       </div>
 
@@ -2118,24 +2118,24 @@ loadCustomers();
       <div class="space-y-3">
         <div class="flex items-center justify-between">
           <label class="text-xs font-black text-gray-800 flex items-center gap-1.5">
-            <span>🏥</span> عيادات وفروع الطبيب المسجلة
+            <span></span> عيادات وفروع الطبيب المسجلة
           </label>
-          <span class="text-[11px] text-gray-500 font-medium">العنوان المختار هو العنوان الافتراضي للشحن ⭐</span>
+          <span class="text-[11px] text-gray-500 font-medium">العنوان المختار هو العنوان الافتراضي للشحن </span>
         </div>
 
         <div id="ecClinicsContainer" class="space-y-3"></div>
 
         <button type="button" onclick="addEcClinicCard()" class="w-full py-2.5 px-4 bg-blue-50 border-2 border-dashed border-blue-300 hover:bg-blue-100/80 text-blue-800 font-bold text-xs rounded-xl flex items-center justify-center gap-2 transition-all shadow-2xs cursor-pointer">
-          <span>➕</span> إضافة عيادة / فرع آخر للطبيب
+          <span></span> إضافة عيادة / فرع آخر للطبيب
         </button>
       </div>
 
       <div>
-        <label class="text-xs font-bold text-gray-700 block mb-1">⭐ رصيد نقاط الولاء</label>
+        <label class="text-xs font-bold text-gray-700 block mb-1">رصيد نقاط الولاء</label>
         <input id="ec-points" type="number" min="0" step="1" class="w-full border rounded-xl px-3 py-2 text-sm font-mono font-bold text-amber-800 focus:outline-none focus:ring-2 focus:ring-amber-300" placeholder="0"/>
       </div>
       <div>
-        <label class="text-xs font-bold text-red-700 block mb-1">💰 إجمالي رصيد المديونية (ج.م)</label>
+        <label class="text-xs font-bold text-red-700 block mb-1">إجمالي رصيد المديونية (ج.م)</label>
         <input id="ec-debt" type="number" min="0" step="0.01" class="w-full border border-red-200 rounded-xl px-3 py-2 text-sm font-mono font-bold text-red-700 focus:outline-none focus:ring-2 focus:ring-red-300" placeholder="0.00"/>
       </div>
       <div>
@@ -2163,7 +2163,7 @@ function openMergeModal() {
   ['mergeKeepSelected','mergeDropSelected'].forEach(id => document.getElementById(id).classList.add('hidden'));
   document.getElementById('mergeErr').classList.add('hidden');
   const btn = document.getElementById('mergeConfirmBtn');
-  btn.disabled = false; btn.textContent = '🔀 تأكيد الدمج';
+  btn.disabled = false; btn.textContent = 'تأكيد الدمج';
   document.getElementById('mergeModal').classList.remove('hidden');
 }
 function closeMergeModal() { document.getElementById('mergeModal').classList.add('hidden'); }
@@ -2193,9 +2193,9 @@ function pickMerge(side, cid) {
   if (!c) return;
   if (side === 'keep') { _mergeKeep = c; } else { _mergeDrop = c; }
   const prefix = side === 'keep' ? 'Keep' : 'Drop';
-  document.getElementById(`merge${prefix}Name`).textContent  = c.name;
-  document.getElementById(`merge${prefix}Phone`).textContent = c.phone ? `📞 ${c.phone}` : '';
-  document.getElementById(`merge${prefix}Debt`).textContent  = c.total_debt > 0 ? `دين: ${c.total_debt.toFixed(2)} ج` : '';
+  document.getElementById(`merge${prefix}Name`).textContent = c.name;
+  document.getElementById(`merge${prefix}Phone`).textContent = c.phone ? `${c.phone}` : '';
+  document.getElementById(`merge${prefix}Debt`).textContent = c.total_debt > 0 ? `دين: ${c.total_debt.toFixed(2)} ج` : '';
   document.getElementById(`merge${prefix}Selected`).classList.remove('hidden');
   document.getElementById(`merge${prefix}Search`).value = '';
   document.getElementById(`merge${prefix}List`).classList.add('hidden');
@@ -2220,9 +2220,9 @@ async function confirmMerge() {
   if (!ok) return;
 
   const btn = document.getElementById('mergeConfirmBtn');
-  btn.disabled = true; btn.textContent = '⏳ جارٍ الدمج...';
+  btn.disabled = true; btn.textContent = 'جارٍ الدمج...';
 
-  const res  = await fetch(`${BASE}/api/customers/merge`, {
+  const res = await fetch(`${BASE}/api/customers/merge`, {
     method: 'POST', headers: {'Content-Type':'application/json'},
     body: JSON.stringify({ keep_id: _mergeKeep.id, drop_id: _mergeDrop.id })
   });
@@ -2231,22 +2231,22 @@ async function confirmMerge() {
   if (!res.ok) {
     errEl.textContent = data.error || 'حدث خطأ';
     errEl.classList.remove('hidden');
-    btn.disabled = false; btn.textContent = '🔀 تأكيد الدمج';
+    btn.disabled = false; btn.textContent = 'تأكيد الدمج';
     return;
   }
 
   closeMergeModal();
   await loadCustomers();
-  alert(`✅ تم الدمج بنجاح!\n\n"${data.dropped}" ← اندمج مع → "${data.kept}"\nإجمالي الدين الجديد: ${data.merged_debt.toFixed(2)} جنيه`);
+  alert(`تم الدمج بنجاح!\n\n"${data.dropped}" ← اندمج مع → "${data.kept}"\nإجمالي الدين الجديد: ${data.merged_debt.toFixed(2)} جنيه`);
 }
 
 function openEditCustomerModal() {
   if (!currentCustomer) return;
-  document.getElementById('ec-name').value    = currentCustomer.name || '';
-  document.getElementById('ec-phone').value   = currentCustomer.phone || '';
-  document.getElementById('ec-debt').value    = parseFloat(currentCustomer.total_debt || 0);
-  document.getElementById('ec-plan').value    = currentCustomer.installment_plan || '';
-  document.getElementById('ec-points').value  = parseInt(currentCustomer.points_balance || 0, 10);
+  document.getElementById('ec-name').value = currentCustomer.name || '';
+  document.getElementById('ec-phone').value = currentCustomer.phone || '';
+  document.getElementById('ec-debt').value = parseFloat(currentCustomer.total_debt || 0);
+  document.getElementById('ec-plan').value = currentCustomer.installment_plan || '';
+  document.getElementById('ec-points').value = parseInt(currentCustomer.points_balance || 0, 10);
   document.getElementById('ecErr').classList.add('hidden');
 
   // Populate Extra Phones in Edit Modal
@@ -2384,18 +2384,18 @@ function openBranchPinPicker(btn) {
     modal.innerHTML = `
       <div class="bg-white rounded-2xl w-full max-w-lg shadow-2xl overflow-hidden space-y-3 p-4">
         <div class="flex items-center justify-between">
-          <h4 id="branchMapPickerTitle" class="font-bold text-gray-800 text-sm">📍 تحديد موقع العيادة</h4>
+          <h4 id="branchMapPickerTitle" class="font-bold text-gray-800 text-sm">تحديد موقع العيادة</h4>
           <button type="button" onclick="closeBranchPinPicker()" class="text-gray-400 hover:text-gray-600 text-2xl leading-none">×</button>
         </div>
         <div id="branchMapPickerDiv" class="w-full h-72 rounded-xl border border-sky-300 overflow-hidden"></div>
         <div class="flex items-center justify-between text-xs">
           <span id="branchMapPickerCoords" class="font-mono font-bold text-emerald-700">اضغط على الخريطة لتثبيت الدبوس</span>
-          <button type="button" onclick="closeBranchPinPicker()" class="px-4 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-bold">✅ اعتماد الموقع</button>
+          <button type="button" onclick="closeBranchPinPicker()" class="px-4 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-bold">اعتماد الموقع</button>
         </div>
       </div>`;
     document.body.appendChild(modal);
   }
-  document.getElementById('branchMapPickerTitle').textContent = `📍 تحديد موقع: ${branchTitle}`;
+  document.getElementById('branchMapPickerTitle').textContent = `تحديد موقع: ${branchTitle}`;
   modal.classList.remove('hidden');
 
   loadLeafletForCustomers((L) => {
@@ -2444,10 +2444,10 @@ function closeBranchPinPicker() {
 
 async function saveEditCustomer(e) {
   e.preventDefault();
-  const btn   = document.getElementById('ecSubmitBtn');
+  const btn = document.getElementById('ecSubmitBtn');
   const errEl = document.getElementById('ecErr');
   errEl.classList.add('hidden');
-  btn.disabled = true; btn.textContent = '⏳ جارٍ الحفظ...';
+  btn.disabled = true; btn.textContent = 'جارٍ الحفظ...';
 
   const name = document.getElementById('ec-name').value.trim();
   const phone = document.getElementById('ec-phone').value.trim();
@@ -2527,7 +2527,7 @@ async function saveEditCustomer(e) {
     clinic_lng: defBranch?.lng ?? null
   };
 
-  const res  = await fetch(`${BASE}/api/customers/${currentCustomer.id}`, {
+  const res = await fetch(`${BASE}/api/customers/${currentCustomer.id}`, {
     method: 'PATCH', headers: {'Content-Type':'application/json'}, body: JSON.stringify(body)
   });
   const data = await res.json().catch(() => ({}));
@@ -2543,7 +2543,7 @@ async function saveEditCustomer(e) {
   await loadCustomers();
   const updated = allCustomers.find(x => x.id === currentCustomer.id);
   if (updated) openDetail(updated.id);
-  alert('✅ تم حفظ جميع بيانات وعيادات العميل بنجاح');
+  alert('تم حفظ جميع بيانات وعيادات العميل بنجاح');
 }
 
 // ── WhatsApp Messaging Feature ──────────────────────────────────────────────
@@ -2574,9 +2574,9 @@ function openWhatsAppModal(customerId) {
   const debt = parseFloat(cust.total_debt || 0);
   const debtEl = document.getElementById('waCustDebt');
   if (debt > 0) {
-    debtEl.innerHTML = `<span class="text-red-600">🔴 المديونية الحالية: ${debt.toLocaleString('ar-EG', {minimumFractionDigits: 2})} ج.م</span>`;
+    debtEl.innerHTML = `<span class="text-red-600">المديونية الحالية: ${debt.toLocaleString('ar-EG', {minimumFractionDigits: 2})} ج.م</span>`;
   } else {
-    debtEl.innerHTML = `<span class="text-emerald-600">🟢 الحساب مسدد بالكامل (0 ج.م)</span>`;
+    debtEl.innerHTML = `<span class="text-emerald-600">الحساب مسدد بالكامل (0 ج.م)</span>`;
   }
 
   // Populate phone select
@@ -2632,34 +2632,34 @@ function selectWaTemplate(type) {
 
   let text = '';
   if (type === 'care') {
-    text = `أهلاً بحضرتك دكتور ${name}، يا رب تكون بألف خير 🌸\n\n` +
+    text = `أهلاً بحضرتك دكتور ${name}، يا رب تكون بألف خير \n\n` +
       `فريق إدارة DenTrust حابب يطمن من حضرتك شخصياً على تجربتك معانا:\n` +
       `لو واجهت حضرتك أي مشكلة في أي أوردر سابق، أو تأخير في التوصيل، أو عندك أي ملاحظة أو شكوى من أي خامة أو تعامل ضايق حضرتك.. يهمنا جداً نسمعها منك.\n\n` +
       `لو في أي حاجة مش راضي عنها بنسبة 100%، إحنا مستعدين نصلحها ونعدلها لحضرتك فوراً وبأسرع وقت لأن راحتك وثقتك هي أهم أولوياتنا.\n\n` +
-      `في انتظار رد وملاحظات حضرتك ودايماً تحت أمرك يا دكتور 🌹`;
+      `في انتظار رد وملاحظات حضرتك ودايماً تحت أمرك يا دكتور `;
   } else if (type === 'debt') {
-    text = `أهلاً بحضرتك دكتور ${name}، نتمنى لحضرتك يوماً طيباً وموفقاً 🦷💐\n\n` +
+    text = `أهلاً بحضرتك دكتور ${name}، نتمنى لحضرتك يوماً طيباً وموفقاً \n\n` +
       `بناءً على كشف الحساب المالي من نظام DenTrust:\n` +
-      `▫️ كود الحساب: ${custCode}\n` +
-      `▫️ الرصيد المستحق الحالي: ${debt} ج.م\n` +
-      `▫️ للسداد عبر InstaPay: ${debt} ج.م — للسداد عبر فودافون كاش (شامل 1%): ${vodaDebt} ج.م\n\n` +
-      `💳 طرق السداد المتاحة لراحتكم:\n` +
+      `كود الحساب: ${custCode}\n` +
+      `الرصيد المستحق الحالي: ${debt} ج.م\n` +
+      `للسداد عبر InstaPay: ${debt} ج.م — للسداد عبر فودافون كاش (شامل 1%): ${vodaDebt} ج.م\n\n` +
+      `طرق السداد المتاحة لراحتكم:\n` +
       `1️⃣ عبر تطبيق InstaPay (المبلغ: ${debt} ج.م):\n` +
       `https://ipn.eg/S/ahlamanwar72/instapay/6n0ojI\n` +
       `اضغط الرابط لارسال نقود الي\n` +
       `ahlamanwar72@instapay\n` +
       `Powered by InstaPay\n\n` +
       `2️⃣ فودافون كاش / المحافظ الإلكترونية (بنزود 1% رسوم فودافون كاش — المطلوب: ${vodaDebt} ج.م):\n` +
-      `📱 رقم المحفظة: 01014067776\n` +
-      `👤 باسم: أحلام أنور السيد\n\n` +
+      `رقم المحفظة: 01014067776\n` +
+      `باسم: أحلام أنور السيد\n\n` +
       `3️⃣ تحصيل كاش مع مندوب التوصيل في أقرب زيارة للعيادة.\n\n` +
-      `لو محتاج تفاصيل الفواتير السابقة أو أي استفسار، إحنا معاك وتحت أمرك في أي وقت 🌸`;
+      `لو محتاج تفاصيل الفواتير السابقة أو أي استفسار، إحنا معاك وتحت أمرك في أي وقت `;
   } else if (type === 'restock') {
-    text = `دكتور ${name}، يا رب حضرتك تكون بألف خير ودايماً في نجاح وتألق 🌟\n\n` +
+    text = `دكتور ${name}، يا رب حضرتك تكون بألف خير ودايماً في نجاح وتألق \n\n` +
       `حابين نطمن على شغل العيادة، ونفكر حضرتك بمراجعة نواقص ومستهلكات الأسبوع (البنج، المستهلكات، الفايلات، الكومبوزيت...).\n\n` +
-      `📋 لو في أي لستة أصناف تحب نجهزها ونبعتها للعيادة فوراً، تقدر تبعتهالنا هنا وإحنا في خدمتك بأسرع توصيل 📦🚀`;
+      `لو في أي لستة أصناف تحب نجهزها ونبعتها للعيادة فوراً، تقدر تبعتهالنا هنا وإحنا في خدمتك بأسرع توصيل `;
   } else if (type === 'custom') {
-    text = `أهلاً دكتور ${name}، تحياتنا من فريق DenTrust 🦷✨\n\n`;
+    text = `أهلاً دكتور ${name}، تحياتنا من فريق DenTrust \n\n`;
   }
 
   const ta = document.getElementById('waMessageText');
@@ -2680,10 +2680,10 @@ function copyWaText() {
     const btnText = document.getElementById('copyWaText');
     const btnIcon = document.getElementById('copyWaIcon');
     btnText.textContent = 'تم النسخ ✓';
-    btnIcon.textContent = '✅';
+    btnIcon.textContent = '';
     setTimeout(() => {
       btnText.textContent = 'نسخ النص';
-      btnIcon.textContent = '📋';
+      btnIcon.textContent = '';
     }, 2000);
   });
 }

@@ -51,7 +51,7 @@
       <button onclick="setDpPeriod('today')" id="dpp-today" class="dp-pbtn px-3.5 py-1.5 rounded-xl text-xs font-bold bg-gray-100 text-gray-600">اليوم</button>
     </div>
     <div class="flex-1 max-w-sm">
-      <input id="dp-search" type="text" oninput="debounceDpLoad()" placeholder="🔍 ابحث باسم الدكتور أو رقم الهاتف..."
+      <input id="dp-search" type="text" oninput="debounceDpLoad()" placeholder="ابحث باسم الدكتور أو رقم الهاتف..."
         class="w-full border rounded-xl px-3.5 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-blue-200"/>
     </div>
   </div>
@@ -114,7 +114,7 @@ async function loadDoctorProfits() {
   const q = (document.getElementById("dp-search")?.value || "").trim();
   const tbody = document.getElementById("dp-table-body");
   const emptyEl = document.getElementById("dp-empty");
-  tbody.innerHTML = '<tr><td colspan="9" class="text-center py-8 text-gray-400">⏳ جاري حساب أرباح الدكاترة...</td></tr>';
+  tbody.innerHTML = '<tr><td colspan="9" class="text-center py-8 text-gray-400">جاري حساب أرباح الدكاترة...</td></tr>';
   try {
     const res = await fetch(`${BASE}/api/doctor-profits?period=${encodeURIComponent(dpPeriod)}&sort=${dpSort}&q=${encodeURIComponent(q)}`, { credentials: "include" });
     if (!res.ok) throw new Error("تعذر تحميل البيانات");

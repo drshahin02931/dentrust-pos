@@ -4,61 +4,317 @@
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>تسجيل الدخول — DenTrust POS</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
   <script src="https://cdn.tailwindcss.com"></script>
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          fontFamily: { sans: ['Segoe UI', 'Arial', 'sans-serif'] },
-          colors: {
-            blue: {
-              50: '#f7f4f9', 100: '#eee7f4', 200: '#dacce8', 300: '#bca2d6',
-              400: '#936bbd', 500: '#6d399c', 600: '#521959', 700: '#3b1859',
-              800: '#211c54', 900: '#121d4d', 950: '#0a1030'
-            }
-          }
-        }
-      }
-    };
-  </script>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Cairo', 'Inter', 'Segoe UI', sans-serif;
+      background: #f8fafc;
+      color: #0f172a;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Kinetic Brand Canvas */
+    .dt-brand-stage {
+      position: relative;
+      background: radial-gradient(circle at 20% 15%, #1e3a8a 0%, #0f172a 55%, #070b14 100%);
+      overflow: hidden;
+    }
+    .dt-grid-bg {
+      position: absolute; inset: 0;
+      background-image:
+        linear-gradient(rgba(148, 163, 184, 0.07) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(148, 163, 184, 0.07) 1px, transparent 1px);
+      background-size: 44px 44px;
+      mask-image: radial-gradient(ellipse 75% 75% at 50% 50%, #000 35%, transparent 100%);
+      -webkit-mask-image: radial-gradient(ellipse 75% 75% at 50% 50%, #000 35%, transparent 100%);
+    }
+    .dt-orb {
+      position: absolute; border-radius: 9999px; filter: blur(70px);
+      pointer-events: none; will-change: transform;
+    }
+    .dt-orb-1 {
+      width: 340px; height: 340px; top: -80px; right: -60px;
+      background: rgba(56, 189, 248, 0.24);
+      animation: dtFloatA 11s ease-in-out infinite;
+    }
+    .dt-orb-2 {
+      width: 300px; height: 300px; bottom: -70px; left: -50px;
+      background: rgba(99, 102, 241, 0.22);
+      animation: dtFloatB 13s ease-in-out infinite;
+    }
+    .dt-orb-3 {
+      width: 190px; height: 190px; top: 46%; left: 32%;
+      background: rgba(14, 165, 233, 0.16);
+      animation: dtFloatA 9s ease-in-out infinite reverse;
+    }
+    @keyframes dtFloatA {
+      0%, 100% { transform: translate(0, 0) scale(1); }
+      50% { transform: translate(-24px, 28px) scale(1.08); }
+    }
+    @keyframes dtFloatB {
+      0%, 100% { transform: translate(0, 0) scale(1); }
+      50% { transform: translate(26px, -22px) scale(1.06); }
+    }
+
+    /* Animated Orbit Ring around Emblem */
+    .dt-orbit-wrap {
+      position: relative;
+      width: 112px; height: 112px;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .dt-orbit-ring {
+      position: absolute; inset: 0; border-radius: 9999px;
+      border: 1px dashed rgba(148, 163, 184, 0.28);
+      animation: dtSpinSlow 24s linear infinite;
+    }
+    .dt-orbit-ring::before {
+      content: ''; position: absolute; top: -4px; left: 50%;
+      width: 8px; height: 8px; border-radius: 9999px;
+      background: #38bdf8;
+      box-shadow: 0 0 14px rgba(56, 189, 248, 0.9);
+      transform: translateX(-50%);
+    }
+    @keyframes dtSpinSlow { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+    .dt-emblem-core {
+      width: 74px; height: 74px; border-radius: 22px;
+      background: linear-gradient(145deg, rgba(255,255,255,0.14), rgba(255,255,255,0.03));
+      border: 1px solid rgba(255,255,255,0.18);
+      backdrop-filter: blur(12px);
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 16px 40px -12px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.22);
+      animation: dtBob 4.2s ease-in-out infinite;
+    }
+    @keyframes dtBob {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+
+    /* Staggered Entrance */
+    .dt-reveal {
+      opacity: 0; transform: translateY(14px);
+      animation: dtReveal 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    .dt-d1 { animation-delay: 0.06s; }
+    .dt-d2 { animation-delay: 0.14s; }
+    .dt-d3 { animation-delay: 0.22s; }
+    .dt-d4 { animation-delay: 0.30s; }
+    @keyframes dtReveal {
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Floating Status Pill */
+    .dt-pulse-dot {
+      width: 8px; height: 8px; border-radius: 9999px; background: #10b981;
+      box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7);
+      animation: dtPulse 2.2s infinite;
+    }
+    @keyframes dtPulse {
+      0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.65); }
+      70% { box-shadow: 0 0 0 8px rgba(16, 185, 129, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+    }
+
+    /* Clean Architectural Inputs */
+    .dt-field {
+      width: 100%;
+      background: #ffffff;
+      border: 1.5px solid #e2e8f0;
+      border-radius: 14px;
+      padding: 13px 44px 13px 14px;
+      font-size: 14px;
+      font-weight: 500;
+      color: #0f172a;
+      transition: border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
+    }
+    .dt-field:focus {
+      outline: none;
+      border-color: #1d4ed8;
+      box-shadow: 0 0 0 4px rgba(29, 78, 216, 0.10);
+    }
+    .dt-submit {
+      position: relative; overflow: hidden;
+      width: 100%;
+      background: #0f172a;
+      color: #ffffff;
+      border: none; border-radius: 14px;
+      padding: 14px 20px;
+      font-size: 15px; font-weight: 700;
+      cursor: pointer;
+      transition: background 0.18s ease, transform 0.14s ease, box-shadow 0.18s ease;
+      box-shadow: 0 10px 24px -10px rgba(15, 23, 42, 0.55);
+    }
+    .dt-submit:hover {
+      background: #1d4ed8;
+      transform: translateY(-1px);
+      box-shadow: 0 14px 28px -10px rgba(29, 78, 216, 0.55);
+    }
+    .dt-submit:active { transform: translateY(0px) scale(0.99); }
+  </style>
 </head>
-<body class="min-h-screen flex items-center justify-center p-4" style="background: linear-gradient(135deg, #0d1e5c 0%, #4e1856 52%, #7f132a 100%);">
-  <div class="w-full max-w-sm">
-    <div class="text-center mb-6">
-      <div class="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-white/10 border border-white/20 backdrop-blur-sm shadow-lg mb-3 text-3xl">🦷</div>
-      <h1 class="text-3xl font-black text-white tracking-wide" dir="ltr">DenTrust</h1>
-      <p class="text-purple-200 text-[11px] font-bold tracking-[0.25em] uppercase mt-1" dir="ltr">ROOTED IN QUALITY</p>
+<body class="min-h-screen flex flex-col lg:flex-row">
+
+  <!-- Right Panel: Kinetic DenTrust Brand Canvas (55%) -->
+  <section id="brandStage" class="dt-brand-stage lg:w-[54%] min-h-[260px] lg:min-h-screen flex flex-col justify-between p-7 sm:p-10 lg:p-14 text-white">
+    <div class="dt-grid-bg"></div>
+    <div class="dt-orb dt-orb-1"></div>
+    <div class="dt-orb dt-orb-2"></div>
+    <div class="dt-orb dt-orb-3"></div>
+
+    <!-- Top Ownership Strip -->
+    <div class="relative z-10 flex items-center justify-between gap-3 dt-reveal">
+      <div class="inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-white/[0.07] border border-white/[0.12] backdrop-blur-md">
+        <span class="dt-pulse-dot"></span>
+        <span class="text-xs font-semibold text-slate-200">النظام متصل وجاهز</span>
+      </div>
+      <span id="liveClock" class="text-xs font-semibold text-slate-400 tabular-nums" dir="ltr"></span>
     </div>
 
-    <div class="relative bg-white rounded-3xl shadow-2xl p-8 overflow-hidden border border-white/20">
-      <div class="absolute inset-y-6 left-0 w-2 rounded-r-full" style="background: linear-gradient(180deg, #10246b 0%, #521959 55%, #83142c 100%);"></div>
-      <div class="absolute inset-y-6 right-0 w-2 rounded-l-full" style="background: linear-gradient(180deg, #83142c 0%, #521959 55%, #10246b 100%);"></div>
+    <!-- Center Emblem & Identity -->
+    <div id="parallaxHero" class="relative z-10 my-8 lg:my-0 flex flex-col items-start gap-5 transition-transform duration-300 ease-out">
+      <div class="dt-orbit-wrap dt-reveal dt-d1">
+        <div class="dt-orbit-ring"></div>
+        <div class="dt-emblem-core">
+          <svg width="36" height="36" viewBox="0 0 24 24" fill="none" class="text-sky-400">
+            <path d="M12 2L4 5.5V11.5C4 16.8 7.4 21.4 12 22.8C16.6 21.4 20 16.8 20 11.5V5.5L12 2Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+            <path d="M9 12.2L11.2 14.4L15.5 9.8" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+      </div>
+
+      <div class="space-y-2 dt-reveal dt-d2">
+        <div class="flex items-center gap-3">
+          <h1 class="text-4xl sm:text-5xl font-black tracking-tight text-white" dir="ltr">DenTrust</h1>
+          <span class="px-2.5 py-0.5 rounded-md text-[11px] font-bold tracking-widest uppercase bg-sky-400/15 text-sky-300 border border-sky-400/30" dir="ltr">POS</span>
+        </div>
+        <p class="text-xs font-bold tracking-[0.26em] text-sky-300/85 uppercase" dir="ltr">ROOTED IN QUALITY</p>
+      </div>
+
+      <p class="text-sm sm:text-base text-slate-300 max-w-md leading-relaxed dt-reveal dt-d3">
+        نظام إدارة المبيعات والمخزون والخزنة والتوصيل المخصص لمستلزمات طب الأسنان — سرعة ودقة ووضوح في كل عملية.
+      </p>
+
+      <!-- Subtle Architectural Feature Pills -->
+      <div class="hidden sm:flex flex-wrap gap-2 pt-1 dt-reveal dt-d4">
+        <span class="px-3 py-1.5 rounded-lg bg-white/[0.06] border border-white/[0.10] text-xs text-slate-300 font-medium">نقطة البيع الفورية</span>
+        <span class="px-3 py-1.5 rounded-lg bg-white/[0.06] border border-white/[0.10] text-xs text-slate-300 font-medium">الخزنة متعددة المحافظ</span>
+        <span class="px-3 py-1.5 rounded-lg bg-white/[0.06] border border-white/[0.10] text-xs text-slate-300 font-medium">تتبع الطيارين المباشر</span>
+      </div>
+    </div>
+
+    <!-- Bottom Ownership Footer -->
+    <div class="relative z-10 flex items-center justify-between text-[11px] text-slate-400 border-t border-white/[0.08] pt-4 dt-reveal dt-d4">
+      <span>ملكية خاصة لمنظومة <strong class="text-slate-200" dir="ltr">DenTrust</strong></span>
+      <span dir="ltr">v2.5 • Secure Portal</span>
+    </div>
+  </section>
+
+  <!-- Left Panel: Clean Open Architectural Form Plane (46% — No Boring Boxed Card!) -->
+  <section class="flex-1 flex items-center justify-center p-7 sm:p-12 lg:p-16 bg-slate-50">
+    <div class="w-full max-w-md space-y-7">
+      <div class="space-y-1.5 dt-reveal dt-d1">
+        <div id="greetingLine" class="text-xs font-bold text-blue-700 tracking-wide">مرحباً بعودتك</div>
+        <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">تسجيل الدخول للنظام</h2>
+        <p class="text-sm text-slate-500">أدخل بيانات حسابك للمتابعة إلى لوحة تشغيل DenTrust.</p>
+      </div>
+
       <% if (error) { %>
-      <div class="bg-red-50 border border-red-200 text-red-700 rounded-xl px-4 py-3 text-sm mb-5 flex items-center gap-2">
-        <span>⚠️</span><span><%- error %></span>
+      <div class="bg-red-50 border border-red-200 text-red-700 rounded-xl px-4 py-3 text-sm flex items-center gap-2.5 dt-reveal">
+        <span class="shrink-0">⚠️</span>
+        <span class="font-medium"><%- error %></span>
       </div>
       <% } %>
 
-      <form method="POST" action="<%- base %>/login" class="space-y-5">
+      <form id="loginForm" method="POST" action="<%- base %>/login" class="space-y-5 dt-reveal dt-d2">
         <div>
-          <label class="text-xs font-bold text-gray-600 block mb-1.5">اسم المستخدم</label>
-          <input name="username" type="text" required autocomplete="username"
-            class="w-full border-2 border-gray-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-blue-500 transition-colors"
-            placeholder="أدخل اسم المستخدم" autofocus/>
+          <label for="uInput" class="text-xs font-bold text-slate-700 block mb-2">اسم المستخدم</label>
+          <div class="relative">
+            <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            </span>
+            <input id="uInput" name="username" type="text" required autocomplete="username" autofocus
+              class="dt-field" placeholder="أدخل اسم المستخدم"/>
+          </div>
         </div>
+
         <div>
-          <label class="text-xs font-bold text-gray-600 block mb-1.5">كلمة المرور</label>
-          <input name="password" type="password" required autocomplete="current-password"
-            class="w-full border-2 border-gray-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-blue-500 transition-colors"
-            placeholder="••••••••"/>
+          <label for="pInput" class="text-xs font-bold text-slate-700 block mb-2">كلمة المرور</label>
+          <div class="relative">
+            <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            </span>
+            <input id="pInput" name="password" type="password" required autocomplete="current-password"
+              class="dt-field" style="padding-left: 44px;" placeholder="••••••••"/>
+            <button type="button" onclick="togglePw()" id="pwToggleBtn" aria-label="إظهار كلمة المرور"
+              class="absolute left-3 top-1/2 -translate-y-1/2 w-8 h-8 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 flex items-center justify-center transition">
+              <svg id="eyeIcon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+          </div>
         </div>
-        <button type="submit"
-          class="w-full text-white font-bold py-3 rounded-xl transition-all shadow-md hover:opacity-95 text-sm"
-          style="background: linear-gradient(135deg, #10246b 0%, #521959 52%, #83142c 100%);">
-          تسجيل الدخول
+
+        <button type="submit" id="submitBtn" class="dt-submit flex items-center justify-center gap-2">
+          <span id="submitLabel">دخول إلى النظام</span>
+          <svg id="submitArrow" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
         </button>
       </form>
+
+      <div class="pt-4 border-t border-slate-200 flex items-center justify-between text-xs text-slate-400 dt-reveal dt-d3">
+        <span>اتصال مشفّر وآمن</span>
+        <span dir="ltr" class="font-semibold text-slate-500">dentrust.site</span>
+      </div>
     </div>
-  </div>
+  </section>
+
+  <script>
+    (function(){
+      // Dynamic Arabic greeting + live clock
+      function updateTime() {
+        var now = new Date();
+        var h = now.getHours();
+        var g = document.getElementById('greetingLine');
+        if (g) g.textContent = h < 12 ? 'صباح الخير — يوم عمل موفق' : (h < 18 ? 'مساء الخير — أهلاً بك' : 'مساء النور — وردية موفقة');
+        var c = document.getElementById('liveClock');
+        if (c) c.textContent = now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+      }
+      updateTime();
+      setInterval(updateTime, 15000);
+
+      // Subtle mouse parallax on desktop brand stage
+      var stage = document.getElementById('brandStage');
+      var hero = document.getElementById('parallaxHero');
+      if (stage && hero && window.matchMedia('(min-width: 1024px)').matches) {
+        stage.addEventListener('mousemove', function(e) {
+          var r = stage.getBoundingClientRect();
+          var dx = ((e.clientX - r.left) / r.width - 0.5) * 14;
+          var dy = ((e.clientY - r.top) / r.height - 0.5) * 14;
+          hero.style.transform = 'translate3d(' + (-dx).toFixed(1) + 'px, ' + (-dy).toFixed(1) + 'px, 0)';
+        });
+        stage.addEventListener('mouseleave', function() {
+          hero.style.transform = 'translate3d(0, 0, 0)';
+        });
+      }
+
+      // Smooth submit feedback
+      var form = document.getElementById('loginForm');
+      if (form) {
+        form.addEventListener('submit', function() {
+          var lbl = document.getElementById('submitLabel');
+          var btn = document.getElementById('submitBtn');
+          if (lbl) lbl.textContent = 'جاري التحقق...';
+          if (btn) btn.style.opacity = '0.85';
+        });
+      }
+    })();
+
+    function togglePw() {
+      var inp = document.getElementById('pInput');
+      if (!inp) return;
+      inp.type = inp.type === 'password' ? 'text' : 'password';
+    }
+  </script>
 </body>
 </html>

@@ -5,7 +5,7 @@
   <div id="changePwModal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center z-[9999] p-4">
     <div class="bg-white rounded-2xl w-full max-w-sm shadow-2xl">
       <div class="p-5 border-b flex items-center justify-between">
-        <h3 class="font-bold text-gray-800">🔑 تغيير كلمة المرور</h3>
+        <h3 class="font-bold text-gray-800">تغيير كلمة المرور</h3>
         <button onclick="closeChangePw()" class="text-gray-400 hover:text-gray-600 text-2xl leading-none">×</button>
       </div>
       <div class="p-5 space-y-4">
@@ -28,7 +28,7 @@
             placeholder="••••••••"/>
         </div>
         <div id="cpError" class="hidden bg-red-50 border border-red-200 text-red-700 rounded-xl px-3 py-2 text-sm"></div>
-        <div id="cpSuccess" class="hidden bg-green-50 border border-green-200 text-green-700 rounded-xl px-3 py-2 text-sm">✅ تم تغيير كلمة المرور بنجاح</div>
+        <div id="cpSuccess" class="hidden bg-green-50 border border-green-200 text-green-700 rounded-xl px-3 py-2 text-sm">تم تغيير كلمة المرور بنجاح</div>
         <div class="flex gap-3">
           <button onclick="submitChangePw()" id="cpSubmitBtn"
             class="flex-1 bg-blue-700 hover:bg-blue-800 text-white font-semibold py-2.5 rounded-xl text-sm">
@@ -70,10 +70,10 @@
   }
   async function submitChangePw() {
     const current = document.getElementById("cpCurrent").value;
-    const newPw   = document.getElementById("cpNew").value;
+    const newPw = document.getElementById("cpNew").value;
     const confirm = document.getElementById("cpConfirm").value;
-    const errEl   = document.getElementById("cpError");
-    const sucEl   = document.getElementById("cpSuccess");
+    const errEl = document.getElementById("cpError");
+    const sucEl = document.getElementById("cpSuccess");
     errEl.classList.add("hidden");
     sucEl.classList.add("hidden");
     if (!current || !newPw || !confirm) { errEl.textContent = "جميع الحقول مطلوبة"; errEl.classList.remove("hidden"); return; }
@@ -220,11 +220,11 @@
   <div id="globalOrderToast" class="hidden fixed top-5 left-1/2 -translate-x-1/2 z-[99999] max-w-md w-full px-4 animate-in slide-in-from-top duration-200">
     <div class="bg-gradient-to-r from-orange-600 to-amber-600 text-white rounded-2xl shadow-2xl p-4 border-2 border-white/30 flex items-center gap-3.5 backdrop-blur-md">
       <div class="w-12 h-12 rounded-xl bg-white/20 flex items-center justify-center text-2xl flex-shrink-0 animate-bounce">
-        🛒
+        
       </div>
       <div class="flex-1 min-w-0">
         <div class="flex items-center justify-between">
-          <span class="font-black text-sm text-yellow-100">وصل طلب جديد من الموقع! 🔔</span>
+          <span class="font-black text-sm text-yellow-100">وصل طلب جديد من الموقع! </span>
           <span id="toastTime" class="text-[10px] text-white/80">الآن</span>
         </div>
         <p id="toastCustName" class="text-xs font-bold text-white truncate mt-0.5">عميل جديد</p>
@@ -232,7 +232,7 @@
       </div>
       <div class="flex flex-col gap-1 flex-shrink-0">
         <a id="toastLink" href="<%= base %>/website-orders" class="bg-white text-orange-700 hover:bg-yellow-50 font-black text-xs px-3 py-1.5 rounded-xl text-center shadow transition-all">
-          عرض ↗
+          عرض 
         </a>
         <button onclick="dismissGlobalToast()" class="text-white/70 hover:text-white text-[11px] text-center font-bold">
           إغلاق
@@ -257,9 +257,9 @@
         if (_audioCtx.state === 'suspended') _audioCtx.resume();
 
         const notes = [
-          { freq: 659.25, time: 0, dur: 0.25 },     // E5
-          { freq: 880.00, time: 0.15, dur: 0.35 },  // A5
-          { freq: 1174.66, time: 0.30, dur: 0.55 }  // D6 (high joyful chime)
+          { freq: 659.25, time: 0, dur: 0.25 }, // E5
+          { freq: 880.00, time: 0.15, dur: 0.35 }, // A5
+          { freq: 1174.66, time: 0.30, dur: 0.55 } // D6 (high joyful chime)
         ];
 
         notes.forEach(n => {
@@ -303,7 +303,7 @@
       const toast = document.getElementById('globalOrderToast');
       if (!toast) return;
       if (orderInfo) {
-        document.getElementById('toastCustName').textContent = `👤 ${orderInfo.customer_name || 'عميل'} (${orderInfo.total_amount ? parseFloat(orderInfo.total_amount).toFixed(2)+' ج' : ''})`;
+        document.getElementById('toastCustName').textContent = `${orderInfo.customer_name || 'عميل'} (${orderInfo.total_amount ? parseFloat(orderInfo.total_amount).toFixed(2)+' ج' : ''})`;
         document.getElementById('toastSummary').textContent = orderInfo.items_summary || 'طلب شراء جديد عبر الموقع الإلكتروني';
       }
       toast.classList.remove('hidden');
