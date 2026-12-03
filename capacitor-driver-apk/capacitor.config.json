@@ -8,7 +8,6 @@
     "allowNavigation": [
       "dentrust-pos.onrender.com",
       "dentrust.site",
-      "*.google.com",
       "router.project-osrm.org"
     ]
   },
