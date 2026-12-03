@@ -130,7 +130,7 @@
           </button>
           <button type="button" onclick="setPaymentSub('instapay')" id="psub-instapay"
             class="psub-btn border-2 border-slate-200 text-slate-600 rounded-xl py-2.5 px-1 text-xs font-bold hover:border-purple-400 min-h-[48px] flex flex-col items-center justify-center gap-1">
-            <svg class="w-5 h-5" viewBox="0 0 32 32" fill="none"><rect width="32" height="32" rx="8" fill="#522583"/><path d="M10 11.5L16.5 7L14.8 14.2H22.2L15.5 25L17.2 17.5H9.8L10 11.5Z" fill="#00C4B4"/><path d="M16.5 7L14.8 14.2H18.5L16.5 7Z" fill="#FFFFFF" fill-opacity="0.85"/></svg>
+            <img src="<%= base %>/static/instapay-logo.png" alt="InstaPay" class="h-5 w-auto object-contain rounded bg-white px-0.5"/>
             <span>InstaPay</span>
           </button>
           <button type="button" onclick="setPaymentSub('vodafone')" id="psub-vodafone"
@@ -311,7 +311,7 @@
           <!-- InstaPay -->
           <div class="flex items-center gap-2">
             <div class="flex items-center gap-1.5 w-28 shrink-0">
-              <svg class="w-6 h-6 shrink-0" viewBox="0 0 32 32" fill="none"><rect width="32" height="32" rx="8" fill="#522583"/><path d="M10 11.5L16.5 7L14.8 14.2H22.2L15.5 25L17.2 17.5H9.8L10 11.5Z" fill="#00C4B4"/><path d="M16.5 7L14.8 14.2H18.5L16.5 7Z" fill="#FFFFFF" fill-opacity="0.85"/></svg>
+              <img src="<%= base %>/static/instapay-logo.png" alt="InstaPay" class="w-7 h-6 object-contain rounded bg-white border border-slate-200 p-0.5 shrink-0"/>
               <span class="text-xs font-bold text-purple-900">InstaPay</span>
             </div>
             <input id="rcv-instapay" type="number" min="0" step="0.01" value=""
