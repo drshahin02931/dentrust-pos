@@ -638,67 +638,71 @@ function renderDriverState() {
   document.getElementById('pickupAllBar').classList.toggle('hidden', !hasAssigned);
 
   const container = document.getElementById('ordersContainer');
-  if (orders.length === 0) {
-    container.innerHTML = `
-      <div class="glass-surface rounded-2xl p-8 text-center space-y-2 stagger-item">
-        <div class="text-sm font-black text-white">لا توجد أوردرات نشطة الآن</div>
-        <div class="text-xs text-slate-400">أول ما الإدارة تخصصلك طلبية توصيل هتظهرلك هنا فوراً</div>
-      </div>`;
-  } else {
-    container.innerHTML = orders.map((o, idx) => {
-      const isPicked = o.delivery_status === 'picked_up';
-      const statusBadge = isPicked
-        ? '<span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-400/25">في الطريق</span>'
-        : '<span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-300 border border-amber-400/25">بانتظار الاستلام</span>';
-      const hasCollected = (parseFloat(o.driver_collected_cash || 0) + parseFloat(o.driver_collected_instapay || 0) + parseFloat(o.driver_collected_vodafone || 0)) > 0;
-      const storeLoc = driverState?.store_location || { lat: 31.111417, lng: 29.787056 };
-      const navLat = isPicked ? o.clinic_lat : storeLoc.lat;
-      const navLng = isPicked ? o.clinic_lng : storeLoc.lng;
-      const gmapsUrl = `https://www.google.com/maps/dir/?api=1&destination=${navLat},${navLng}&travelmode=driving`;
-      const navLabel = isPicked ? '🏥 اتجاهات العيادة' : '🏪 اتجاهات المحل';
-      const totalDue = parseFloat(o.total_amount || 0);
-      const fee = o.driver_fee != null ? o.driver_fee : (o.delivery_amount || 0);
-      const safeCustName = (o.customer_name || 'دكتور').replace(/'/g, "\\'");
-      return `
-      <div class="glass-surface rounded-2xl p-4 space-y-3 stagger-item" style="animation-delay:${idx * 0.05}s;">
-        <div class="flex items-start justify-between gap-2">
-          <div>
-            <div class="text-[11px] text-sky-300 font-bold">#${o.id} • ${o.area_label || 'توصيل'}</div>
-            <div class="text-sm font-black text-white mt-0.5">د. ${o.customer_name}</div>
+  const ordersSig = JSON.stringify(orders.map(o => [o.id, o.delivery_status, o.total_amount, o.driver_collected_cash, o.driver_collected_instapay, o.driver_collected_vodafone, o.clinic_lat, o.clinic_lng]));
+  if (container.dataset.lastSig !== ordersSig) {
+    container.dataset.lastSig = ordersSig;
+    if (orders.length === 0) {
+      container.innerHTML = `
+        <div class="glass-surface rounded-2xl p-8 text-center space-y-2">
+          <div class="text-sm font-black text-white">لا توجد أوردرات نشطة الآن</div>
+          <div class="text-xs text-slate-400">أول ما الإدارة تخصصلك طلبية توصيل هتظهرلك هنا فوراً</div>
+        </div>`;
+    } else {
+      container.innerHTML = orders.map((o, idx) => {
+        const isPicked = o.delivery_status === 'picked_up';
+        const statusBadge = isPicked
+          ? '<span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-400/25">في الطريق</span>'
+          : '<span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-300 border border-amber-400/25">بانتظار الاستلام</span>';
+        const hasCollected = (parseFloat(o.driver_collected_cash || 0) + parseFloat(o.driver_collected_instapay || 0) + parseFloat(o.driver_collected_vodafone || 0)) > 0;
+        const storeLoc = driverState?.store_location || { lat: 31.111417, lng: 29.787056 };
+        const navLat = isPicked ? o.clinic_lat : storeLoc.lat;
+        const navLng = isPicked ? o.clinic_lng : storeLoc.lng;
+        const gmapsUrl = `https://www.google.com/maps/dir/?api=1&destination=${navLat},${navLng}&travelmode=driving`;
+        const navLabel = isPicked ? '🏥 اتجاهات العيادة' : '🏪 اتجاهات المحل';
+        const totalDue = parseFloat(o.total_amount || 0);
+        const fee = o.driver_fee != null ? o.driver_fee : (o.delivery_amount || 0);
+        const safeCustName = (o.customer_name || 'دكتور').replace(/'/g, "\\'");
+        return `
+        <div class="glass-surface rounded-2xl p-4 space-y-3">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <div class="text-[11px] text-sky-300 font-bold">#${o.id} • ${o.area_label || 'توصيل'}</div>
+              <div class="text-sm font-black text-white mt-0.5">د. ${o.customer_name}</div>
+            </div>
+            ${statusBadge}
           </div>
-          ${statusBadge}
-        </div>
 
-        <div class="bg-white/[0.03] border border-white/[0.06] rounded-xl p-3 space-y-1.5 text-xs">
-          <div class="text-slate-200 font-semibold">${o.clinic_address || o.area_label || 'عيادة الدكتور'}</div>
-          <div class="flex items-center justify-between pt-1.5 border-t border-white/[0.06]">
-            <span class="text-slate-400">الإجمالي: <b class="text-white">${fmt(totalDue)} ج</b></span>
-            <span class="text-emerald-400 font-black">عمولتك: ${fmt(fee)} ج</span>
+          <div class="bg-white/[0.03] border border-white/[0.06] rounded-xl p-3 space-y-1.5 text-xs">
+            <div class="text-slate-200 font-semibold">${o.clinic_address || o.area_label || 'عيادة الدكتور'}</div>
+            <div class="flex items-center justify-between pt-1.5 border-t border-white/[0.06]">
+              <span class="text-slate-400">الإجمالي: <b class="text-white">${fmt(totalDue)} ج</b></span>
+              <span class="text-emerald-400 font-black">عمولتك: ${fmt(fee)} ج</span>
+            </div>
           </div>
-        </div>
 
-        ${hasCollected ? `
-        <div class="bg-emerald-500/10 border border-emerald-400/25 rounded-xl px-3 py-2 text-[11px] text-emerald-200 font-bold">
-          تم التحصيل: كاش ${fmt(o.driver_collected_cash)} ج | InstaPay ${fmt(o.driver_collected_instapay)} ج | فودافون ${fmt(o.driver_collected_vodafone)} ج
-        </div>` : ''}
+          ${hasCollected ? `
+          <div class="bg-emerald-500/10 border border-emerald-400/25 rounded-xl px-3 py-2 text-[11px] text-emerald-200 font-bold">
+            تم التحصيل: كاش ${fmt(o.driver_collected_cash)} ج | InstaPay ${fmt(o.driver_collected_instapay)} ج | فودافون ${fmt(o.driver_collected_vodafone)} ج
+          </div>` : ''}
 
-        <div class="grid grid-cols-2 gap-2">
-          ${o.customer_phone ? `<a href="tel:${o.customer_phone}" class="bg-white/[0.05] hover:bg-white/[0.10] border border-white/[0.08] text-white py-2 rounded-xl text-xs font-bold text-center transition">اتصال بالدكتور</a>` : '<span></span>'}
-          <a href="${gmapsUrl}" target="_blank" class="bg-blue-600/20 hover:bg-blue-600/30 border border-blue-400/30 text-sky-200 py-2 rounded-xl text-xs font-bold text-center transition">${navLabel}</a>
-        </div>
+          <div class="grid grid-cols-2 gap-2">
+            ${o.customer_phone ? `<a href="tel:${o.customer_phone}" class="bg-white/[0.05] hover:bg-white/[0.10] border border-white/[0.08] text-white py-2 rounded-xl text-xs font-bold text-center transition">اتصال بالدكتور</a>` : '<span></span>'}
+            <a href="${gmapsUrl}" target="_blank" class="bg-blue-600/20 hover:bg-blue-600/30 border border-blue-400/30 text-sky-200 py-2 rounded-xl text-xs font-bold text-center transition">${navLabel}</a>
+          </div>
 
-        <div class="space-y-2 pt-0.5">
-          ${!isPicked ? `
-          <button onclick="pickupOrder(${o.id})" class="w-full btn-primary-glass font-black py-2.5 rounded-xl text-xs">
-            استلمت الأوردر من المحل ✓
-          </button>` : `
-          <button onclick="openCollectModal(${o.id}, '${safeCustName}', ${totalDue}, ${o.driver_collected_cash || 0}, ${o.driver_collected_instapay || 0}, ${o.driver_collected_vodafone || 0}, '${(o.driver_collection_notes || '').replace(/'/g, "\\'")}', '${o.payment_method || ''}')"
-            class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-black py-2.5 rounded-xl text-xs transition">
-            ✅ تم توصيل الأوردر وتأكيد التحصيل
-          </button>`}
-        </div>
-      </div>`;
-    }).join('');
+          <div class="space-y-2 pt-0.5">
+            ${!isPicked ? `
+            <button onclick="pickupOrder(${o.id})" class="w-full btn-primary-glass font-black py-2.5 rounded-xl text-xs">
+              استلمت الأوردر من المحل ✓
+            </button>` : `
+            <button onclick="openCollectModal(${o.id}, '${safeCustName}', ${totalDue}, ${o.driver_collected_cash || 0}, ${o.driver_collected_instapay || 0}, ${o.driver_collected_vodafone || 0}, '${(o.driver_collection_notes || '').replace(/'/g, "\\'")}', '${o.payment_method || ''}')"
+              class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-black py-2.5 rounded-xl text-xs transition">
+              ✅ تم توصيل الأوردر وتأكيد التحصيل
+            </button>`}
+          </div>
+        </div>`;
+      }).join('');
+    }
   }
 
   document.getElementById('completedOrdersList').innerHTML = completed.length === 0
@@ -807,9 +811,11 @@ async function sendPing(lat, lng) {
       body: JSON.stringify({ courier_id: parseInt(cid, 10), lat, lng })
     });
     const data = await res.json();
-    if (res.ok && data.ok) {
-      driverState = data;
-      renderDriverState();
+    if (res.ok && data.ok && driverState && driverState.courier) {
+      // Only update courier GPS coords — NEVER overwrite driverState.active_orders or store_location!
+      driverState.courier.current_lat = lat;
+      driverState.courier.current_lng = lng;
+      initOrUpdateMap();
     }
   } catch (_) {}
 }
@@ -884,17 +890,20 @@ function glideMarkerTo(marker, toLat, toLng, duration = 700) {
 }
 
 function initOrUpdateMap() {
-  if (!driverState) return;
+  if (!driverState || !driverState.courier) return;
   const c = driverState.courier;
-  const store = driverState.store_location;
+  const store = driverState.store_location || { lat: 31.111417, lng: 29.787056, label: 'العجمي - شارع فضة / مول عجمي ستار' };
+  const startLat = (c.current_lat != null && !isNaN(parseFloat(c.current_lat))) ? parseFloat(c.current_lat) : store.lat;
+  const startLng = (c.current_lng != null && !isNaN(parseFloat(c.current_lng))) ? parseFloat(c.current_lng) : store.lng;
   if (!driverMap) {
-    driverMap = L.map('driverMiniMap').setView([c.current_lat, c.current_lng], 14);
+    driverMap = L.map('driverMiniMap').setView([startLat, startLng], 14);
     const gmTraffic = L.tileLayer('https://mt{s}.google.com/vt/lyrs=m,traffic&hl=ar&x={x}&y={y}&z={z}', { attribution: '&copy; Google Maps', subdomains: ['0','1','2','3'], maxZoom: 20 }).addTo(driverMap);
     const gmSat = L.tileLayer('https://mt{s}.google.com/vt/lyrs=y&hl=ar&x={x}&y={y}&z={z}', { attribution: '&copy; Google Maps', subdomains: ['0','1','2','3'], maxZoom: 20 });
     L.control.layers({ '🚦 زحمة لايف': gmTraffic, '🛰️ قمر صناعي': gmSat }, null, { position: 'topleft' }).addTo(driverMap);
     driverMarkersLayer = L.layerGroup().addTo(driverMap);
     _drvRouteLayer = L.layerGroup().addTo(driverMap);
   }
+  setTimeout(() => { try { driverMap.invalidateSize(); } catch(_) {} }, 120);
   driverMarkersLayer.clearLayers();
   L.marker([store.lat, store.lng], {
     icon: L.divIcon({ html: '<div style="background:#020612;color:#fff;padding:3px 8px;border-radius:999px;border:1.5px solid #60a5fa;font-size:11px;font-weight:800;white-space:nowrap">🏪 DenTrust HQ</div>', className: '' })
