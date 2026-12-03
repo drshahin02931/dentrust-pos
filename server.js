@@ -168,8 +168,8 @@ function authGuard(req, res, next) {
   if (req.session?.user_id) return next();
   const p = req.path;
   if (OPEN_PATHS.has(req.originalUrl.split('?')[0])) return next();
-  // Isolated Driver Portal (own login, own PWA) — never exposes any POS page
-  if (p === '/driver' || p.startsWith('/driver/') || p === `${BASE}/driver` || p.startsWith(`${BASE}/driver/`)) return next();
+  // Isolated Driver Portal & Native APK Entry (own login, never requires POS login)
+  if (p === '/driver' || p.startsWith('/driver/') || p === '/driver-app' || p.startsWith('/driver-app/') || p === `${BASE}/driver` || p.startsWith(`${BASE}/driver/`) || p === `${BASE}/driver-app`) return next();
   if (OPEN_API.some(a => p.endsWith(a) || p.includes(a))) return next();
   if (p.startsWith(`${BASE}/static/`) || p.includes('/static/')) return next();
   if (p.startsWith(`${BASE}/invoice/`) || p.startsWith('/invoice/')) return next();
