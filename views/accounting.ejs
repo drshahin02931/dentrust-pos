@@ -7,16 +7,16 @@
       </span>
       <span>المحاسبة والخزنة والأصول</span>
     </h1>
-    <!-- Export CSV & PDF buttons -->
+    <!-- Export CSV & PDF buttons (Disciplined SaaS Hierarchy: 1 Primary + Calm Secondary Outline) -->
     <div class="flex gap-2 flex-wrap items-center">
-      <a href="<%= base %>/reports" class="flex items-center gap-1.5 bg-gradient-to-r from-blue-700 to-indigo-800 hover:from-blue-800 hover:to-indigo-900 text-white text-xs sm:text-sm font-bold px-3.5 py-2 rounded-xl shadow transition-all">
-        <span>📑</span>
-        <span>تقرير الإغلاق الشامل و PDF</span>
+      <a href="<%= base %>/reports" class="dt-btn-primary inline-flex items-center gap-1.5 text-xs px-3.5 py-2">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+        <span>التقرير الشامل PDF</span>
       </a>
-      <button onclick="exportCSV('sales')" class="flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-3 py-2 rounded-xl shadow-sm">⬇️ تصدير المبيعات</button>
-      <button onclick="exportCSV('products')" class="flex items-center gap-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold px-3 py-2 rounded-xl shadow-sm">⬇️ تصدير المنتجات (Excel)</button>
-      <button onclick="exportCSV('customers')" class="flex items-center gap-1.5 bg-purple-600 hover:bg-purple-700 text-white text-xs font-semibold px-3 py-2 rounded-xl shadow-sm">⬇️ تصدير العملاء</button>
-      <button onclick="exportCSV('expenses')" class="flex items-center gap-1.5 bg-red-600 hover:bg-red-700 text-white text-xs font-semibold px-3 py-2 rounded-xl shadow-sm">⬇️ تصدير المصروفات</button>
+      <button onclick="exportCSV('sales')" class="dt-btn-secondary inline-flex items-center gap-1 text-xs px-3 py-2">تصدير المبيعات</button>
+      <button onclick="exportCSV('products')" class="dt-btn-secondary inline-flex items-center gap-1 text-xs px-3 py-2">تصدير المنتجات</button>
+      <button onclick="exportCSV('customers')" class="dt-btn-secondary inline-flex items-center gap-1 text-xs px-3 py-2">تصدير العملاء</button>
+      <button onclick="exportCSV('expenses')" class="dt-btn-secondary inline-flex items-center gap-1 text-xs px-3 py-2">تصدير المصروفات</button>
     </div>
   </div>
 
@@ -120,9 +120,9 @@
         <p class="text-xs text-gray-500 mt-0.5">تطابق الفلوس الفعلية في إيدك (شامل رسوم 1% فودافون كاش وفلوس التوصيل) مع سجل كامل بالمستخدم والسبب</p>
       </div>
       <div class="flex flex-wrap items-center gap-2">
-        <button onclick="openTreasuryModal('deposit')" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm">+ إضافة / إيداع</button>
-        <button onclick="openTreasuryModal('transfer')" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-sm">⇄ تحويل بين المحافظ</button>
-        <button onclick="openTreasuryModal('withdraw')" class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-sm">− سحب من محفظة</button>
+        <button onclick="openTreasuryModal('deposit')" class="dt-btn-primary px-3.5 py-2 text-xs">+ إضافة / إيداع</button>
+        <button onclick="openTreasuryModal('transfer')" class="dt-btn-secondary px-3.5 py-2 text-xs">تحويل بين المحافظ</button>
+        <button onclick="openTreasuryModal('withdraw')" class="dt-btn-danger-ghost px-3.5 py-2 text-xs">سحب من محفظة</button>
       </div>
     </div>
 
@@ -137,23 +137,23 @@
     </div>
 
     <!-- Non-Store Funds Breakdown (1% Vodafone Cash + Per-Courier Fees/Custody + Settlement Discounts) -->
-    <div class="bg-amber-50/70 border border-amber-200 rounded-2xl p-4 space-y-3">
+    <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3">
       <div class="flex flex-wrap items-center justify-between gap-2">
-        <div class="text-xs font-black text-amber-900">📌 تفصيل الفلوس اللي مش ليا (الأمانات ورسوم السحب):</div>
-        <div class="flex flex-wrap items-center gap-3 text-xs">
-          <span class="bg-white border border-amber-200 px-2.5 py-1 rounded-xl font-bold text-rose-700">📱 رسوم 1% فودافون كاش: <strong id="tr-vfee-total">0.00 ج</strong></span>
-          <span class="bg-white border border-amber-200 px-2.5 py-1 rounded-xl font-bold text-indigo-700">🛵 مستحقات الطيارين (الشهر): <strong id="tr-couriers-fees">0.00 ج</strong></span>
-          <span class="bg-white border border-amber-200 px-2.5 py-1 rounded-xl font-bold text-amber-800">💵 عهدة كاش مع الطيارين: <strong id="tr-couriers-custody">0.00 ج</strong></span>
-          <span class="bg-white border border-amber-200 px-2.5 py-1 rounded-xl font-bold text-purple-700">🏷️ خصومات تسوية: <strong id="tr-sdisc-total">0.00 ج</strong></span>
+        <div class="text-xs font-bold text-slate-700">تفصيل الأمانات والمبالغ غير المحسوبة للمحل:</div>
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+          <span class="bg-white border border-slate-200 px-2.5 py-1 rounded-lg font-medium text-slate-700">رسوم 1% فودافون كاش: <strong id="tr-vfee-total" class="text-rose-600 font-bold">0.00 ج</strong></span>
+          <span class="bg-white border border-slate-200 px-2.5 py-1 rounded-lg font-medium text-slate-700">مستحقات الطيارين (الشهر): <strong id="tr-couriers-fees" class="text-slate-900 font-bold">0.00 ج</strong></span>
+          <span class="bg-white border border-slate-200 px-2.5 py-1 rounded-lg font-medium text-slate-700">عهدة كاش مع الطيارين: <strong id="tr-couriers-custody" class="text-amber-700 font-bold">0.00 ج</strong></span>
+          <span class="bg-white border border-slate-200 px-2.5 py-1 rounded-lg font-medium text-slate-700">خصومات تسوية: <strong id="tr-sdisc-total" class="text-slate-900 font-bold">0.00 ج</strong></span>
         </div>
       </div>
       <div id="tr-couriers-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 text-xs"></div>
     </div>
 
     <!-- Audit Ledger Table -->
-    <div class="border rounded-2xl overflow-hidden">
+    <div class="border rounded-xl overflow-hidden">
       <div class="p-3.5 bg-gray-50 border-b flex flex-wrap items-center justify-between gap-2">
-        <div class="font-bold text-gray-800 text-sm">📜 سجل تعديلات وحركات الخزنة</div>
+        <div class="font-semibold text-gray-800 text-sm">سجل تعديلات وحركات الخزنة</div>
         <div class="flex flex-wrap items-center gap-2">
           <select id="tr-filter-wallet" onchange="loadTreasury()" class="border rounded-lg px-2.5 py-1 text-xs bg-white">
             <option value="all">كل المحافظ</option>

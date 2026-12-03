@@ -248,16 +248,16 @@
         </div>
       </div>
 
-      <!-- 🏦 Multi-Wallet Treasury, Expenses-by-Wallet & Non-Store Trusts (1% Vodafone + Per-Courier) -->
-      <div id="reportTreasurySection" class="bg-slate-50 rounded-2xl p-4 border border-slate-200 space-y-4 print-card">
+      <!-- Multi-Wallet Treasury, Expenses-by-Wallet & Non-Store Trusts (1% Vodafone + Per-Courier) -->
+      <div id="reportTreasurySection" class="bg-white rounded-xl p-4 border border-slate-200 space-y-4 print-card">
         <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2.5">
           <div>
-            <div class="text-sm font-black text-slate-900">🏦 الخزنة الفعلية وتوزيع المحافظ والأمانات (الفلوس اللي مش ليا)</div>
-            <div class="text-[11px] text-slate-500">المفروض في الخزنة كام، المصاريف اتسحبت من أنهي محفظة، وتفصيل رسوم 1% فودافون كاش وفلوس كل طيار بالاسم</div>
+            <div class="text-sm font-bold text-slate-900">الخزنة الفعلية وتوزيع المحافظ والأمانات</div>
+            <div class="text-[11px] text-slate-500">رصيد كل محفظة، المصاريف حسب المحفظة، وتفصيل رسوم 1% فودافون كاش وفلوس كل طيار بالاسم</div>
           </div>
           <div class="text-left">
             <div class="text-[11px] text-slate-500">إجمالي السيولة الفعلية في الخزنة</div>
-            <div id="rep-tr-total" class="text-lg font-black text-blue-900">0.00 ج.م</div>
+            <div id="rep-tr-total" class="text-lg font-bold text-slate-900">0.00 ج.م</div>
           </div>
         </div>
 
@@ -266,24 +266,24 @@
 
         <!-- Expenses by Wallet + Non-Store Funds -->
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
-          <div class="bg-white rounded-xl p-3 border border-slate-200 space-y-2">
-            <div class="text-xs font-black text-red-700">💸 المصاريف اتسحبت منين (خلال الفترة):</div>
+          <div class="bg-slate-50 rounded-xl p-3 border border-slate-200 space-y-2">
+            <div class="text-xs font-bold text-slate-800">المصاريف المسحوبة حسب المحفظة:</div>
             <div id="rep-tr-expenses-wallets" class="space-y-1.5 text-xs"></div>
           </div>
-          <div class="bg-amber-50/80 rounded-xl p-3 border border-amber-200 space-y-2">
-            <div class="text-xs font-black text-amber-900">📌 الفلوس اللي مش ليا (الأمانات ورسوم السحب):</div>
+          <div class="bg-slate-50 rounded-xl p-3 border border-slate-200 space-y-2">
+            <div class="text-xs font-bold text-slate-800">الأمانات والمبالغ غير المحسوبة للمحل:</div>
             <div class="grid grid-cols-2 gap-2 text-xs">
-              <div class="bg-white rounded-lg p-2 border border-amber-200">
-                <div class="text-[11px] text-gray-500">📱 رسوم 1% فودافون كاش (إجمالي)</div>
-                <div id="rep-tr-vfee" class="font-black text-rose-700 text-sm">0.00 ج</div>
+              <div class="bg-white rounded-lg p-2 border border-slate-200">
+                <div class="text-[11px] text-slate-500">رسوم 1% فودافون كاش (إجمالي)</div>
+                <div id="rep-tr-vfee" class="font-bold text-rose-600 text-sm">0.00 ج</div>
               </div>
-              <div class="bg-white rounded-lg p-2 border border-amber-200">
-                <div class="text-[11px] text-gray-500">🏷️ خصومات تسوية الفترة</div>
-                <div id="rep-tr-sdisc" class="font-black text-purple-700 text-sm">0.00 ج</div>
+              <div class="bg-white rounded-lg p-2 border border-slate-200">
+                <div class="text-[11px] text-slate-500">خصومات تسوية الفترة</div>
+                <div id="rep-tr-sdisc" class="font-bold text-slate-900 text-sm">0.00 ج</div>
               </div>
             </div>
             <div class="pt-1">
-              <div class="text-[11px] font-bold text-amber-900 mb-1">🛵 فلوس الطيارين (مقسمة بالاسم):</div>
+              <div class="text-[11px] font-semibold text-slate-600 mb-1">فلوس الطيارين (مقسمة بالاسم):</div>
               <div id="rep-tr-couriers" class="space-y-1 text-xs"></div>
             </div>
           </div>

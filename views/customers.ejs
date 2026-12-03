@@ -153,57 +153,57 @@
         </div>
         <!-- Statement summary strip -->
         <div id="statementStrip" class="hidden mt-3 grid grid-cols-1 sm:grid-cols-3 gap-2 text-center">
-          <div class="bg-blue-50 rounded-xl px-2 py-2">
-            <div class="text-xs text-blue-500 font-medium">إجمالي الفواتير</div>
-            <div id="stmtInvoiced" class="text-sm font-black text-blue-700">—</div>
+          <div class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
+            <div class="text-[11px] text-slate-500 font-medium">إجمالي الفواتير</div>
+            <div id="stmtInvoiced" class="text-sm font-bold text-slate-900 mt-0.5">—</div>
           </div>
-          <div class="bg-green-50 rounded-xl px-2 py-2">
-            <div class="text-xs text-green-600 font-medium">إجمالي المدفوع</div>
-            <div id="stmtPaid" class="text-sm font-black text-green-700">—</div>
+          <div class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
+            <div class="text-[11px] text-slate-500 font-medium">إجمالي المدفوع</div>
+            <div id="stmtPaid" class="text-sm font-bold text-emerald-600 mt-0.5">—</div>
           </div>
-          <div class="bg-red-50 rounded-xl px-2 py-2">
-            <div class="text-xs text-red-500 font-medium">المتبقي عليه</div>
-            <div id="stmtRemaining" class="text-sm font-black text-red-600">—</div>
+          <div class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
+            <div class="text-[11px] text-slate-500 font-medium">المتبقي عليه</div>
+            <div id="stmtRemaining" class="text-sm font-bold text-rose-600 mt-0.5">—</div>
           </div>
         </div>
       </div>
       <button onclick="closeDetail()" class="text-gray-400 hover:text-gray-600 text-2xl leading-none mt-1">×</button>
     </div>
 
-    <!-- Action buttons -->
-    <div class="px-4 py-2.5 border-b bg-gray-50 grid grid-cols-2 sm:grid-cols-2 lg:flex lg:flex-wrap gap-1.5 shrink-0 max-h-36 sm:max-h-none overflow-y-auto overscroll-contain">
-      <button onclick="openWhatsAppModalForCurrentDetail()" class="flex items-center justify-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold px-4 py-2.5 rounded-xl shadow-sm min-h-[42px] w-full sm:w-auto transition-all">
-        💬 مراسلة واتساب
+    <!-- Action buttons (Disciplined SaaS Hierarchy: 1 Primary + Calm Secondary Outline + Ghost Danger) -->
+    <div class="px-4 py-3 border-b bg-slate-50/70 flex flex-wrap items-center gap-2 shrink-0">
+      <button onclick="openPayModal()" class="dt-btn-primary text-xs px-4 py-2 min-h-[36px] inline-flex items-center justify-center gap-1.5">
+        تسجيل دفعة
       </button>
-      <button id="btnToggleVip" onclick="toggleCustomerVip()" class="flex items-center justify-center gap-1.5 bg-amber-500 hover:bg-amber-600 text-white text-sm font-bold px-4 py-2.5 rounded-xl shadow-sm min-h-[42px] w-full sm:w-auto">
-        👑 تحويل إلى VIP
+      <button onclick="openWhatsAppModalForCurrentDetail()" class="dt-btn-secondary text-xs px-3.5 py-2 min-h-[36px] inline-flex items-center justify-center gap-1.5">
+        مراسلة واتساب
       </button>
-      <button onclick="resetCustomerPassword()" class="flex items-center justify-center gap-1.5 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-sm font-bold px-4 py-2.5 rounded-xl shadow-sm min-h-[42px] w-full sm:w-auto">
-        🔑 تصفير كلمة المرور
+      <button onclick="openEditCustomerModal()" class="dt-btn-secondary text-xs px-3.5 py-2 min-h-[36px] inline-flex items-center justify-center gap-1.5">
+        تعديل البيانات
       </button>
-      <button onclick="openPayModal()" class="flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold px-4 py-2.5 rounded-xl shadow-sm min-h-[42px] w-full sm:w-auto">
-        💸 تسجيل دفعة
+      <button onclick="openManualDebtModal()" class="dt-btn-secondary text-xs px-3.5 py-2 min-h-[36px] inline-flex items-center justify-center gap-1.5">
+        إضافة سلفة / دين
       </button>
-      <button onclick="triggerReconcileCustomerDebt()" class="flex items-center justify-center gap-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 text-sm font-bold px-3.5 py-2.5 rounded-xl shadow-xs transition-all min-h-[42px] w-full sm:w-auto" title="توزيع وإعادة ضبط رصيد الدين تلقائياً من أحدث الفواتير لأقدمها">
-        🔄 تسوية الفواتير بالدين الحالي
+      <button onclick="triggerReconcileCustomerDebt()" class="dt-btn-secondary text-xs px-3 py-2 min-h-[36px] inline-flex items-center justify-center gap-1.5" title="توزيع وإعادة ضبط رصيد الدين تلقائياً من أحدث الفواتير لأقدمها">
+        تسوية الفواتير
       </button>
-      <button onclick="openManualDebtModal()" class="flex items-center justify-center gap-2 bg-orange-50 hover:bg-orange-100 text-orange-700 text-sm font-bold px-4 py-2.5 rounded-xl min-h-[42px] w-full sm:w-auto">
-        💰 إضافة سلفة/دين
+      <button id="btnToggleVip" onclick="toggleCustomerVip()" class="dt-btn-secondary text-xs px-3 py-2 min-h-[36px] inline-flex items-center justify-center gap-1.5">
+        تحويل إلى VIP
       </button>
-      <button onclick="openEditCustomerModal()" class="flex items-center justify-center gap-2 bg-blue-50 hover:bg-blue-100 text-blue-700 text-sm font-bold px-4 py-2.5 rounded-xl min-h-[42px] w-full sm:w-auto">
-        ✏️ تعديل البيانات
+      <button onclick="resetCustomerPassword()" class="dt-btn-secondary text-xs px-3 py-2 min-h-[36px] inline-flex items-center justify-center gap-1.5">
+        تصفير كلمة المرور
       </button>
-      <button id="btnDelete" onclick="confirmDelete()" class="flex items-center justify-center gap-2 bg-red-50 hover:bg-red-100 text-red-600 text-sm font-bold px-4 py-2.5 rounded-xl min-h-[42px] w-full sm:w-auto">
-        🗑 حذف العميل
+      <button id="btnDelete" onclick="confirmDelete()" class="dt-btn-danger-ghost text-xs px-3 py-2 min-h-[36px] inline-flex items-center justify-center gap-1.5 mr-auto">
+        حذف العميل
       </button>
     </div>
 
     <!-- Tabs -->
     <div class="flex border-b shrink-0 overflow-x-auto">
-      <button id="tabOrders"       onclick="switchTab('orders')"       class="flex-1 py-3 text-sm font-semibold text-blue-700 border-b-2 border-blue-700 whitespace-nowrap">🧾 الطلبات</button>
-      <button id="tabPayments"     onclick="switchTab('payments')"     class="flex-1 py-3 text-sm font-semibold text-gray-400 whitespace-nowrap">💳 الدفعات</button>
-      <button id="tabInstallments" onclick="switchTab('installments')" class="flex-1 py-3 text-sm font-semibold text-gray-400 whitespace-nowrap">📅 الأقساط</button>
-      <button id="tabDebts"        onclick="switchTab('debts')"        class="flex-1 py-3 text-sm font-semibold text-gray-400 whitespace-nowrap">💰 السلف</button>
+      <button id="tabOrders"       onclick="switchTab('orders')"       class="flex-1 py-2.5 text-xs font-semibold text-blue-700 border-b-2 border-blue-700 whitespace-nowrap">الطلبات</button>
+      <button id="tabPayments"     onclick="switchTab('payments')"     class="flex-1 py-2.5 text-xs font-semibold text-gray-500 whitespace-nowrap">الدفعات</button>
+      <button id="tabInstallments" onclick="switchTab('installments')" class="flex-1 py-2.5 text-xs font-semibold text-gray-500 whitespace-nowrap">الأقساط</button>
+      <button id="tabDebts"        onclick="switchTab('debts')"        class="flex-1 py-2.5 text-xs font-semibold text-gray-500 whitespace-nowrap">السلف</button>
     </div>
 
     <!-- Scrollable content -->

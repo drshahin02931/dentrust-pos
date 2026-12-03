@@ -290,6 +290,62 @@
     /* Leaflet dark canvas container */
     html.dt-dark .leaflet-container { background: #06080F !important; }
 
+    /* ── Unified Stripe / Linear Calm Surface Discipline (Kills AI-looking Rainbow & Heavy Shadows) ── */
+    html.dt-light body { background: #f8fafc !important; color: #0f172a; }
+    .rounded-3xl { border-radius: 16px !important; }
+    .rounded-2xl { border-radius: 12px !important; }
+    html.dt-light .shadow-sm, html.dt-light .shadow {
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 14px -6px rgba(15, 23, 42, 0.06) !important;
+    }
+    html.dt-light .bg-white { border-color: #e2e8f0; }
+    /* Calm pastel KPI cards into crisp neutral surfaces with hairline border */
+    html.dt-light .bg-emerald-50\/70, html.dt-light .bg-blue-50\/70, html.dt-light .bg-amber-50\/70, html.dt-light .bg-purple-50\/70, html.dt-light .bg-red-50\/70, html.dt-light .bg-sky-50\/80 {
+      background-color: #ffffff !important;
+      border-color: #e2e8f0 !important;
+    }
+    /* Unified Button Primitives */
+    .dt-btn-primary {
+      background: #1d4ed8; color: #ffffff !important; border: 1px solid #1e40af;
+      border-radius: 10px; font-weight: 600; transition: all 0.15s ease;
+    }
+    .dt-btn-primary:hover { background: #1e40af; }
+    .dt-btn-secondary {
+      background: #ffffff; color: #334155 !important; border: 1px solid #cbd5e1;
+      border-radius: 10px; font-weight: 600; transition: all 0.15s ease;
+    }
+    .dt-btn-secondary:hover { background: #f1f5f9; border-color: #94a3b8; }
+    html.dt-dark .dt-btn-secondary {
+      background: rgba(255,255,255,0.05); color: #e2e8f0 !important; border-color: rgba(255,255,255,0.10);
+    }
+    html.dt-dark .dt-btn-secondary:hover { background: rgba(255,255,255,0.10); }
+    .dt-btn-danger-ghost {
+      background: transparent; color: #e11d48 !important; border: 1px solid rgba(225, 29, 72, 0.25);
+      border-radius: 10px; font-weight: 600; transition: all 0.15s ease;
+    }
+    .dt-btn-danger-ghost:hover { background: rgba(225, 29, 72, 0.08); }
+
+    /* Global Sleek Toast Notifications */
+    #dtToastHost {
+      position: fixed; top: 68px; left: 18px; z-index: 99999;
+      display: flex; flex-direction: column; gap: 8px; max-width: min(380px, 92vw);
+      pointer-events: none;
+    }
+    .dt-toast {
+      pointer-events: auto;
+      display: flex; align-items: flex-start; gap: 10px;
+      padding: 12px 14px; border-radius: 12px;
+      background: rgba(15, 23, 42, 0.94); color: #f8fafc;
+      border: 1px solid rgba(255,255,255,0.12);
+      box-shadow: 0 14px 36px -10px rgba(0,0,0,0.45);
+      backdrop-filter: blur(14px);
+      font-size: 13px; font-weight: 500; line-height: 1.45;
+      transform: translateY(-8px); opacity: 0;
+      transition: transform 0.24s cubic-bezier(0.22,1,0.36,1), opacity 0.24s ease;
+      cursor: pointer;
+    }
+    .dt-toast.show { transform: translateY(0); opacity: 1; }
+    .dt-toast-dot { width: 8px; height: 8px; border-radius: 999px; margin-top: 6px; shrink: 0; flex-shrink: 0; }
+
     input, select, textarea { direction: rtl; }
     [dir="ltr"] input, [dir="ltr"] select, [dir="ltr"] textarea { direction: ltr; }
   </style>
@@ -823,6 +879,35 @@
       bindTargets();
       setTimeout(bindTargets, 400);
     });
+
+    /* ── Global Sleek Toast System (Replaces Ugly Browser alert() Popups) ── */
+    window.dtToast = function(message, type) {
+      var text = String(message == null ? '' : message).trim();
+      if (!text) return;
+      var host = document.getElementById('dtToastHost');
+      if (!host) {
+        host = document.createElement('div');
+        host.id = 'dtToastHost';
+        document.body.appendChild(host);
+      }
+      var kind = type || (/❌|فشل|خطأ|error|failed|ممنوع|إجباري/i.test(text) ? 'error' : (/⚠️|تنبيه|warning/i.test(text) ? 'warn' : 'success'));
+      var dotColor = kind === 'error' ? '#f43f5e' : (kind === 'warn' ? '#f59e0b' : '#10b981');
+      var cleanText = text.replace(/^[✅❌⚠️🔔🎉]+\s*/, '');
+      var toast = document.createElement('div');
+      toast.className = 'dt-toast';
+      toast.innerHTML = '<span class="dt-toast-dot" style="background:' + dotColor + '"></span><span style="white-space:pre-line">' + cleanText.replace(/[&<>]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;'}[c]; }) + '</span>';
+      toast.onclick = function() { toast.classList.remove('show'); setTimeout(function(){ toast.remove(); }, 220); };
+      host.appendChild(toast);
+      requestAnimationFrame(function(){ toast.classList.add('show'); });
+      setTimeout(function() {
+        toast.classList.remove('show');
+        setTimeout(function(){ toast.remove(); }, 250);
+      }, 4200);
+    };
+    window._nativeAlert = window.alert.bind(window);
+    window.alert = function(msg) {
+      try { window.dtToast(msg); } catch(_) { window._nativeAlert(msg); }
+    };
   })();
   </script>
 

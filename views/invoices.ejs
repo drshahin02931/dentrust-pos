@@ -1,33 +1,33 @@
 <%- include('partials/header', Object.assign({pageTitle: 'الفواتير'}, locals)) %>
 <div class="space-y-6">
   <div class="flex items-center justify-between flex-wrap gap-3">
-    <h1 class="text-2xl font-bold text-gray-800" data-ar="🧾 إدارة الفواتير" data-en="🧾 Invoices">🧾 إدارة الفواتير</h1>
-    <div class="flex items-center gap-2 text-sm text-gray-500 bg-white border rounded-xl px-4 py-2 shadow-sm">
+    <h1 class="text-2xl font-bold text-slate-900" data-ar="إدارة الفواتير" data-en="Invoices">إدارة الفواتير</h1>
+    <div class="flex items-center gap-2 text-sm text-slate-600 bg-white border border-slate-200 rounded-xl px-4 py-2">
       <span data-ar="إجمالي الفواتير:" data-en="Total invoices:">إجمالي الفواتير:</span>
-      <span id="totalCount" class="font-bold text-blue-700 mr-1">—</span>
+      <span id="totalCount" class="font-bold text-slate-900 tabular-nums mr-1">—</span>
     </div>
   </div>
 
   <!-- Filters -->
-  <div class="bg-white rounded-2xl border shadow-sm p-4 flex flex-wrap gap-3 items-end">
+  <div class="bg-white rounded-2xl border border-slate-200 p-4 flex flex-wrap gap-3 items-end">
     <div class="flex-1 min-w-48">
-      <label class="text-xs font-medium text-gray-600 block mb-1" data-ar="بحث برقم الفاتورة أو العميل" data-en="Search by invoice # or customer">بحث برقم الفاتورة أو العميل</label>
+      <label class="text-xs font-medium text-slate-600 block mb-1" data-ar="بحث برقم الفاتورة أو العميل" data-en="Search by invoice # or customer">بحث برقم الفاتورة أو العميل</label>
       <input id="searchBox" type="text" oninput="applyFilters()"
         data-ar-placeholder="رقم أو اسم..." data-en-placeholder="# or name..."
         placeholder="رقم أو اسم..."
-        class="w-full border rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-200"/>
+        class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-200"/>
     </div>
     <div>
-      <label class="text-xs font-medium text-gray-600 block mb-1" data-ar="طريقة الدفع" data-en="Payment method">طريقة الدفع</label>
+      <label class="text-xs font-medium text-slate-600 block mb-1" data-ar="طريقة الدفع" data-en="Payment method">طريقة الدفع</label>
       <select id="payFilter" onchange="applyFilters()"
-        class="border rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-200">
+        class="border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-200">
         <option value="" data-ar="الكل" data-en="All">الكل</option>
-        <option value="cash">💵 كاش</option>
-        <option value="visa">💳 فيزا</option>
-        <option value="instapay">📱 InstaPay</option>
-        <option value="vodafone">📲 Vodafone Cash</option>
-        <option value="credit">📋 آجل</option>
-        <option value="online">🌐 أونلاين</option>
+        <option value="cash">كاش</option>
+        <option value="visa">فيزا</option>
+        <option value="instapay">InstaPay</option>
+        <option value="vodafone">Vodafone Cash</option>
+        <option value="credit">آجل</option>
+        <option value="online">أونلاين</option>
       </select>
     </div>
     <div>
