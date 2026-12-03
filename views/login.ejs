@@ -60,16 +60,16 @@
       50% { transform: translate(26px, -22px) scale(1.06); }
     }
 
-    /* Interactive DenTrust Tooth Mascot Medallion */
+    /* Big Hero Interactive DenTrust Tooth Mascot */
     .dt-mascot-stage {
       position: relative;
-      width: 172px; height: 172px;
+      width: 268px; height: 248px;
       display: flex; align-items: center; justify-content: center;
     }
     .dt-orbit-ring {
-      position: absolute; inset: 0; border-radius: 9999px;
-      border: 1.5px dashed rgba(148, 163, 184, 0.28);
-      animation: dtSpinSlow 26s linear infinite;
+      position: absolute; inset: -10px; border-radius: 9999px;
+      border: 1.5px dashed rgba(148, 163, 184, 0.22);
+      animation: dtSpinSlow 30s linear infinite;
     }
     .dt-orbit-ring::before {
       content: ''; position: absolute; top: -4px; left: 50%;
@@ -81,64 +81,52 @@
     @keyframes dtSpinSlow { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
 
     .dt-mascot-medallion {
-      width: 138px; height: 138px; border-radius: 36px;
+      width: 248px; height: 228px; border-radius: 52px;
       background: #ffffff;
-      border: 3px solid rgba(255, 255, 255, 0.92);
+      border: 4px solid rgba(255, 255, 255, 0.95);
       display: flex; align-items: center; justify-content: center;
       box-shadow:
-        0 24px 48px -12px rgba(2, 6, 23, 0.65),
-        0 0 0 8px rgba(56, 189, 248, 0.10);
+        0 30px 64px -14px rgba(2, 6, 23, 0.72),
+        0 0 0 10px rgba(56, 189, 248, 0.10);
       transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s ease;
       will-change: transform;
       overflow: hidden;
     }
     .dt-mascot-medallion.is-covering {
       box-shadow:
-        0 24px 48px -12px rgba(2, 6, 23, 0.65),
-        0 0 0 10px rgba(251, 191, 36, 0.20);
+        0 30px 64px -14px rgba(2, 6, 23, 0.72),
+        0 0 0 12px rgba(251, 191, 36, 0.22);
     }
 
     /* Mascot SVG Animations */
     #toothBodyGroup {
-      transform-origin: 100px 100px;
-      transition: transform 0.22s ease-out;
+      transform-origin: 110px 105px;
+      transition: transform 0.2s ease-out;
     }
-    #toothSparkle {
-      transform-origin: 73px 68px;
-      animation: dtTwinkle 3.4s ease-in-out infinite;
-    }
-    @keyframes dtTwinkle {
-      0%, 100% { transform: scale(1) rotate(0deg); opacity: 0.92; }
-      50% { transform: scale(1.22) rotate(14deg); opacity: 1; }
-    }
-    .dt-eye-group {
-      transform-origin: center;
-      transition: transform 0.14s ease;
-    }
-    .dt-mascot-medallion.is-blinking .dt-eye-open {
-      transform: scaleY(0.08);
-    }
-    .dt-eye-open {
-      transform-box: fill-box;
-      transform-origin: center;
-      transition: transform 0.11s ease;
-    }
-    .dt-pupil {
+    #starEyeTrack {
       transition: transform 0.08s linear;
     }
+    #starEyeShape {
+      transform-box: fill-box;
+      transform-origin: center;
+      transition: transform 0.12s ease;
+    }
+    .dt-mascot-medallion.is-blinking #starEyeShape {
+      transform: scaleY(0.08);
+    }
 
-    /* Cute Hands Sweeping Up to Cover Eyes on Show Password */
+    /* Two Smooth Hands Sweeping Up to Cover Eyes on Show Password */
     #handLeft, #handRight {
-      transition: transform 0.42s cubic-bezier(0.34, 1.45, 0.64, 1), opacity 0.28s ease;
+      transition: transform 0.44s cubic-bezier(0.34, 1.42, 0.64, 1), opacity 0.26s ease;
       opacity: 0;
     }
     #handLeft {
-      transform: translate(-44px, 56px) rotate(-28deg);
-      transform-origin: 75px 96px;
+      transform: translate(-72px, 86px) rotate(-32deg);
+      transform-origin: 82px 86px;
     }
     #handRight {
-      transform: translate(44px, 56px) rotate(28deg);
-      transform-origin: 125px 96px;
+      transform: translate(72px, 86px) rotate(32deg);
+      transform-origin: 138px 86px;
     }
     .dt-mascot-medallion.is-covering #handLeft {
       transform: translate(0px, 0px) rotate(0deg);
@@ -148,8 +136,8 @@
       transform: translate(0px, 0px) rotate(0deg);
       opacity: 1;
     }
-    .dt-mascot-medallion.is-covering .dt-eye-open {
-      transform: scaleY(0.12);
+    .dt-mascot-medallion.is-covering #starEyeShape {
+      transform: scaleY(0.1);
     }
     .dt-mascot-medallion.is-covering #cheekBlush {
       opacity: 0.85;
@@ -256,57 +244,43 @@
       <div class="dt-mascot-stage dt-reveal dt-d1">
         <div class="dt-orbit-ring"></div>
         <div id="toothMascot" class="dt-mascot-medallion <%= error ? 'dt-shake' : '' %>">
-          <!-- Faithful Interactive DenTrust Tooth Logo SVG -->
-          <svg id="toothSvg" viewBox="0 0 200 200" width="124" height="124" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="DenTrust Logo">
+          <!-- Big Authentic DenTrust Tooth Logo SVG (Star Eye Tracks Cursor + 2 Hands Cover Eyes on Show Password) -->
+          <svg id="toothSvg" viewBox="0 0 220 210" width="224" height="214" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="DenTrust Logo">
             <g id="toothBodyGroup">
-              <!-- Official DenTrust Tooth Silhouette & Wrap-Around Tail -->
-              <path d="M97 44C82 32 54 34 45 58C35 84 44 128 73 148C56 131 48 92 55 66C61 46 82 44 96 54C103 59 109 66 114 73C111 62 105 51 97 44Z" fill="#233172"/>
-              <path d="M98 46C115 34 146 38 156 64C167 93 157 142 126 161C96 179 54 168 34 141C32 138 35 135 38 137C63 156 97 162 121 146C146 130 153 91 144 67C137 49 116 46 102 54C98 52 96 49 98 46Z" fill="#233172"/>
+              <!-- Official DenTrust Tooth Silhouette & Sweeping Bottom Swoosh -->
+              <path d="M107 34C90 20 57 22 46 50C34 80 45 132 79 156C59 136 50 90 58 60C65 36 89 34 106 46C114 52 121 60 127 68C123 55 116 42 107 34Z" fill="#233172"/>
+              <path d="M108 36C128 22 164 27 176 57C189 91 177 148 141 171C106 192 57 179 34 148C31 144 35 140 39 143C68 165 107 172 135 153C164 134 172 89 162 61C154 40 129 36 113 46C108 43 106 39 108 36Z" fill="#233172"/>
 
-              <!-- Official Signature 4-Point Sparkle (Top-Left) -->
-              <path id="toothSparkle" d="M73 57C74.2 63.5 76.5 65.8 83 67C76.5 68.2 74.2 70.5 73 77C71.8 70.5 69.5 68.2 63 67C69.5 65.8 71.8 63.5 73 57Z" fill="#233172"/>
-
-              <!-- Soft Cheek Blush (shows when shyly covering eyes!) -->
+              <!-- Soft Cheek Blush (shows when shyly covering eyes) -->
               <g id="cheekBlush">
-                <ellipse cx="69" cy="116" rx="8.5" ry="4.5" fill="#FDA4AF" fill-opacity="0.65"/>
-                <ellipse cx="131" cy="116" rx="8.5" ry="4.5" fill="#FDA4AF" fill-opacity="0.65"/>
+                <ellipse cx="74" cy="118" rx="10" ry="5" fill="#FDA4AF" fill-opacity="0.65"/>
+                <ellipse cx="144" cy="118" rx="10" ry="5" fill="#FDA4AF" fill-opacity="0.65"/>
               </g>
 
-              <!-- Expressive Tracking Eyes -->
-              <g class="dt-eye-open">
-                <!-- Left Eye -->
-                <circle cx="81" cy="96" r="10.5" fill="#EFF6FF" stroke="#233172" stroke-width="2.4"/>
-                <g id="leftPupil" class="dt-pupil">
-                  <circle cx="81" cy="96" r="5.2" fill="#1E293B"/>
-                  <circle cx="83" cy="93.8" r="1.8" fill="#FFFFFF"/>
-                </g>
-                <!-- Right Eye -->
-                <circle cx="119" cy="96" r="10.5" fill="#EFF6FF" stroke="#233172" stroke-width="2.4"/>
-                <g id="rightPupil" class="dt-pupil">
-                  <circle cx="119" cy="96" r="5.2" fill="#1E293B"/>
-                  <circle cx="121" cy="93.8" r="1.8" fill="#FFFFFF"/>
-                </g>
+              <!-- Official 4-Point Star Eye (Tracks Cursor + Blinks!) -->
+              <g id="starEyeTrack">
+                <path id="starEyeShape" d="M87 65C89.2 75.5 92.5 78.8 103 81C92.5 83.2 89.2 86.5 87 97C84.8 86.5 81.5 83.2 71 81C81.5 78.8 84.8 75.5 87 65Z" fill="#233172"/>
               </g>
 
               <!-- Official Warm DenTrust Smile with Dimples -->
               <g id="toothSmile">
-                <path id="smilePath" d="M77 120C84 133 116 133 123 120" stroke="#233172" stroke-width="5.2" stroke-linecap="round"/>
-                <path d="M74 121.5C75.5 118.5 78.5 117.5 80.5 118.5" stroke="#233172" stroke-width="3" stroke-linecap="round"/>
-                <path d="M126 121.5C124.5 118.5 121.5 117.5 119.5 118.5" stroke="#233172" stroke-width="3" stroke-linecap="round"/>
+                <path id="smilePath" d="M84 123C92 138 128 138 136 123" stroke="#233172" stroke-width="6.2" stroke-linecap="round"/>
+                <path d="M80 125C82 121.2 85.5 120 88 121.2" stroke="#233172" stroke-width="3.6" stroke-linecap="round"/>
+                <path d="M140 125C138 121.2 134.5 120 132 121.2" stroke="#233172" stroke-width="3.6" stroke-linecap="round"/>
               </g>
 
-              <!-- Cute Little Hands that Sweep Up to Cover Eyes on Show Password -->
+              <!-- Two Cute Rounded Hands Sweeping Up to Cover Eyes on Show Password -->
               <g id="handLeft">
-                <rect x="63" y="83" width="32" height="26" rx="13" fill="#233172" stroke="#FFFFFF" stroke-width="2.5"/>
-                <line x1="73" y1="88" x2="73" y2="103" stroke="#93C5FD" stroke-width="1.8" stroke-linecap="round" stroke-opacity="0.55"/>
-                <line x1="81" y1="87" x2="81" y2="104" stroke="#93C5FD" stroke-width="1.8" stroke-linecap="round" stroke-opacity="0.55"/>
-                <line x1="89" y1="89" x2="89" y2="102" stroke="#93C5FD" stroke-width="1.8" stroke-linecap="round" stroke-opacity="0.55"/>
+                <rect x="64" y="65" width="44" height="36" rx="18" fill="#233172" stroke="#FFFFFF" stroke-width="3.5"/>
+                <line x1="77" y1="72" x2="77" y2="93" stroke="#93C5FD" stroke-width="2.2" stroke-linecap="round" stroke-opacity="0.55"/>
+                <line x1="87" y1="71" x2="87" y2="94" stroke="#93C5FD" stroke-width="2.2" stroke-linecap="round" stroke-opacity="0.55"/>
+                <line x1="97" y1="73" x2="97" y2="92" stroke="#93C5FD" stroke-width="2.2" stroke-linecap="round" stroke-opacity="0.55"/>
               </g>
               <g id="handRight">
-                <rect x="105" y="83" width="32" height="26" rx="13" fill="#233172" stroke="#FFFFFF" stroke-width="2.5"/>
-                <line x1="111" y1="89" x2="111" y2="102" stroke="#93C5FD" stroke-width="1.8" stroke-linecap="round" stroke-opacity="0.55"/>
-                <line x1="119" y1="87" x2="119" y2="104" stroke="#93C5FD" stroke-width="1.8" stroke-linecap="round" stroke-opacity="0.55"/>
-                <line x1="127" y1="88" x2="127" y2="103" stroke="#93C5FD" stroke-width="1.8" stroke-linecap="round" stroke-opacity="0.55"/>
+                <rect x="112" y="65" width="44" height="36" rx="18" fill="#233172" stroke="#FFFFFF" stroke-width="3.5"/>
+                <line x1="123" y1="73" x2="123" y2="92" stroke="#93C5FD" stroke-width="2.2" stroke-linecap="round" stroke-opacity="0.55"/>
+                <line x1="133" y1="71" x2="133" y2="94" stroke="#93C5FD" stroke-width="2.2" stroke-linecap="round" stroke-opacity="0.55"/>
+                <line x1="143" y1="72" x2="143" y2="93" stroke="#93C5FD" stroke-width="2.2" stroke-linecap="round" stroke-opacity="0.55"/>
               </g>
             </g>
           </svg>
@@ -400,8 +374,8 @@
     (function(){
       var mascot = document.getElementById('toothMascot');
       var bodyGroup = document.getElementById('toothBodyGroup');
-      var leftPupil = document.getElementById('leftPupil');
-      var rightPupil = document.getElementById('rightPupil');
+      var starEye = document.getElementById('starEyeTrack');
+      var smileGroup = document.getElementById('toothSmile');
       var statusText = document.getElementById('mascotStatusText');
       var smilePath = document.getElementById('smilePath');
       var uInput = document.getElementById('uInput');
@@ -422,12 +396,12 @@
 
       function lookAt(dx, dy) {
         if (isCovering) return;
-        var maxEye = 4.2;
+        var maxEye = 11;
         var px = Math.max(-maxEye, Math.min(maxEye, dx));
-        var py = Math.max(-maxEye, Math.min(maxEye, dy));
-        if (leftPupil) leftPupil.style.transform = 'translate(' + px.toFixed(2) + 'px, ' + py.toFixed(2) + 'px)';
-        if (rightPupil) rightPupil.style.transform = 'translate(' + px.toFixed(2) + 'px, ' + py.toFixed(2) + 'px)';
-        if (bodyGroup) bodyGroup.style.transform = 'translate(' + (px * 0.45).toFixed(2) + 'px, ' + (py * 0.35).toFixed(2) + 'px) rotate(' + (px * 0.9).toFixed(2) + 'deg)';
+        var py = Math.max(-9, Math.min(9, dy));
+        if (starEye) starEye.style.transform = 'translate(' + px.toFixed(2) + 'px, ' + py.toFixed(2) + 'px)';
+        if (smileGroup) smileGroup.style.transform = 'translate(' + (px * 0.35).toFixed(2) + 'px, ' + (py * 0.25).toFixed(2) + 'px)';
+        if (bodyGroup) bodyGroup.style.transform = 'translate(' + (px * 0.3).toFixed(2) + 'px, ' + (py * 0.25).toFixed(2) + 'px) rotate(' + (px * 0.45).toFixed(2) + 'deg)';
       }
 
       // Track mouse pointer smoothly anywhere on screen
@@ -437,8 +411,8 @@
         var cx = r.left + r.width / 2;
         var cy = r.top + r.height / 2;
         var angle = Math.atan2(e.clientY - cy, e.clientX - cx);
-        var dist = Math.min(1, Math.hypot(e.clientX - cx, e.clientY - cy) / 260);
-        lookAt(Math.cos(angle) * 4.2 * dist, Math.sin(angle) * 3.8 * dist);
+        var dist = Math.min(1, Math.hypot(e.clientX - cx, e.clientY - cy) / 280);
+        lookAt(Math.cos(angle) * 11 * dist, Math.sin(angle) * 8.5 * dist);
       }, { passive: true });
 
       // Follow username typing subtly
@@ -446,11 +420,11 @@
         uInput.addEventListener('focus', function() {
           isTypingUser = true;
           var shift = Math.min(1, (uInput.value || '').length / 18);
-          lookAt(-3.2 + shift * 2.4, 2.2);
+          lookAt(-7 + shift * 5, 5);
         });
         uInput.addEventListener('input', function() {
           var shift = Math.min(1, (uInput.value || '').length / 18);
-          lookAt(-3.2 + shift * 2.4, 2.4);
+          lookAt(-7 + shift * 5, 5.5);
         });
         uInput.addEventListener('blur', function() {
           isTypingUser = false;
@@ -487,7 +461,7 @@
           var btn = document.getElementById('submitBtn');
           if (lbl) lbl.textContent = 'جاري التحقق...';
           if (btn) btn.style.opacity = '0.88';
-          if (smilePath) smilePath.setAttribute('d', 'M73 118C82 138 118 138 127 118');
+          if (smilePath) smilePath.setAttribute('d', 'M80 120C90 144 130 144 140 120');
         });
       }
     })();
