@@ -823,7 +823,41 @@ function requestRealGps() {
   }, err => alert('تعذر الوصول للـ GPS: ' + err.message), { enableHighAccuracy: true });
 }
 
+let nativeBgWatcherId = null;
 function startGpsBackground() {
+  // 1. Native Android APK Background Geolocation Foreground Service (keeps GPS alive even when screen is locked!)
+  const bgPlugin = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.BackgroundGeolocation;
+  if (bgPlugin && !nativeBgWatcherId) {
+    try {
+      bgPlugin.addWatcher(
+        {
+          backgroundTitle: 'DenTrust Driver 🛵 — التتبع الحي نشط',
+          backgroundMessage: 'جاري مشاركة موقعك المباشر لتوصيل أوردرات DenTrust حتى مع قفل الشاشة',
+          requestPermissions: true,
+          stale: false,
+          distanceFilter: 12,
+        },
+        (location, error) => {
+          if (error) {
+            if (error.code === 'NOT_AUTHORIZED') {
+              if (confirm('تطبيق DenTrust Driver يحتاج صلاحية الموقع (السماح طوال الوقت) لاستمرار التتبع مع قفل الشاشة. فتح الإعدادات؟')) {
+                bgPlugin.openSettings();
+              }
+            }
+            return;
+          }
+          if (location && location.latitude != null && location.longitude != null) {
+            const stEl = document.getElementById('gpsStatusText');
+            if (stEl) stEl.textContent = 'تتبع خلفي نشط (APK) ✓';
+            sendPing(location.latitude, location.longitude);
+          }
+        }
+      ).then(id => { nativeBgWatcherId = id; }).catch(() => {});
+      return;
+    } catch (_) {}
+  }
+
+  // 2. Fallback: Browser / WebView Geolocation
   if (navigator.geolocation && !gpsWatchId) {
     try {
       gpsWatchId = navigator.geolocation.watchPosition(pos => {

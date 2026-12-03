@@ -501,6 +501,7 @@ function renderDashboard() {
           كشف الشهر والاستثناءات (${ms.orders_count || 0})
         </button>
         ${ts.unsettled_cash > 0 ? `<button onclick="settleCustody(${c.id}, ${ts.unsettled_cash})" class="px-3 py-1.5 rounded-xl bg-emerald-600/80 hover:bg-emerald-500 text-white text-xs font-semibold">تصفية العهدة (${fmt(ts.unsettled_cash)} ج)</button>` : ''}
+        <button onclick="sendDriverApkWhatsApp(${c.id})" class="px-3 py-1.5 rounded-xl bg-green-600/25 hover:bg-green-600/40 border border-green-400/30 text-green-200 text-xs font-semibold transition">💬 إرسال التطبيق واتساب</button>
         <button onclick="openEditDriverModal(${c.id})" class="px-3 py-1.5 rounded-xl bg-white/[0.05] hover:bg-white/[0.10] text-slate-300 text-xs font-semibold">تعديل</button>
       </div>
     </div>`;
@@ -820,15 +821,49 @@ async function saveDriver() {
   }
   const url = _editDriverId ? `${BASE}/api/couriers/${_editDriverId}` : `${BASE}/api/couriers`;
   const method = _editDriverId ? 'PUT' : 'POST';
+  const isNewDriver = !_editDriverId;
   const res = await fetch(url, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
   const data = await res.json().catch(() => ({}));
   if (res.ok) {
     closeDriverModal();
     await loadCouriers();
+    const createdId = data.courier?.id || data.id;
+    if (isNewDriver && createdId && confirm(`✅ تم تسجيل الطيار "${payload.name}" بنجاح!\n\nهل تريد إرسال رابط تحميل تطبيق الطيار (DenTrust-Driver.apk) وبيانات الدخول له على الواتساب الآن؟`)) {
+      sendDriverApkWhatsApp(createdId);
+    }
   } else if (errEl) {
     errEl.textContent = data.error || 'تعذر حفظ بيانات الطيار';
     errEl.classList.remove('hidden');
   }
+}
+
+const DRIVER_APK_DOWNLOAD_URL = 'https://github.com/drshahin02931/dentrust-pos/releases/download/driver-apk-latest/DenTrust-Driver.apk';
+
+function sendDriverApkWhatsApp(courierId) {
+  const c = (_couriersData?.couriers || []).find(x => x.id === courierId);
+  if (!c) return;
+  let phone = String(c.phone || '').replace(/\D/g, '');
+  if (!phone) {
+    phone = String(prompt(`أدخل رقم واتساب الطيار (${c.name}):`, '01') || '').replace(/\D/g, '');
+    if (!phone) return;
+  }
+  if (phone.startsWith('0')) phone = '2' + phone;
+  else if (!phone.startsWith('20') && phone.length === 10) phone = '20' + phone;
+
+  const msg =
+    `أهلاً كابتن ${c.name} 🛵\n` +
+    `مرحباً بك في فريق توصيل *DenTrust*!\n\n` +
+    `📲 *تحميل تطبيق الطيارين (Android APK):*\n` +
+    `${DRIVER_APK_DOWNLOAD_URL}\n\n` +
+    `🔑 *بيانات تسجيل الدخول الخاصة بك:*\n` +
+    `• اسم المستخدم (Username): ${c.username || ''}\n` +
+    `• كلمة المرور (PIN): ${c.pin_code || ''}\n\n` +
+    `📌 *خطوات التثبيت السريعة:*\n` +
+    `1) اضغط على الرابط وحمّل ملف التطبيق وثبّته.\n` +
+    `2) عند فتح التطبيق وافق على الإشعارات وصلاحية الموقع *(السماح طوال الوقت)* عشان التتبع يفضل شغال حتى مع قفل الشاشة.\n` +
+    `بالتوفيق! 💪`;
+
+  window.open(`https://wa.me/${phone}?text=${encodeURIComponent(msg)}`, '_blank');
 }
 
 function openStoreLocationModal() {

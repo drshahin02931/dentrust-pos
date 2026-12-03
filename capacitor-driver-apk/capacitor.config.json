@@ -5,7 +5,12 @@
   "server": {
     "url": "https://dentrust-pos.onrender.com/driver-app",
     "cleartext": true,
-    "allowNavigation": ["dentrust-pos.onrender.com", "dentrust.site", "*.openstreetmap.org"]
+    "allowNavigation": [
+      "dentrust-pos.onrender.com",
+      "dentrust.site",
+      "*.google.com",
+      "router.project-osrm.org"
+    ]
   },
   "android": {
     "allowMixedContent": true

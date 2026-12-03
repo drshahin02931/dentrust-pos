@@ -1,0 +1,89 @@
+name: Build DenTrust Driver Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'capacitor-driver-apk/**'
+      - '.github/workflows/build-driver-apk.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Install Capacitor & Background Geolocation plugins
+        working-directory: capacitor-driver-apk
+        run: |
+          npm install --no-audit --no-fund
+          npx cap add android
+
+      - name: Inject Background Location & Notification Permissions into AndroidManifest.xml
+        working-directory: capacitor-driver-apk
+        run: |
+          node -e '
+            const fs = require("fs");
+            const p = "android/app/src/main/AndroidManifest.xml";
+            let xml = fs.readFileSync(p, "utf8");
+            const perms = [
+              "android.permission.INTERNET",
+              "android.permission.ACCESS_COARSE_LOCATION",
+              "android.permission.ACCESS_FINE_LOCATION",
+              "android.permission.ACCESS_BACKGROUND_LOCATION",
+              "android.permission.FOREGROUND_SERVICE",
+              "android.permission.FOREGROUND_SERVICE_LOCATION",
+              "android.permission.POST_NOTIFICATIONS",
+              "android.permission.WAKE_LOCK"
+            ];
+            let inject = "";
+            for (const perm of perms) {
+              if (!xml.includes(perm)) {
+                inject += `    <uses-permission android:name="${perm}" />\n`;
+              }
+            }
+            xml = xml.replace("<application", inject + "    <application");
+            fs.writeFileSync(p, xml, "utf8");
+            console.log("Manifest updated successfully");
+          '
+
+      - name: Sync Capacitor & Build Android APK
+        working-directory: capacitor-driver-apk
+        run: |
+          npx cap sync android
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+          cp app/build/outputs/apk/debug/app-debug.apk ../DenTrust-Driver.apk
+          ls -lh ../DenTrust-Driver.apk
+
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: DenTrust-Driver-APK
+          path: capacitor-driver-apk/DenTrust-Driver.apk
+
+      - name: Publish Direct Download Release (driver-apk-latest)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: driver-apk-latest
+          name: DenTrust Driver Android APK (Latest)
+          body: "أحدث نسخة من تطبيق الطيارين DenTrust Driver مع خدمة التتبع الحي في الخلفية وإشعارات الأوردرات."
+          files: capacitor-driver-apk/DenTrust-Driver.apk
+          make_latest: true

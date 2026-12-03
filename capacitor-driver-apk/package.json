@@ -1,0 +1,13 @@
+{
+  "name": "dentrust-driver-apk",
+  "version": "1.0.0",
+  "description": "DenTrust Native Android Driver App with Background GPS Foreground Service",
+  "private": true,
+  "dependencies": {
+    "@capacitor/android": "^6.1.2",
+    "@capacitor/cli": "^6.1.2",
+    "@capacitor/core": "^6.1.2",
+    "@capacitor/geolocation": "^6.0.1",
+    "@capacitor-community/background-geolocation": "^1.2.15"
+  }
+}
