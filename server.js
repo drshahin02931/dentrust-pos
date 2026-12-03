@@ -1644,10 +1644,11 @@ app.post(`${BASE}/api/products/:pid/upload-image`, upload.single('image'), async
       return res.status(400).json({ error: 'لم يتم إرسال أي ملف صورة' });
     }
 
-    const publicUrl = await processAndUploadProductImage(pid, input, posDb, dentrustDb);
-    if (!publicUrl) return res.status(500).json({ error: 'فشل معالجة أو رفع الصورة' });
-
-    res.json({ ok: true, url: publicUrl });
+    const fastUrl = `https://dentrust.site/products_opt/${pid}.webp?v=${Date.now()}`;
+    // Respond immediately so cashier/admin never waits on FTP upload; process & upload in background
+    res.json({ ok: true, url: fastUrl, background: true });
+    processAndUploadProductImage(pid, input, posDb, dentrustDb)
+      .catch(err => console.error('[BG upload-image error] pid:', pid, err.message));
   } catch (err) {
     console.error('[POST /api/products/:pid/upload-image error]:', err.message);
     res.status(500).json({ error: 'خطأ أثناء رفع الصورة: ' + err.message });
@@ -1856,11 +1857,9 @@ app.put(`${BASE}/api/products/:pid`, async (req, res) => {
       } catch (_) {}
     }
 
-    try {
-      await syncUpdateProductToDentrust(pid, d);
-    } catch (syncErr) {
-      console.error('[SYNC ERROR] syncUpdateProductToDentrust failed for pid', pid, ':', syncErr.message);
-    }
+    // Run DenTrust website DB sync & FTP image optimization in background so Save responds instantly!
+    syncUpdateProductToDentrust(pid, d)
+      .catch(syncErr => console.error('[SYNC ERROR] syncUpdateProductToDentrust failed for pid', pid, ':', syncErr.message));
 
     if (d.image_url) {
       processAndUploadProductImage(pid, d.image_url, posDb, dentrustDb)
@@ -2647,6 +2646,7 @@ app.post(`${BASE}/api/sales`, async (req, res) => {
         deliveryAmount,
         customerName: customerNameFree || '',
         userName: req.session?.username || 'الكاشير',
+        hasCourier: Boolean(reqCourierId),
       });
       await client.query('RELEASE SAVEPOINT sp_treasury_sale');
     } catch (trErr) {

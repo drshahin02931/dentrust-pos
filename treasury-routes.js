@@ -174,6 +174,7 @@ async function recordSaleToTreasury(dbClient, {
   deliveryAmount,
   customerName,
   userName,
+  hasCourier = false,
 }) {
   const entries = parseSaleWalletBreakdown({
     total_amount: totalAmount,
@@ -183,6 +184,10 @@ async function recordSaleToTreasury(dbClient, {
     delivery_amount: deliveryAmount,
   });
   for (const e of entries) {
+    // Cash-on-delivery with a courier stays as driver custody until handed over & settled!
+    if (hasCourier && e.wallet === 'cashier_drawer') {
+      continue;
+    }
     const feeNote = e.vodafoneFee > 0 ? ` (شامل ${e.vodafoneFee} ج رسوم 1%)` : '';
     const delNote = e.courierAmount > 0 ? ` • توصيل ${e.courierAmount} ج` : '';
     await recordTreasuryTx(dbClient, {

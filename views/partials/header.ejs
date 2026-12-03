@@ -188,6 +188,30 @@
     html.dt-light .text-emerald-200, html.dt-light .text-emerald-300, html.dt-light .text-emerald-400 { color: #047857 !important; }
     html.dt-light .text-amber-200, html.dt-light .text-amber-300 { color: #b45309 !important; }
     html.dt-light .text-rose-200, html.dt-light .text-rose-300 { color: #be123c !important; }
+    /* Preserve crisp bright text inside intentionally dark gradient hero banners (Capital & Assets & Liquidity) even in Light Mode! */
+    html.dt-light #capitalDashboard .text-white,
+    html.dt-light #capitalDashboard .text-slate-100,
+    html.dt-light #capitalDashboard .text-slate-200,
+    html.dt-light .from-blue-900 .text-white { color: #f8fafc !important; }
+    html.dt-light #capitalDashboard .text-slate-300 { color: #cbd5e1 !important; }
+    html.dt-light #capitalDashboard .text-slate-400 { color: #94a3b8 !important; }
+    html.dt-light #capitalDashboard .text-blue-200,
+    html.dt-light .from-blue-900 .text-blue-200 { color: #bfdbfe !important; }
+    html.dt-light #capitalDashboard .text-sky-200 { color: #bae6fd !important; }
+    html.dt-light #capitalDashboard .text-indigo-200 { color: #c7d2fe !important; }
+    html.dt-light #capitalDashboard .text-amber-200,
+    html.dt-light #capitalDashboard .text-amber-100 { color: #fde68a !important; }
+    html.dt-light #capitalDashboard .text-yellow-200,
+    html.dt-light #capitalDashboard .text-yellow-100 { color: #fef08a !important; }
+    html.dt-light #capitalDashboard .text-emerald-300,
+    html.dt-light #capitalDashboard .text-emerald-400,
+    html.dt-light .from-blue-900 .text-emerald-300 { color: #6ee7b7 !important; }
+    html.dt-light #capitalDashboard .text-rose-300,
+    html.dt-light #capitalDashboard .text-rose-400 { color: #fda4af !important; }
+    html.dt-light #splitAssetsGrid > div { background: rgba(255, 255, 255, 0.11) !important; border-color: rgba(255, 255, 255, 0.18) !important; color: #f8fafc !important; }
+
+    /* Unified SaaS Typography & Tabular Numbers */
+    .font-black, .font-extrabold, .font-bold, .text-2xl, .text-3xl, .text-4xl { font-variant-numeric: tabular-nums; }
     html.dt-light .bg-white\/\[0\.03\], html.dt-light .bg-white\/\[0\.05\], html.dt-light .bg-white\/\[0\.06\] {
       background-color: #f1f5f9 !important;
       border-color: #cbd5e1 !important;
@@ -742,6 +766,63 @@
       } catch(_) {}
       L.polyline(clean, { color: stroke, weight: 3.5, opacity: 0.75, dashArray: '8, 8' }).addTo(layer);
     };
+
+    /* ── Smooth 60fps Count-Up Animation for KPI Numbers across POS pages ── */
+    window.dtCountUpEl = function(el) {
+      if (!el || el.dataset.dtAnimating === '1') return;
+      var raw = (el.textContent || '').trim();
+      if (!raw || raw === '—' || raw === '-' || raw.indexOf('⏳') !== -1) return;
+      // Convert Arabic-Indic digits to Western for parsing, remember if original used Arabic-Indic
+      var hasArabicDigits = /[٠-٩]/.test(raw);
+      var western = raw.replace(/[٠-٩]/g, function(d){ return String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)); }).replace(/٬/g, ',').replace(/٫/g, '.');
+      var m = western.match(/^([^0-9\-+]*)([\-+]?\d[\d,]*(?:\.\d+)?)(.*)$/);
+      if (!m) return;
+      var prefix = m[1], numStr = m[2], suffix = m[3];
+      var target = parseFloat(numStr.replace(/,/g, ''));
+      if (isNaN(target) || target === 0) return;
+      if (el.dataset.dtLastTarget === raw) return;
+      el.dataset.dtLastTarget = raw;
+      var decimals = (numStr.indexOf('.') !== -1) ? Math.min(2, numStr.split('.')[1].length) : 0;
+      var start = performance.now();
+      var duration = 620;
+      el.dataset.dtAnimating = '1';
+      function step(now) {
+        var t = Math.min(1, (now - start) / duration);
+        var eased = 1 - Math.pow(1 - t, 3);
+        var cur = target * eased;
+        var formatted = cur.toLocaleString(hasArabicDigits ? 'ar-EG' : 'en-US', {
+          minimumFractionDigits: decimals,
+          maximumFractionDigits: decimals
+        });
+        el.textContent = prefix + formatted + suffix;
+        if (t < 1) {
+          requestAnimationFrame(step);
+        } else {
+          el.textContent = raw;
+          el.dataset.dtAnimating = '0';
+        }
+      }
+      requestAnimationFrame(step);
+    };
+
+    window.addEventListener('DOMContentLoaded', function() {
+      var kpiSel = '#cap-total-cost,#cap-total-retail,#cap-inv-val,#cap-wh-val,#cap-debt-val,#cap-assets-val,#tr-total-liq,#tr-store-net,#c-revenue,#c-gross,#c-expenses,#c-net,#dp-kpi-cnt,#dp-kpi-rev,#dp-kpi-loss,#dp-kpi-disc,#dp-kpi-net,#kpiActiveCouriers,#kpiActiveOrders,#kpiUnsettledCash,#kpiMonthFees,#fin-revenue,#fin-expenses,#fin-gross-profit,#fin-net-profit,#rep-tr-total,.dt-countup';
+      function bindTargets() {
+        document.querySelectorAll(kpiSel).forEach(function(el) {
+          if (el.dataset.dtCuObserved) return;
+          el.dataset.dtCuObserved = '1';
+          window.dtCountUpEl(el);
+          try {
+            new MutationObserver(function() {
+              if (el.dataset.dtAnimating === '1') return;
+              window.dtCountUpEl(el);
+            }).observe(el, { childList: true, characterData: true, subtree: true });
+          } catch(_) {}
+        });
+      }
+      bindTargets();
+      setTimeout(bindTargets, 400);
+    });
   })();
   </script>
 

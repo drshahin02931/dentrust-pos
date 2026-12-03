@@ -1,7 +1,12 @@
 <%- include('partials/header', Object.assign({pageTitle: 'المحاسبة'}, locals)) %>
 <div class="space-y-6">
   <div class="flex items-center justify-between flex-wrap gap-3">
-    <h1 class="text-2xl font-bold text-gray-800">📊 المحاسبة والتقارير</h1>
+    <h1 class="text-2xl font-bold text-gray-800 flex items-center gap-2.5">
+      <span class="w-9 h-9 rounded-xl bg-blue-600/15 text-blue-600 flex items-center justify-center shrink-0">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+      </span>
+      <span>المحاسبة والخزنة والأصول</span>
+    </h1>
     <!-- Export CSV & PDF buttons -->
     <div class="flex gap-2 flex-wrap items-center">
       <a href="<%= base %>/reports" class="flex items-center gap-1.5 bg-gradient-to-r from-blue-700 to-indigo-800 hover:from-blue-800 hover:to-indigo-900 text-white text-xs sm:text-sm font-bold px-3.5 py-2 rounded-xl shadow transition-all">
@@ -106,8 +111,10 @@
   <div id="treasurySection" class="bg-white rounded-3xl border shadow-sm p-5 sm:p-6 space-y-5">
     <div class="flex flex-wrap items-center justify-between gap-3">
       <div>
-        <h2 class="text-lg sm:text-xl font-black text-gray-800 flex items-center gap-2">
-          <span>🏦</span>
+        <h2 class="text-lg sm:text-xl font-black text-gray-800 flex items-center gap-2.5">
+          <span class="w-8 h-8 rounded-xl bg-indigo-600/15 text-indigo-600 flex items-center justify-center shrink-0">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01M18 12h.01"/></svg>
+          </span>
           <span>الخزنة الرئيسية والمحافظ (السيولة الفعلية)</span>
         </h2>
         <p class="text-xs text-gray-500 mt-0.5">تطابق الفلوس الفعلية في إيدك (شامل رسوم 1% فودافون كاش وفلوس التوصيل) مع سجل كامل بالمستخدم والسبب</p>
