@@ -617,14 +617,16 @@ app.get(`${BASE}/login`, (req, res) => {
 });
 
 app.post(`${BASE}/login`, async (req, res) => {
+  const wantsJson = req.xhr || (req.headers.accept && req.headers.accept.includes('application/json'));
+  const fail = (msg, status = 401) => wantsJson ? res.status(status).json({ ok: false, error: msg }) : res.render('login', { base: BASE, error: msg });
   const { username, password } = req.body;
-  if (!username || !password) return res.render('login', { base: BASE, error: 'يرجى إدخال اسم المستخدم وكلمة المرور' });
+  if (!username || !password) return fail('يرجى إدخال اسم المستخدم وكلمة المرور', 400);
   try {
     const { rows } = await posDb.query('SELECT * FROM users WHERE username=$1 AND is_active=1', [username.trim()]);
     const user = rows[0];
-    if (!user) return res.render('login', { base: BASE, error: 'اسم المستخدم أو كلمة المرور غير صحيحة' });
+    if (!user) return fail('اسم المستخدم أو كلمة المرور غير صحيحة');
     const ok = await verifyPassword(password, user.password_hash);
-    if (!ok) return res.render('login', { base: BASE, error: 'اسم المستخدم أو كلمة المرور غير صحيحة' });
+    if (!ok) return fail('اسم المستخدم أو كلمة المرور غير صحيحة');
     let perms = {};
     try { perms = typeof user.permissions === 'string' ? JSON.parse(user.permissions) : (user.permissions || {}); } catch (_) {}
     if (user.role === 'manager') perms = { ...ALL_PERMS };
@@ -639,7 +641,7 @@ app.post(`${BASE}/login`, async (req, res) => {
     req.session.save(async (saveErr) => {
       if (saveErr) {
         console.error('[login] session save error:', saveErr);
-        return res.render('login', { base: BASE, error: 'خطأ في حفظ الجلسة، حاول مرة أخرى' });
+        return fail('خطأ في حفظ الجلسة، حاول مرة أخرى', 500);
       }
       await posDb.query(
         'INSERT INTO user_sessions (user_id, ip_address) VALUES ($1, $2)',
@@ -648,11 +650,13 @@ app.post(`${BASE}/login`, async (req, res) => {
       if (user.role !== 'manager') {
         sendPushToManagers('🔓 دخول موظف', `${user.username} سجّل دخول للتطبيق`, `${BASE}/`, 'employee-login').catch(() => {});
       }
-      res.redirect(returnTo || `${BASE}/`);
+      const dest = returnTo || `${BASE}/`;
+      if (wantsJson) return res.json({ ok: true, redirect: dest });
+      res.redirect(dest);
     });
   } catch (err) {
     console.error(err);
-    res.render('login', { base: BASE, error: 'خطأ في الخادم' });
+    return fail('خطأ في الخادم', 500);
   }
 });
 
