@@ -292,6 +292,71 @@ async function reverseSaleInTreasury(dbClient, { sale, deleteReason, userName })
   }
 }
 
+async function reverseSaleConvertToCreditInTreasury(dbClient, {
+  sale,
+  paidAmount = 0,
+  paidMethod = 'cash',
+  paidVodaFee = 0,
+  debtAmount = 0,
+  customerName = '',
+  userName = 'المدير',
+}) {
+  const sid = parseInt(sale.id, 10);
+  const { rows: prevSaleRows } = await dbClient.query(
+    `SELECT to_wallet, SUM(amount) AS amt, SUM(COALESCE(vodafone_fee,0)) AS vfee, SUM(COALESCE(courier_amount,0)) AS camt
+     FROM treasury_ledger
+     WHERE reference_type = 'sale' AND reference_id = $1 AND tx_type = 'sale'
+     GROUP BY to_wallet`,
+    [sid]
+  );
+
+  // Prevent double reversal
+  const { rows: alreadyRev } = await dbClient.query(
+    `SELECT id FROM treasury_ledger WHERE reference_type = 'sale' AND reference_id = $1 AND tx_type = 'sale_convert_credit' LIMIT 1`,
+    [sid]
+  );
+  if (alreadyRev.length > 0) return false;
+
+  const origRows = prevSaleRows.length > 0
+    ? prevSaleRows.map((r) => ({ wallet: r.to_wallet, amount: r2(r.amt), vfee: r2(r.vfee), camt: r2(r.camt) }))
+    : parseSaleWalletBreakdown(sale).map((e) => ({ wallet: e.wallet, amount: e.amount, vfee: e.vodafoneFee || 0, camt: e.courierAmount || 0 }));
+
+  // 1. Reverse original paid entries out of their wallet(s)
+  for (const row of origRows) {
+    if (row.amount <= 0) continue;
+    await recordTreasuryTx(dbClient, {
+      txType: 'sale_convert_credit',
+      fromWallet: row.wallet,
+      amount: row.amount,
+      title: `تحويل فاتورة #${sid}${customerName ? ' (' + customerName + ')' : ''} إلى آجل — خصم من الخزنة (آجل: ${r2(debtAmount)} ج)`,
+      referenceType: 'sale',
+      referenceId: sid,
+      vodafoneFee: row.vfee > 0 ? -row.vfee : 0,
+      courierAmount: row.camt > 0 ? -row.camt : 0,
+      userName,
+    });
+  }
+
+  // 2. If partial payment was kept on conversion, add ONLY that actual paid part into its wallet
+  const paid = r2(paidAmount);
+  if (paid > 0) {
+    const destWallet = normalizeWalletCode(paidMethod);
+    const vFee = destWallet === 'vodafone_cash' ? r2(paidVodaFee) : 0;
+    const actualIn = r2(paid + vFee);
+    await recordTreasuryTx(dbClient, {
+      txType: 'credit_payment',
+      toWallet: destWallet,
+      amount: actualIn,
+      title: `دفعة مقدمة عند تحويل فاتورة #${sid}${customerName ? ' (' + customerName + ')' : ''} لآجل جزئي${vFee > 0 ? ' (شامل ' + vFee + ' ج 1%)' : ''}`,
+      referenceType: 'sale',
+      referenceId: sid,
+      vodafoneFee: vFee,
+      userName,
+    });
+  }
+  return true;
+}
+
 async function recordCustomerPaymentToTreasury(dbClient, {
   customerId,
   customerName,
@@ -836,6 +901,7 @@ module.exports = {
   recordSaleToTreasury,
   recordReturnToTreasury,
   reverseSaleInTreasury,
+  reverseSaleConvertToCreditInTreasury,
   recordCustomerPaymentToTreasury,
   registerTreasuryRoutes,
 };

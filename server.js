@@ -24,6 +24,7 @@ const {
   recordSaleToTreasury,
   recordReturnToTreasury,
   reverseSaleInTreasury,
+  reverseSaleConvertToCreditInTreasury,
   recordCustomerPaymentToTreasury,
   registerTreasuryRoutes,
 } = require('./treasury-routes');
@@ -2909,6 +2910,24 @@ app.post(`${BASE}/api/sales/:sid/convert-to-credit`, async (req, res) => {
       );
       await client.query('RELEASE SAVEPOINT sp_conv_audit');
     } catch (_e) { await client.query('ROLLBACK TO SAVEPOINT sp_conv_audit'); }
+
+    await client.query('SAVEPOINT sp_conv_treasury');
+    try {
+      await ensureTreasuryTables(posDb);
+      await reverseSaleConvertToCreditInTreasury(client, {
+        sale,
+        paidAmount: paid,
+        paidMethod: paidKey,
+        paidVodaFee,
+        debtAmount: debt,
+        customerName: cust.name || '',
+        userName: who,
+      });
+      await client.query('RELEASE SAVEPOINT sp_conv_treasury');
+    } catch (trConvErr) {
+      await client.query('ROLLBACK TO SAVEPOINT sp_conv_treasury');
+      console.warn('[Treasury Convert-to-Credit Hook Error]:', trConvErr.message);
+    }
 
     await client.query('COMMIT');
     console.log(`[convert-to-credit] ${details} (by ${who})`);
