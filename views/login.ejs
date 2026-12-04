@@ -7,53 +7,50 @@
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&family=Inter:wght@500;700;800&display=swap" rel="stylesheet"/>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
+    /* Strict 60-30-10 DenTrust Architecture — ZERO Gradients!
+       60% Neutral Clean Surface (#F8F9FC / #FFFFFF)
+       30% Official DenTrust Royal Navy (#252D73)
+       10% Official DenTrust Crimson (#C81D25) */
     * { box-sizing: border-box; }
     body {
       margin: 0; min-height: 100vh;
       font-family: 'Cairo', 'Inter', 'Segoe UI', sans-serif;
-      /* Official DenTrust Brand Ambient Canvas (#252D73 Royal Navy + subtle #C81D25 Crimson glow) */
-      background:
-        radial-gradient(circle at 50% -8%, #252D73 0%, #141945 48%, #070a1c 100%);
-      color: #f8fafc;
+      background-color: #F8F9FC;
+      color: #0F172A;
       overflow-x: hidden;
       -webkit-font-smoothing: antialiased;
     }
 
+    /* Subtle Flat Architectural Grid + Clean Solid Navy Top Band (30% Anchor, ZERO Gradients) */
+    .dt-top-band {
+      position: fixed; top: 0; left: 0; right: 0; height: 220px;
+      background-color: #252D73;
+      pointer-events: none; z-index: 0;
+    }
+    .dt-top-band::after {
+      content: ''; position: absolute; bottom: 0; left: 0; right: 0; height: 4px;
+      background-color: #C81D25;
+    }
     .dt-grid-bg {
-      position: fixed; inset: 0; pointer-events: none;
+      position: fixed; inset: 0; pointer-events: none; z-index: 0;
       background-image:
-        linear-gradient(rgba(146, 160, 220, 0.07) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(146, 160, 220, 0.07) 1px, transparent 1px);
-      background-size: 46px 46px;
-      mask-image: radial-gradient(ellipse 75% 75% at 50% 45%, #000 35%, transparent 100%);
-      -webkit-mask-image: radial-gradient(ellipse 75% 75% at 50% 45%, #000 35%, transparent 100%);
+        linear-gradient(rgba(37, 45, 115, 0.045) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(37, 45, 115, 0.045) 1px, transparent 1px);
+      background-size: 40px 40px;
     }
-    .dt-orb { position: fixed; border-radius: 9999px; filter: blur(90px); pointer-events: none; will-change: transform; }
-    .dt-orb-1 {
-      width: 400px; height: 400px; top: -110px; right: 10%;
-      background: rgba(63, 80, 173, 0.34);
-      animation: dtFloatA 12s ease-in-out infinite;
-    }
-    .dt-orb-2 {
-      width: 340px; height: 340px; bottom: -110px; left: 10%;
-      background: rgba(200, 29, 37, 0.22);
-      animation: dtFloatB 14s ease-in-out infinite;
-    }
-    @keyframes dtFloatA { 0%,100% { transform: translate(0,0) scale(1); } 50% { transform: translate(-28px,24px) scale(1.08); } }
-    @keyframes dtFloatB { 0%,100% { transform: translate(0,0) scale(1); } 50% { transform: translate(26px,-24px) scale(1.06); } }
 
-    /* Frosted Glass Login Card */
+    /* Clean Frosted Light Glass Card (60% Dominant White, ZERO Gradients) */
     .dt-glass-card {
       position: relative;
-      background: linear-gradient(155deg, rgba(255,255,255,0.14) 0%, rgba(255,255,255,0.06) 100%);
-      backdrop-filter: blur(28px); -webkit-backdrop-filter: blur(28px);
-      border: 1px solid rgba(255,255,255,0.18);
-      border-top-color: rgba(255,255,255,0.34);
-      border-radius: 30px;
-      box-shadow: 0 28px 70px -18px rgba(0,0,0,0.68), inset 0 1px 0 rgba(255,255,255,0.24);
+      background-color: rgba(255, 255, 255, 0.88);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      border: 1px solid #E4E7F2;
+      border-radius: 26px;
+      box-shadow: 0 24px 60px -20px rgba(37, 45, 115, 0.16), 0 4px 14px -4px rgba(15, 23, 42, 0.06);
       transition: transform 0.25s ease, border-color 0.25s ease;
     }
-    .dt-glass-card.is-error { border-color: rgba(200, 29, 37, 0.72); }
+    .dt-glass-card.is-error { border-color: #C81D25; }
 
     /* Floating Exact Illustrator DenTrust Tooth Perched Directly Above Glass Card */
     .dt-mascot-wrap {
@@ -61,30 +58,29 @@
       display: flex; flex-direction: column; align-items: center; pointer-events: none;
     }
     .dt-mascot-stage {
-      width: 226px; height: 210px;
+      width: 226px; height: 208px;
       display: flex; align-items: center; justify-content: center;
-      filter: drop-shadow(0 22px 32px rgba(7, 10, 28, 0.62));
+      filter: drop-shadow(0 16px 24px rgba(37, 45, 115, 0.22));
       transition: transform 0.28s cubic-bezier(0.22,1,0.36,1);
     }
     .dt-mascot-stage.is-happy { transform: translateY(-8px) scale(1.06); }
 
     /* Speech Bubble */
     .dt-speech {
-      position: absolute; top: 14px; left: -12px;
+      position: absolute; top: 14px; left: -10px;
       transform: translateX(-100%) translateY(6px) scale(0.9);
       opacity: 0;
       padding: 8px 14px; border-radius: 14px;
       font-size: 12px; font-weight: 800; white-space: nowrap;
-      backdrop-filter: blur(14px);
-      border: 1px solid rgba(255,255,255,0.24);
-      box-shadow: 0 14px 30px -8px rgba(0,0,0,0.45);
-      transition: opacity 0.22s ease, transform 0.28s cubic-bezier(0.34,1.56,0.64,1);
+      border: 1px solid rgba(255,255,255,0.22);
+      box-shadow: 0 12px 26px -8px rgba(15,23,42,0.25);
+      transition: opacity 0.2s ease, transform 0.26s cubic-bezier(0.34,1.56,0.64,1);
       pointer-events: none;
     }
     .dt-speech.show { opacity: 1; transform: translateX(-100%) translateY(0) scale(1); }
-    .dt-speech.tone-warn { background: #fbbf24; color: #0f172a; }
-    .dt-speech.tone-err  { background: #C81D25; color: #ffffff; }
-    .dt-speech.tone-ok   { background: #10b981; color: #ffffff; }
+    .dt-speech.tone-warn { background-color: #252D73; color: #FFFFFF; }
+    .dt-speech.tone-err  { background-color: #C81D25; color: #FFFFFF; }
+    .dt-speech.tone-ok   { background-color: #10B981; color: #FFFFFF; }
     @media (max-width: 640px) {
       .dt-speech { position: static; transform: translateY(-4px) scale(0.95); margin-bottom: 6px; }
       .dt-speech.show { transform: translateY(0) scale(1) !important; }
@@ -134,42 +130,58 @@
     }
     .dt-card-shake { animation: dtCardShake 0.46s ease-in-out; }
 
-    .dt-glass-input {
+    /* Clean Flat Inputs */
+    .dt-input {
       width: 100%;
-      background: rgba(10, 14, 38, 0.56);
-      border: 1.5px solid rgba(255,255,255,0.16);
-      border-radius: 14px;
-      padding: 13px 44px 13px 14px;
-      font-size: 14px; font-weight: 500; color: #f8fafc;
-      transition: all 0.18s ease;
+      background-color: #FFFFFF;
+      border: 1.5px solid #D4D8EB;
+      border-radius: 13px;
+      padding: 12.5px 44px 12.5px 14px;
+      font-size: 14px; font-weight: 500; color: #0F172A;
+      transition: border-color 0.16s ease, box-shadow 0.16s ease;
     }
-    .dt-glass-input::placeholder { color: rgba(191, 199, 235, 0.55); }
-    .dt-glass-input:focus {
-      outline: none; background: rgba(10, 14, 38, 0.78);
-      border-color: #92a0dc; box-shadow: 0 0 0 4px rgba(63, 80, 173, 0.28);
+    .dt-input::placeholder { color: #94A3B8; }
+    .dt-input:focus {
+      outline: none;
+      border-color: #252D73;
+      box-shadow: 0 0 0 4px rgba(37, 45, 115, 0.12);
     }
 
-    .dt-glass-btn {
+    /* Runaway Button Track + Solid DenTrust Navy Button (ZERO Gradients!) */
+    .dt-btn-track {
+      position: relative;
       width: 100%;
-      background: linear-gradient(135deg, #252D73 0%, #3f50ad 62%, #C81D25 140%);
-      color: #ffffff;
-      border: 1px solid rgba(255,255,255,0.22);
-      border-radius: 14px; padding: 13.5px 20px;
-      font-size: 15px; font-weight: 800; cursor: pointer;
-      box-shadow: 0 12px 28px -10px rgba(37, 45, 115, 0.85);
-      transition: transform 0.14s ease, filter 0.18s ease, box-shadow 0.18s ease;
+      min-height: 52px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
     }
-    .dt-glass-btn:hover { filter: brightness(1.10); transform: translateY(-1px); }
-    .dt-glass-btn:active { transform: translateY(0) scale(0.99); }
-    .dt-glass-btn:disabled { opacity: 0.7; cursor: wait; }
+    .dt-submit-btn {
+      width: 100%;
+      background-color: #252D73;
+      color: #FFFFFF;
+      border: none;
+      border-radius: 13px;
+      padding: 13px 22px;
+      font-size: 15px; font-weight: 800; cursor: pointer;
+      box-shadow: 0 10px 22px -10px rgba(37, 45, 115, 0.55);
+      transition: transform 0.24s cubic-bezier(0.34, 1.56, 0.64, 1), width 0.22s ease, background-color 0.16s ease;
+      will-change: transform;
+    }
+    .dt-submit-btn:hover { background-color: #1C235C; }
+    .dt-submit-btn.is-dodging {
+      width: 56%;
+      background-color: #C81D25;
+      box-shadow: 0 10px 22px -10px rgba(200, 29, 37, 0.55);
+    }
+    .dt-submit-btn:disabled { opacity: 0.7; cursor: wait; }
   </style>
 </head>
 <body class="flex items-center justify-center p-4 sm:p-6">
+  <div class="dt-top-band"></div>
   <div class="dt-grid-bg"></div>
-  <div class="dt-orb dt-orb-1"></div>
-  <div class="dt-orb dt-orb-2"></div>
 
-  <main class="relative z-10 w-full max-w-[420px] flex flex-col items-center">
+  <main class="relative z-10 w-full max-w-[430px] flex flex-col items-center">
 
     <!-- 100% Exact DenTrust Illustrator Tooth Logo Perched Above Glass Card -->
     <div class="dt-mascot-wrap">
@@ -233,57 +245,60 @@
       </div>
     </div>
 
-    <!-- Frosted Glass Card Directly Under the Floating Tooth -->
+    <!-- Frosted Light Glass Card (60% White, 30% #252D73, 10% #C81D25, ZERO Gradients) -->
     <section id="glassCard" class="dt-glass-card w-full px-6 sm:px-8 pt-14 pb-7 space-y-5">
       <div class="text-center space-y-1">
         <div class="inline-flex items-center gap-2" dir="ltr">
-          <h1 class="text-2xl font-black tracking-tight text-white">Den<span style="color:#f87171">TRUST</span></h1>
-          <span class="px-2 py-0.5 rounded-md text-[10px] font-bold tracking-widest uppercase text-white" style="background:#C81D25">POS</span>
+          <h1 class="text-2xl font-black tracking-tight" style="color:#252D73">Den<span style="color:#C81D25">TRUST</span></h1>
+          <span class="px-2 py-0.5 rounded-md text-[10px] font-bold tracking-widest uppercase text-white" style="background-color:#C81D25">POS</span>
         </div>
-        <p class="text-[11px] font-bold tracking-[0.24em] text-indigo-200/80 uppercase" dir="ltr">ROOTED IN QUALITY</p>
+        <p class="text-[11px] font-bold tracking-[0.24em] uppercase" style="color:#64748B" dir="ltr">ROOTED IN QUALITY</p>
       </div>
 
-      <div id="errBox" class="<%= error ? '' : 'hidden' %> bg-rose-500/20 border border-rose-400/40 text-rose-100 rounded-xl px-3.5 py-2.5 text-xs font-semibold flex items-center gap-2">
+      <div id="errBox" class="<%= error ? '' : 'hidden' %> bg-red-50 border border-red-200 text-red-700 rounded-xl px-3.5 py-2.5 text-xs font-bold flex items-center gap-2">
         <span class="shrink-0">⚠️</span>
         <span id="errText"><%- error || '' %></span>
       </div>
 
       <form id="loginForm" method="POST" action="<%- base %>/login" class="space-y-4">
         <div>
-          <label for="uInput" class="text-xs font-bold text-slate-200 block mb-1.5">اسم المستخدم</label>
+          <label for="uInput" class="text-xs font-bold text-slate-700 block mb-1.5">اسم المستخدم</label>
           <div class="relative">
             <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
             </span>
             <input id="uInput" name="username" type="text" required autocomplete="username" autofocus
-              class="dt-glass-input" placeholder="أدخل اسم المستخدم"/>
+              class="dt-input" placeholder="أدخل اسم المستخدم"/>
           </div>
         </div>
 
         <div>
-          <label for="pInput" class="text-xs font-bold text-slate-200 block mb-1.5">كلمة المرور</label>
+          <label for="pInput" class="text-xs font-bold text-slate-700 block mb-1.5">كلمة المرور</label>
           <div class="relative">
             <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
             </span>
             <input id="pInput" name="password" type="password" required autocomplete="current-password"
-              class="dt-glass-input" style="padding-left: 44px;" placeholder="••••••••"/>
+              class="dt-input" style="padding-left: 44px;" placeholder="••••••••"/>
             <button type="button" onclick="togglePw()" id="pwToggleBtn" aria-label="إظهار كلمة المرور"
-              class="absolute left-2.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-lg text-slate-300 hover:text-white hover:bg-white/10 flex items-center justify-center transition">
+              class="absolute left-2.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-lg text-slate-400 hover:text-[#252D73] hover:bg-slate-100 flex items-center justify-center transition">
               <svg id="eyeIcon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
             </button>
           </div>
         </div>
 
-        <button type="submit" id="submitBtn" class="dt-glass-btn flex items-center justify-center gap-2 mt-1">
-          <span id="submitLabel">دخول إلى النظام</span>
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
-        </button>
+        <!-- Runaway Submit Button Track (Dodges Mouse when Username or Password is Empty!) -->
+        <div id="btnTrack" class="dt-btn-track pt-1">
+          <button type="submit" id="submitBtn" class="dt-submit-btn flex items-center justify-center gap-2">
+            <span id="submitLabel">دخول إلى النظام</span>
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+          </button>
+        </div>
       </form>
 
-      <div class="pt-3 border-t border-white/10 flex items-center justify-between text-[11px] text-slate-300/75">
-        <span>ملكية خاصة لمنظومة <strong class="text-white" dir="ltr">DenTrust</strong></span>
-        <span dir="ltr" class="font-semibold text-indigo-200">dentrust.site</span>
+      <div class="pt-3 border-t border-slate-200 flex items-center justify-between text-[11px] text-slate-500">
+        <span>ملكية خاصة لمنظومة <strong style="color:#252D73" dir="ltr">DenTrust</strong></span>
+        <span dir="ltr" class="font-bold" style="color:#C81D25">dentrust.site</span>
       </div>
     </section>
   </main>
@@ -304,6 +319,7 @@
       var submitLabel = document.getElementById('submitLabel');
 
       var isCovering = false, isBusyAnim = false, isTypingField = false, speechTimer = null;
+      var dodgeStep = 0;
 
       function showSpeech(text, tone, autoHideMs) {
         if (!speech) return;
@@ -325,8 +341,48 @@
         if (starEyes) starEyes.style.transform = 'translate(' + px.toFixed(2) + 'px, ' + (14 + py).toFixed(2) + 'px)';
         if (bodyGroup) bodyGroup.style.transform = 'translate(' + (px * 0.32).toFixed(2) + 'px, ' + (py * 0.28).toFixed(2) + 'px) rotate(' + (px * 0.48).toFixed(2) + 'deg)';
       }
-
       lookAt(0, 6);
+
+      // Runaway Button Logic: Dodges away whenever Username or Password is empty!
+      function isFormReady() {
+        return !!(uInput && pInput && uInput.value.trim().length > 0 && pInput.value.length > 0);
+      }
+      function resetButtonPosition() {
+        if (!submitBtn) return;
+        submitBtn.classList.remove('is-dodging');
+        submitBtn.style.transform = 'translateX(0px)';
+        dodgeStep = 0;
+      }
+      function dodgeButton(e) {
+        if (isFormReady() || !submitBtn) return;
+        if (e && e.type === 'click') e.preventDefault();
+        submitBtn.classList.add('is-dodging');
+        // Alternate clearly right / left so mouse can never catch it
+        var offsets = [82, -82, 74, -74];
+        var dx = offsets[dodgeStep % offsets.length];
+        dodgeStep++;
+        submitBtn.style.transform = 'translateX(' + dx + 'px)';
+        var missingPass = !(pInput && pInput.value.length > 0);
+        showSpeech(missingPass ? 'اكتب الباسورد الأول.. مش هتمسكني!' : 'اكتب اسم المستخدم الأول!', 'tone-warn', 1700);
+        lookAt(dx > 0 ? 8 : -8, 8);
+      }
+
+      if (submitBtn) {
+        submitBtn.addEventListener('mouseenter', dodgeButton);
+        submitBtn.addEventListener('touchstart', function(e) {
+          if (!isFormReady()) { e.preventDefault(); dodgeButton(e); }
+        }, { passive: false });
+      }
+
+      [uInput, pInput].forEach(function(inp, idx) {
+        if (!inp) return;
+        inp.addEventListener('focus', function() { isTypingField = true; lookAt(6 - Math.min(1, (inp.value || '').length / 18) * 12, idx ? 8.5 : 6.5); });
+        inp.addEventListener('input', function() {
+          lookAt(6 - Math.min(1, (inp.value || '').length / 18) * 12, idx ? 8.5 : 6.5);
+          if (isFormReady()) { resetButtonPosition(); hideSpeech(); }
+        });
+        inp.addEventListener('blur', function() { isTypingField = false; lookAt(0, 6); });
+      });
 
       window.addEventListener('mousemove', function(e) {
         if (isCovering || isTypingField || isBusyAnim || !mascot) return;
@@ -336,13 +392,6 @@
         var dist = Math.min(1, Math.hypot(e.clientX - cx, e.clientY - cy) / 240);
         lookAt(Math.cos(angle) * 10 * dist, Math.sin(angle) * 8.5 * dist);
       }, { passive: true });
-
-      [uInput, pInput].forEach(function(inp, idx) {
-        if (!inp) return;
-        inp.addEventListener('focus', function() { isTypingField = true; lookAt(6 - Math.min(1, (inp.value || '').length / 18) * 12, idx ? 8.5 : 6.5); });
-        inp.addEventListener('input', function() { lookAt(6 - Math.min(1, (inp.value || '').length / 18) * 12, idx ? 8.5 : 6.5); });
-        inp.addEventListener('blur', function() { isTypingField = false; lookAt(0, 6); });
-      });
 
       setInterval(function() {
         if (!mascot || isCovering) return;
@@ -398,6 +447,8 @@
       if (form) {
         form.addEventListener('submit', async function(e) {
           e.preventDefault();
+          if (!isFormReady()) { dodgeButton(e); return; }
+          resetButtonPosition();
           if (errBox) errBox.classList.add('hidden');
           if (submitBtn) submitBtn.disabled = true;
           if (submitLabel) submitLabel.textContent = 'جاري التحقق...';
