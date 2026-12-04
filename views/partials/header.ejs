@@ -30,8 +30,11 @@
           fontFamily: { sans: ['Cairo', 'Inter', 'Segoe UI', 'sans-serif'] },
           colors: {
             blue: {
-              50: '#f0f7ff', 100: '#e0effe', 200: '#bae0fd', 300: '#7cc8fb', 400: '#38bdf8',
-              500: '#0ea5e9', 600: '#2563eb', 700: '#1d4ed8', 800: '#1e3a8a', 900: '#0f172a', 950: '#06080F'
+              50: '#eef0fa', 100: '#dde1f5', 200: '#bfc7eb', 300: '#92a0dc', 400: '#6476c7',
+              500: '#3f50ad', 600: '#252D73', 700: '#1c235c', 800: '#161b47', 900: '#101436', 950: '#070a1c'
+            },
+            dtred: {
+              50: '#fef2f2', 100: '#fde3e4', 500: '#dc2626', 600: '#C81D25', 700: '#a3161d'
             }
           }
         }
@@ -163,7 +166,11 @@
     .sb-link:hover { color: #f8fafc; }
     .sb-link.active { color: #ffffff !important; font-weight: 700; }
     html.dt-light .sb-link { color: #475569; }
-    html.dt-light .sb-link.active { color: #1d4ed8 !important; }
+    html.dt-light .sb-link.active { color: #252D73 !important; }
+    html.dt-light #sbSliderPill {
+      background: rgba(37, 45, 115, 0.09);
+      border-color: rgba(37, 45, 115, 0.22);
+    }
     .sb-ico { width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
     .sb-lbl { opacity: 1; transition: opacity 0.22s ease, transform 0.28s var(--dt-power3); overflow: hidden; text-overflow: ellipsis; }
     @media (min-width: 1024px) {
@@ -277,71 +284,71 @@
     /* Leaflet dark canvas container */
     html.dt-dark .leaflet-container { background: #06080F !important; }
 
-    /* ── Unified Stripe / Linear Calm Surface Discipline (Kills AI-looking Rainbow & Heavy Shadows) ── */
-    html.dt-light body { background: #f8fafc !important; color: #0f172a; }
+    /* ── Unified DenTrust Brand Surface System (#252D73 Royal Navy + #C81D25 Crimson) ── */
+    html.dt-light body { background: #f8f9fc !important; color: #0f172a; }
     .rounded-3xl { border-radius: 16px !important; }
     .rounded-2xl { border-radius: 12px !important; }
     html.dt-light .shadow-sm, html.dt-light .shadow, html.dt-light .shadow-md {
-      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 12px -6px rgba(15, 23, 42, 0.06) !important;
+      box-shadow: 0 1px 2px rgba(16, 20, 54, 0.04), 0 4px 12px -6px rgba(16, 20, 54, 0.07) !important;
     }
-    html.dt-light .bg-white { border-color: #e2e8f0; }
+    html.dt-light .bg-white { border-color: #e4e7f2; }
     /* Calm pastel KPI cards into crisp neutral surfaces with hairline border */
     html.dt-light .bg-emerald-50\/70, html.dt-light .bg-blue-50\/70, html.dt-light .bg-amber-50\/70, html.dt-light .bg-purple-50\/70, html.dt-light .bg-red-50\/70, html.dt-light .bg-sky-50\/80,
     html.dt-light .bg-indigo-50\/70, html.dt-light .bg-teal-50\/70, html.dt-light .bg-pink-50\/70 {
       background-color: #ffffff !important;
-      border-color: #e2e8f0 !important;
+      border-color: #e4e7f2 !important;
     }
     /* Unified clean table discipline in Light Mode */
     html.dt-light table thead th {
-      background-color: #f8fafc;
-      color: #475569;
+      background-color: #f4f6fb;
+      color: #334155;
       font-weight: 700;
       letter-spacing: 0.01em;
     }
     html.dt-light table tbody tr { transition: background-color 0.12s ease; }
-    html.dt-light table tbody tr:hover { background-color: #f8fafc; }
+    html.dt-light table tbody tr:hover { background-color: #f8f9fc; }
 
-    /* DenTrust Ownership Brand Strip */
+    /* DenTrust Ownership Brand Strip (Official Adobe Illustrator Palette) */
     .dt-brand-pill {
       display: inline-flex; align-items: center; gap: 7px;
       padding: 4px 10px 4px 11px; border-radius: 10px;
-      background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
-      color: #f8fafc !important;
-      border: 1px solid rgba(15, 23, 42, 0.14);
-      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+      background: #252D73;
+      color: #ffffff !important;
+      border: 1px solid rgba(37, 45, 115, 0.25);
+      box-shadow: 0 2px 6px rgba(37, 45, 115, 0.18);
       text-decoration: none;
     }
     html.dt-dark .dt-brand-pill {
-      background: rgba(255, 255, 255, 0.06);
-      border-color: rgba(255, 255, 255, 0.12);
+      background: rgba(37, 45, 115, 0.55);
+      border-color: rgba(146, 160, 220, 0.28);
     }
     .dt-brand-pill .dt-brand-sub {
-      font-size: 9px; font-weight: 700; letter-spacing: 0.12em;
-      text-transform: uppercase; color: #93c5fd;
-      padding-right: 6px; border-right: 1px solid rgba(255,255,255,0.16);
+      font-size: 9px; font-weight: 800; letter-spacing: 0.12em;
+      text-transform: uppercase; color: #ffffff;
+      background: #C81D25; padding: 1px 6px; border-radius: 5px;
     }
     /* Payment & Wallet Brand Logos */
     .dt-pay-ico { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; vertical-align: middle; }
-    /* Unified Button Primitives */
+    /* Unified Button Primitives (Official DenTrust Navy & Crimson) */
     .dt-btn-primary {
-      background: #1d4ed8; color: #ffffff !important; border: 1px solid #1e40af;
+      background: #252D73; color: #ffffff !important; border: 1px solid #1c235c;
       border-radius: 10px; font-weight: 600; transition: all 0.15s ease;
     }
-    .dt-btn-primary:hover { background: #1e40af; }
+    .dt-btn-primary:hover { background: #1c235c; }
     .dt-btn-secondary {
-      background: #ffffff; color: #334155 !important; border: 1px solid #cbd5e1;
+      background: #ffffff; color: #1e293b !important; border: 1px solid #d4d8eb;
       border-radius: 10px; font-weight: 600; transition: all 0.15s ease;
     }
-    .dt-btn-secondary:hover { background: #f1f5f9; border-color: #94a3b8; }
+    .dt-btn-secondary:hover { background: #eef0fa; border-color: #92a0dc; color: #252D73 !important; }
     html.dt-dark .dt-btn-secondary {
       background: rgba(255,255,255,0.05); color: #e2e8f0 !important; border-color: rgba(255,255,255,0.10);
     }
     html.dt-dark .dt-btn-secondary:hover { background: rgba(255,255,255,0.10); }
     .dt-btn-danger-ghost {
-      background: transparent; color: #e11d48 !important; border: 1px solid rgba(225, 29, 72, 0.25);
+      background: transparent; color: #C81D25 !important; border: 1px solid rgba(200, 29, 37, 0.28);
       border-radius: 10px; font-weight: 600; transition: all 0.15s ease;
     }
-    .dt-btn-danger-ghost:hover { background: rgba(225, 29, 72, 0.08); }
+    .dt-btn-danger-ghost:hover { background: rgba(200, 29, 37, 0.08); }
 
     /* Global Sleek Toast Notifications */
     #dtToastHost {

@@ -4,264 +4,162 @@
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>تسجيل الدخول — DenTrust POS</title>
-  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&family=Inter:wght@500;700;800&display=swap" rel="stylesheet"/>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     * { box-sizing: border-box; }
     body {
-      margin: 0;
-      min-height: 100vh;
+      margin: 0; min-height: 100vh;
       font-family: 'Cairo', 'Inter', 'Segoe UI', sans-serif;
-      background: radial-gradient(circle at 50% 0%, #1e3a8a 0%, #0d1633 52%, #060914 100%);
+      /* Official DenTrust Brand Ambient Canvas (#252D73 Royal Navy + subtle #C81D25 Crimson glow) */
+      background:
+        radial-gradient(circle at 50% -8%, #252D73 0%, #141945 48%, #070a1c 100%);
       color: #f8fafc;
       overflow-x: hidden;
       -webkit-font-smoothing: antialiased;
     }
 
-    /* Ambient Grid + Drifting Orbs */
     .dt-grid-bg {
       position: fixed; inset: 0; pointer-events: none;
       background-image:
-        linear-gradient(rgba(148, 163, 184, 0.06) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(148, 163, 184, 0.06) 1px, transparent 1px);
+        linear-gradient(rgba(146, 160, 220, 0.07) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(146, 160, 220, 0.07) 1px, transparent 1px);
       background-size: 46px 46px;
       mask-image: radial-gradient(ellipse 75% 75% at 50% 45%, #000 35%, transparent 100%);
       -webkit-mask-image: radial-gradient(ellipse 75% 75% at 50% 45%, #000 35%, transparent 100%);
     }
-    .dt-orb {
-      position: fixed; border-radius: 9999px; filter: blur(85px);
-      pointer-events: none; will-change: transform;
-    }
+    .dt-orb { position: fixed; border-radius: 9999px; filter: blur(90px); pointer-events: none; will-change: transform; }
     .dt-orb-1 {
-      width: 380px; height: 380px; top: -110px; right: 12%;
-      background: rgba(56, 189, 248, 0.22);
+      width: 400px; height: 400px; top: -110px; right: 10%;
+      background: rgba(63, 80, 173, 0.34);
       animation: dtFloatA 12s ease-in-out infinite;
     }
     .dt-orb-2 {
-      width: 340px; height: 340px; bottom: -100px; left: 10%;
-      background: rgba(99, 102, 241, 0.22);
+      width: 340px; height: 340px; bottom: -110px; left: 10%;
+      background: rgba(200, 29, 37, 0.22);
       animation: dtFloatB 14s ease-in-out infinite;
     }
-    @keyframes dtFloatA {
-      0%, 100% { transform: translate(0, 0) scale(1); }
-      50% { transform: translate(-28px, 24px) scale(1.08); }
-    }
-    @keyframes dtFloatB {
-      0%, 100% { transform: translate(0, 0) scale(1); }
-      50% { transform: translate(26px, -24px) scale(1.06); }
-    }
+    @keyframes dtFloatA { 0%,100% { transform: translate(0,0) scale(1); } 50% { transform: translate(-28px,24px) scale(1.08); } }
+    @keyframes dtFloatB { 0%,100% { transform: translate(0,0) scale(1); } 50% { transform: translate(26px,-24px) scale(1.06); } }
 
     /* Frosted Glass Login Card */
     .dt-glass-card {
       position: relative;
-      background: linear-gradient(155deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.06) 100%);
-      backdrop-filter: blur(26px);
-      -webkit-backdrop-filter: blur(26px);
-      border: 1px solid rgba(255, 255, 255, 0.18);
-      border-top-color: rgba(255, 255, 255, 0.30);
-      border-radius: 28px;
-      box-shadow:
-        0 28px 70px -18px rgba(0, 0, 0, 0.65),
-        inset 0 1px 0 rgba(255, 255, 255, 0.22);
+      background: linear-gradient(155deg, rgba(255,255,255,0.14) 0%, rgba(255,255,255,0.06) 100%);
+      backdrop-filter: blur(28px); -webkit-backdrop-filter: blur(28px);
+      border: 1px solid rgba(255,255,255,0.18);
+      border-top-color: rgba(255,255,255,0.34);
+      border-radius: 30px;
+      box-shadow: 0 28px 70px -18px rgba(0,0,0,0.68), inset 0 1px 0 rgba(255,255,255,0.24);
       transition: transform 0.25s ease, border-color 0.25s ease;
     }
-    .dt-glass-card.is-error {
-      border-color: rgba(251, 113, 133, 0.55);
-    }
+    .dt-glass-card.is-error { border-color: rgba(200, 29, 37, 0.72); }
 
-    /* Perched Big Tooth Mascot Sitting Right Above the Glass Card */
+    /* Floating Exact Illustrator DenTrust Tooth Perched Directly Above Glass Card */
     .dt-mascot-wrap {
-      position: relative;
-      z-index: 20;
-      margin-bottom: -34px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      pointer-events: none;
+      position: relative; z-index: 20; margin-bottom: -48px;
+      display: flex; flex-direction: column; align-items: center; pointer-events: none;
     }
-    .dt-mascot-halo {
-      width: 196px; height: 184px;
-      border-radius: 48px;
-      background: radial-gradient(circle at 50% 42%, #ffffff 0%, #f1f5f9 100%);
-      border: 3px solid rgba(255, 255, 255, 0.92);
-      box-shadow:
-        0 22px 46px -12px rgba(2, 6, 23, 0.68),
-        0 0 0 8px rgba(56, 189, 248, 0.14);
+    .dt-mascot-stage {
+      width: 226px; height: 210px;
       display: flex; align-items: center; justify-content: center;
-      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s ease;
-      overflow: hidden;
+      filter: drop-shadow(0 22px 32px rgba(7, 10, 28, 0.62));
+      transition: transform 0.28s cubic-bezier(0.22,1,0.36,1);
     }
-    .dt-mascot-halo.is-covering {
-      box-shadow:
-        0 22px 46px -12px rgba(2, 6, 23, 0.68),
-        0 0 0 10px rgba(251, 191, 36, 0.26);
-    }
-    .dt-mascot-halo.is-nope {
-      box-shadow:
-        0 22px 46px -12px rgba(2, 6, 23, 0.68),
-        0 0 0 10px rgba(244, 63, 94, 0.30);
-    }
-    .dt-mascot-halo.is-happy {
-      box-shadow:
-        0 22px 46px -12px rgba(2, 6, 23, 0.68),
-        0 0 0 12px rgba(16, 185, 129, 0.32);
-      transform: translateY(-6px) scale(1.04);
-    }
+    .dt-mascot-stage.is-happy { transform: translateY(-8px) scale(1.06); }
 
-    /* Speech Bubble beside Mascot */
+    /* Speech Bubble */
     .dt-speech {
-      position: absolute;
-      top: 10px;
-      left: -14px;
+      position: absolute; top: 14px; left: -12px;
       transform: translateX(-100%) translateY(6px) scale(0.9);
       opacity: 0;
-      padding: 7px 13px;
-      border-radius: 14px;
-      font-size: 12px;
-      font-weight: 800;
-      white-space: nowrap;
+      padding: 8px 14px; border-radius: 14px;
+      font-size: 12px; font-weight: 800; white-space: nowrap;
       backdrop-filter: blur(14px);
-      border: 1px solid rgba(255,255,255,0.22);
-      box-shadow: 0 12px 28px -8px rgba(0,0,0,0.45);
-      transition: opacity 0.24s ease, transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+      border: 1px solid rgba(255,255,255,0.24);
+      box-shadow: 0 14px 30px -8px rgba(0,0,0,0.45);
+      transition: opacity 0.22s ease, transform 0.28s cubic-bezier(0.34,1.56,0.64,1);
       pointer-events: none;
     }
+    .dt-speech.show { opacity: 1; transform: translateX(-100%) translateY(0) scale(1); }
+    .dt-speech.tone-warn { background: #fbbf24; color: #0f172a; }
+    .dt-speech.tone-err  { background: #C81D25; color: #ffffff; }
+    .dt-speech.tone-ok   { background: #10b981; color: #ffffff; }
     @media (max-width: 640px) {
-      .dt-speech {
-        position: static;
-        transform: translateY(-4px) scale(0.95);
-        margin-bottom: 8px;
-      }
-      .dt-speech.show {
-        transform: translateY(0) scale(1) !important;
-      }
+      .dt-speech { position: static; transform: translateY(-4px) scale(0.95); margin-bottom: 6px; }
+      .dt-speech.show { transform: translateY(0) scale(1) !important; }
     }
-    .dt-speech.show {
-      opacity: 1;
-      transform: translateX(-100%) translateY(0) scale(1);
-    }
-    .dt-speech.tone-warn { background: rgba(245, 158, 11, 0.92); color: #0f172a; }
-    .dt-speech.tone-err  { background: rgba(225, 29, 72, 0.95); color: #ffffff; }
-    .dt-speech.tone-ok   { background: rgba(16, 185, 129, 0.95); color: #ffffff; }
 
     /* SVG Mascot Animations */
-    #toothBodyGroup {
-      transform-origin: 110px 105px;
-      transition: transform 0.18s ease-out;
-    }
-    .dt-eye-open {
-      transform-box: fill-box;
-      transform-origin: center;
-      transition: transform 0.11s ease;
-    }
-    .dt-mascot-halo.is-blinking .dt-eye-open,
-    .dt-mascot-halo.is-covering .dt-eye-open {
-      transform: scaleY(0.08);
-    }
-    .dt-pupil {
-      transition: transform 0.08s linear;
-    }
-    #toothSparkle {
-      transform-origin: 70px 60px;
-      animation: dtTwinkle 3.2s ease-in-out infinite;
-    }
-    @keyframes dtTwinkle {
-      0%, 100% { transform: scale(1) rotate(0deg); opacity: 0.9; }
-      50% { transform: scale(1.22) rotate(16deg); opacity: 1; }
-    }
-    #browsGroup {
-      opacity: 0;
-      transition: opacity 0.2s ease, transform 0.2s ease;
-      transform: translateY(-4px);
-    }
-    .dt-mascot-halo.is-nope #browsGroup {
-      opacity: 1;
-      transform: translateY(0);
-    }
-    #cheekBlush {
-      opacity: 0;
-      transition: opacity 0.28s ease;
-    }
-    .dt-mascot-halo.is-covering #cheekBlush,
-    .dt-mascot-halo.is-happy #cheekBlush {
-      opacity: 0.85;
-    }
+    #toothBodyGroup { transform-origin: 120px 115px; transition: transform 0.14s ease-out; }
+    #starEyesTrack { transition: transform 0.08s linear; }
+    .star-eye-shape { transform-box: fill-box; transform-origin: center; transition: transform 0.11s ease; }
+    .dt-mascot-stage.is-blinking .star-eye-shape,
+    .dt-mascot-stage.is-covering .star-eye-shape { transform: scaleY(0.10); }
 
-    /* Two Hands Sweeping Up to Cover Both Eyes */
-    #handLeft, #handRight {
-      transition: transform 0.42s cubic-bezier(0.34, 1.42, 0.64, 1), opacity 0.24s ease;
-      opacity: 0;
-    }
-    #handLeft  { transform: translate(-68px, 84px) rotate(-32deg); transform-origin: 82px 92px; }
-    #handRight { transform: translate(68px, 84px) rotate(32deg);  transform-origin: 138px 92px; }
-    .dt-mascot-halo.is-covering #handLeft,
-    .dt-mascot-halo.is-covering #handRight {
-      transform: translate(0, 0) rotate(0deg);
-      opacity: 1;
-    }
+    #browsGroup { opacity: 0; transition: opacity 0.2s ease; }
+    .dt-mascot-stage.is-nope #browsGroup { opacity: 1; }
+    #cheekBlush { opacity: 0; transition: opacity 0.25s ease; }
+    .dt-mascot-stage.is-covering #cheekBlush, .dt-mascot-stage.is-happy #cheekBlush { opacity: 0.9; }
 
-    /* "NO!" Head-Shake Animation */
+    #smileNormal { transition: opacity 0.18s ease, transform 0.2s ease; transform-origin: 124px 142px; }
+    #smileNope   { opacity: 0; transition: opacity 0.18s ease; }
+    .dt-mascot-stage.is-nope #smileNormal { opacity: 0; }
+    .dt-mascot-stage.is-nope #smileNope   { opacity: 1; }
+    .dt-mascot-stage.is-happy #smileNormal { transform: scale(1.12); }
+
+    /* Two Hands Sweeping Up Over the Two Star Eyes */
+    #handLeft, #handRight { transition: transform 0.42s cubic-bezier(0.34,1.45,0.64,1), opacity 0.22s ease; opacity: 0; }
+    #handLeft  { transform: translate(-68px, 90px) rotate(-32deg); transform-origin: 90px 88px; }
+    #handRight { transform: translate(68px, 90px) rotate(32deg);   transform-origin: 158px 88px; }
+    .dt-mascot-stage.is-covering #handLeft,
+    .dt-mascot-stage.is-covering #handRight { transform: translate(0, 0) rotate(0deg); opacity: 1; }
+
     @keyframes dtNopeShake {
-      0%, 100% { transform: translateX(0) rotate(0deg); }
-      15% { transform: translateX(-11px) rotate(-6deg); }
-      30% { transform: translateX(11px) rotate(6deg); }
-      45% { transform: translateX(-9px) rotate(-4deg); }
-      60% { transform: translateX(9px) rotate(4deg); }
+      0%,100% { transform: translateX(0) rotate(0); }
+      15% { transform: translateX(-12px) rotate(-7deg); }
+      30% { transform: translateX(12px) rotate(7deg); }
+      45% { transform: translateX(-9px) rotate(-5deg); }
+      60% { transform: translateX(9px) rotate(5deg); }
       75% { transform: translateX(-5px) rotate(-2deg); }
       90% { transform: translateX(4px) rotate(1.5deg); }
     }
-    .dt-shake-nope {
-      animation: dtNopeShake 0.62s ease-in-out;
-    }
+    .dt-shake-nope { animation: dtNopeShake 0.62s ease-in-out; }
     @keyframes dtCardShake {
-      0%, 100% { transform: translateX(0); }
+      0%,100% { transform: translateX(0); }
       20% { transform: translateX(-7px); }
       40% { transform: translateX(7px); }
       60% { transform: translateX(-4px); }
       80% { transform: translateX(4px); }
     }
-    .dt-card-shake {
-      animation: dtCardShake 0.48s ease-in-out;
-    }
+    .dt-card-shake { animation: dtCardShake 0.46s ease-in-out; }
 
-    /* Glass Inputs */
     .dt-glass-input {
       width: 100%;
-      background: rgba(15, 23, 42, 0.52);
-      border: 1.5px solid rgba(255, 255, 255, 0.14);
+      background: rgba(10, 14, 38, 0.56);
+      border: 1.5px solid rgba(255,255,255,0.16);
       border-radius: 14px;
       padding: 13px 44px 13px 14px;
-      font-size: 14px;
-      font-weight: 500;
-      color: #f8fafc;
-      transition: border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
+      font-size: 14px; font-weight: 500; color: #f8fafc;
+      transition: all 0.18s ease;
     }
-    .dt-glass-input::placeholder { color: rgba(148, 163, 184, 0.65); }
+    .dt-glass-input::placeholder { color: rgba(191, 199, 235, 0.55); }
     .dt-glass-input:focus {
-      outline: none;
-      background: rgba(15, 23, 42, 0.72);
-      border-color: #38bdf8;
-      box-shadow: 0 0 0 4px rgba(56, 189, 248, 0.16);
+      outline: none; background: rgba(10, 14, 38, 0.78);
+      border-color: #92a0dc; box-shadow: 0 0 0 4px rgba(63, 80, 173, 0.28);
     }
 
     .dt-glass-btn {
       width: 100%;
-      background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+      background: linear-gradient(135deg, #252D73 0%, #3f50ad 62%, #C81D25 140%);
       color: #ffffff;
-      border: 1px solid rgba(147, 197, 253, 0.35);
-      border-radius: 14px;
-      padding: 13.5px 20px;
-      font-size: 15px;
-      font-weight: 800;
-      cursor: pointer;
-      box-shadow: 0 12px 28px -10px rgba(37, 99, 235, 0.7);
+      border: 1px solid rgba(255,255,255,0.22);
+      border-radius: 14px; padding: 13.5px 20px;
+      font-size: 15px; font-weight: 800; cursor: pointer;
+      box-shadow: 0 12px 28px -10px rgba(37, 45, 115, 0.85);
       transition: transform 0.14s ease, filter 0.18s ease, box-shadow 0.18s ease;
     }
-    .dt-glass-btn:hover {
-      filter: brightness(1.08);
-      transform: translateY(-1px);
-      box-shadow: 0 16px 32px -10px rgba(56, 189, 248, 0.65);
-    }
+    .dt-glass-btn:hover { filter: brightness(1.10); transform: translateY(-1px); }
     .dt-glass-btn:active { transform: translateY(0) scale(0.99); }
     .dt-glass-btn:disabled { opacity: 0.7; cursor: wait; }
   </style>
@@ -273,85 +171,78 @@
 
   <main class="relative z-10 w-full max-w-[420px] flex flex-col items-center">
 
-    <!-- Big Interactive DenTrust Tooth Logo Perched Above the Glass Card Looking Down -->
+    <!-- 100% Exact DenTrust Illustrator Tooth Logo Perched Above Glass Card -->
     <div class="dt-mascot-wrap">
       <div id="speechBubble" class="dt-speech"></div>
-      <div id="toothMascot" class="dt-mascot-halo">
-        <svg id="toothSvg" viewBox="0 0 220 210" width="182" height="174" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="DenTrust Logo">
+      <div id="toothMascot" class="dt-mascot-stage">
+        <svg viewBox="0 0 240 220" width="218" height="202" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="DenTrust Logo">
           <g id="toothBodyGroup">
-            <!-- Authentic DenTrust Tooth Silhouette & Sweeping Bottom Swoosh -->
-            <path d="M107 34C90 20 57 22 46 50C34 80 45 132 79 156C59 136 50 90 58 60C65 36 89 34 106 46C114 52 121 60 127 68C123 55 116 42 107 34Z" fill="#233172"/>
-            <path d="M108 36C128 22 164 27 176 57C189 91 177 148 141 171C106 192 57 179 34 148C31 144 35 140 39 143C68 165 107 172 135 153C164 134 172 89 162 61C154 40 129 36 113 46C108 43 106 39 108 36Z" fill="#233172"/>
+            <!-- Crisp White Interior Fill Matching Exact Wide Tooth Contour -->
+            <path d="M62 29C92 18 114 34 123 36C140 27 176 26 192 40C214 58 219 98 212 130C202 170 165 194 120 192C76 190 42 162 36 122C29 84 34 40 62 29Z" fill="#FFFFFF"/>
 
-            <!-- Signature DenTrust 4-Point Sparkle -->
-            <path id="toothSparkle" d="M70 50C71.3 56.5 73.5 58.7 80 60C73.5 61.3 71.3 63.5 70 70C68.7 63.5 66.5 61.3 60 60C66.5 58.7 68.7 56.5 70 50Z" fill="#233172"/>
+            <!-- 100% EXACT DenTrust Tooth Vector Path from logo den trust forma.ai -->
+            <path d="M189.9 35.3C179.3 28.7 166.4 26.7 154.0 26.7C153.7 26.7 138.2 26.7 122.5 34.6C122.5 34.6 122.5 34.7 122.5 34.7C119.2 32.5 115.7 30.6 112.0 29.1C96.7 22.4 77.8 20.0 62.0 26.3C26.8 40.3 26.2 91.9 36.4 121.8C43.2 142.0 59.0 165.1 80.3 171.9C72.4 164.7 62.8 153.8 55.7 138.6C52.4 131.6 41.1 106.4 48.0 75.7C51.7 59.0 60.3 44.0 76.1 37.6C78.1 36.8 80.3 36.1 82.7 35.5C93.5 33.1 105.0 34.7 115.4 38.9C115.4 38.9 115.3 38.9 115.3 38.9C118.0 40.0 120.7 41.3 123.4 42.9C123.4 42.9 123.5 42.8 123.5 42.8C133.3 48.3 141.7 55.9 149.1 64.2C144.7 55.3 138.4 47.4 130.9 40.9C130.9 40.9 130.9 40.9 130.9 40.9C140.3 39.1 150.0 39.1 159.4 41.1C165.8 42.5 172.0 44.7 177.8 47.8C185.4 51.8 191.3 58.0 195.3 65.6C198.8 72.1 200.8 79.3 201.8 86.5C202.7 93.2 202.8 99.9 202.3 106.6C201.9 111.5 201.3 116.4 200.4 121.2C200.1 122.6 199.8 123.9 199.5 125.3C197.6 132.6 191.6 155.5 170.9 170.9C168.0 173.0 165.0 174.9 161.8 176.6C158.8 178.2 155.7 179.5 152.5 180.7C149.4 181.8 146.2 182.7 143.0 183.5C139.9 184.2 136.8 184.7 133.7 185.1C130.7 185.5 127.7 185.7 124.7 185.9C121.9 186.0 119.1 186.0 116.4 185.9C113.8 185.8 111.3 185.7 108.8 185.5C106.7 185.3 104.5 185.0 102.4 184.8C100.7 184.5 99.0 184.3 97.3 184.0C94.2 183.5 91.1 182.9 88.1 182.2C79.9 180.3 71.9 177.7 64.1 174.6C62.0 173.8 60.0 172.9 57.9 172.0C56.8 171.4 55.6 170.9 54.5 170.4C49.9 168.1 45.3 165.9 40.9 163.2C40.1 162.8 39.3 162.3 38.4 161.8C36.6 160.8 34.8 159.8 33.0 158.8C31.2 157.7 29.3 156.7 27.5 155.7C26.4 155.2 25.4 154.6 24.3 154.1C23.4 153.6 22.2 152.8 21.1 152.8C20.7 152.8 20.3 153.0 20.1 153.4C20.0 153.6 20.0 153.8 20.0 154.1C20.2 155.8 21.7 157.5 22.8 158.8C24.0 160.3 25.3 161.6 26.7 162.8C28.2 164.2 29.8 165.6 31.4 166.9C75.1 205.5 154.6 218.9 196.3 170.0C208.7 155.4 215.8 137.0 218.2 118.1C218.7 114.2 219.1 110.2 219.2 106.3C220.0 80.7 213.2 49.7 189.9 35.3Z" fill="#252D73"/>
 
             <!-- Soft Cheek Blush -->
             <g id="cheekBlush">
-              <ellipse cx="70" cy="119" rx="10" ry="5" fill="#FDA4AF" fill-opacity="0.7"/>
-              <ellipse cx="150" cy="119" rx="10" ry="5" fill="#FDA4AF" fill-opacity="0.7"/>
+              <ellipse cx="75" cy="126" rx="12" ry="6" fill="#FDA4AF" fill-opacity="0.72"/>
+              <ellipse cx="173" cy="126" rx="12" ry="6" fill="#FDA4AF" fill-opacity="0.72"/>
             </g>
 
-            <!-- Furrowed "NO!" Eyebrows (appear on wrong password) -->
+            <!-- Furrowed Official DenTrust Crimson "NO!" Eyebrows -->
             <g id="browsGroup">
-              <path d="M75 76L98 83" stroke="#E11D48" stroke-width="4.2" stroke-linecap="round"/>
-              <path d="M145 76L122 83" stroke="#E11D48" stroke-width="4.2" stroke-linecap="round"/>
+              <path d="M74 66L104 75" stroke="#C81D25" stroke-width="5" stroke-linecap="round"/>
+              <path d="M174 66L144 75" stroke="#C81D25" stroke-width="5" stroke-linecap="round"/>
             </g>
 
-            <!-- Two Expressive Tracking Eyes (Open, Blink, Close, Look Down at Form!) -->
-            <g class="dt-eye-open">
-              <!-- Left Eye -->
-              <circle cx="86" cy="96" r="12" fill="#EFF6FF" stroke="#233172" stroke-width="2.8"/>
-              <g id="leftPupil" class="dt-pupil">
-                <circle cx="86" cy="98" r="6" fill="#1E293B"/>
-                <!-- Star Glint Inside Eye -->
-                <path d="M88.5 93.2C88.9 94.8 89.4 95.3 91 95.7C89.4 96.1 88.9 96.6 88.5 98.2C88.1 96.6 87.6 96.1 86 95.7C87.6 95.3 88.1 94.8 88.5 93.2Z" fill="#FFFFFF"/>
+            <!-- TWO Exact Star-Shaped Eyes (from logo den trust forma.ai) Tracking Cursor & Blinking -->
+            <g id="starEyesTrack" transform="translate(0, 14)">
+              <g class="star-eye-shape">
+                <path d="M76.8 72.2L76.8 72.2C84.0 70.4 91.4 74.9 93.2 82.1C91.4 74.9 95.8 67.5 103.1 65.7C95.8 67.5 88.5 63.1 86.7 55.8C88.5 63.1 84.0 70.4 76.8 72.2Z" fill="#252D73"/>
               </g>
-              <!-- Right Eye -->
-              <circle cx="134" cy="96" r="12" fill="#EFF6FF" stroke="#233172" stroke-width="2.8"/>
-              <g id="rightPupil" class="dt-pupil">
-                <circle cx="134" cy="98" r="6" fill="#1E293B"/>
-                <!-- Star Glint Inside Eye -->
-                <path d="M136.5 93.2C136.9 94.8 137.4 95.3 139 95.7C137.4 96.1 136.9 96.6 136.5 98.2C136.1 96.6 135.6 96.1 134 95.7C135.6 95.3 136.1 94.8 136.5 93.2Z" fill="#FFFFFF"/>
+              <g class="star-eye-shape">
+                <path d="M144.9 72.2L144.9 72.2C152.2 70.4 159.5 74.9 161.3 82.1C159.5 74.9 164.0 67.5 171.3 65.7C164.0 67.5 156.6 63.1 154.8 55.8C156.6 63.1 152.2 70.4 144.9 72.2Z" fill="#252D73"/>
               </g>
             </g>
 
-            <!-- Official Warm DenTrust Smile (Flips to "لا" Frown on Wrong Password!) -->
-            <g id="toothSmile">
-              <path id="smilePath" d="M85 124C93 138 127 138 135 124" stroke="#233172" stroke-width="6" stroke-linecap="round"/>
-              <path id="dimpleL" d="M81 126C83 122.2 86.5 121 89 122.2" stroke="#233172" stroke-width="3.4" stroke-linecap="round"/>
-              <path id="dimpleR" d="M139 126C137 122.2 133.5 121 131 122.2" stroke="#233172" stroke-width="3.4" stroke-linecap="round"/>
+            <!-- 100% EXACT DenTrust Smile & Dimples from logo den trust forma.ai -->
+            <g id="smileNormal">
+              <path d="M154.6 133.5C154.4 133.7 154.1 133.9 153.8 134.1C153.7 134.2 153.5 134.4 153.3 134.5C153.1 134.6 153.0 134.7 152.8 134.9C152.4 135.1 152.0 135.4 151.5 135.7C151.0 136.0 150.5 136.4 150.0 136.7C148.9 137.4 147.6 138.1 146.2 138.9C145.5 139.2 144.7 139.6 144.0 139.9C143.6 140.1 143.2 140.3 142.8 140.4C142.4 140.6 142.0 140.8 141.5 140.9C141.1 141.1 140.7 141.3 140.3 141.4C139.8 141.6 139.4 141.7 138.9 141.9C138.0 142.2 137.1 142.4 136.2 142.7C125.9 145.7 113.8 144.6 104.2 139.9C103.4 139.6 102.6 139.2 101.9 138.9C100.5 138.1 99.3 137.4 98.1 136.7C97.6 136.4 97.1 136.0 96.6 135.7C96.1 135.4 95.7 135.1 95.3 134.9C94.5 134.3 94.0 133.9 93.5 133.6C93.1 133.3 92.9 133.1 92.9 133.1L92.8 133.0C92.2 132.5 91.2 132.5 90.5 133.1C89.8 133.7 89.7 134.9 90.3 135.7C90.3 135.7 90.5 135.9 90.8 136.3C91.0 136.6 91.2 136.8 91.5 137.1C91.6 137.3 91.8 137.4 91.9 137.6C92.1 137.8 92.3 138.0 92.4 138.1C92.8 138.5 93.2 138.9 93.6 139.4C94.1 139.8 94.6 140.3 95.1 140.8C95.4 141.0 95.7 141.2 96.0 141.5C96.3 141.7 96.6 142.0 96.9 142.2C97.2 142.5 97.6 142.7 97.9 143.0C98.3 143.2 98.6 143.5 99.0 143.8C99.4 144.0 99.8 144.3 100.1 144.5C100.5 144.8 100.9 145.0 101.4 145.3C101.8 145.5 102.2 145.8 102.7 146.0C103.1 146.2 103.5 146.5 104.0 146.7C104.5 146.9 104.9 147.2 105.4 147.4C105.9 147.6 106.4 147.8 106.9 148.0C107.9 148.5 109.0 148.8 110.0 149.2C111.1 149.5 112.2 149.9 113.4 150.1C113.9 150.3 114.5 150.4 115.1 150.5C115.7 150.6 116.3 150.7 116.8 150.9C119.2 151.2 121.6 151.4 124.1 151.4C126.5 151.4 128.9 151.2 131.3 150.9C131.9 150.8 132.5 150.6 133.0 150.5C133.6 150.4 134.2 150.3 134.8 150.2C135.9 149.9 137.0 149.5 138.1 149.2C138.6 149.0 139.2 148.8 139.7 148.7C139.9 148.6 140.2 148.5 140.5 148.4C140.7 148.3 141.0 148.2 141.2 148.0C141.7 147.8 142.2 147.6 142.7 147.4C143.2 147.2 143.7 146.9 144.1 146.7C144.6 146.5 145.0 146.3 145.5 146.0C145.9 145.8 146.3 145.5 146.8 145.3C147.6 144.8 148.4 144.3 149.1 143.8C149.5 143.5 149.9 143.2 150.2 143.0C150.6 142.7 150.9 142.5 151.2 142.2C151.8 141.7 152.5 141.3 153.0 140.8C153.5 140.3 154.0 139.8 154.5 139.4C154.9 138.9 155.3 138.5 155.7 138.1C155.9 137.9 156.1 137.8 156.2 137.6C156.4 137.4 156.5 137.3 156.6 137.1C156.9 136.8 157.1 136.6 157.3 136.4C157.6 135.9 157.8 135.7 157.8 135.7C158.3 135.1 158.4 134.1 157.8 133.5C157.2 132.6 156.1 132.5 155.2 133.1C155.2 133.1 155.0 133.2 154.6 133.5Z" fill="#252D73"/>
+              <path d="M157.4 130.3C157.5 130.3 157.5 130.3 157.6 130.3C157.6 130.3 157.7 130.3 157.7 130.4C157.8 130.4 157.9 130.4 158.0 130.4C158.1 130.5 158.1 130.5 158.2 130.5C158.2 130.5 158.3 130.5 158.4 130.6C158.5 130.6 158.7 130.7 158.8 130.8C159.0 130.8 159.1 130.9 159.3 131.0C159.4 131.1 159.5 131.2 159.7 131.3C159.8 131.4 160.0 131.5 160.1 131.7C160.2 131.8 160.4 131.9 160.5 132.0C160.6 132.2 160.7 132.3 160.8 132.5C160.8 132.5 160.9 132.6 160.9 132.7C161.0 132.7 161.0 132.8 161.0 132.9C161.1 133.0 161.2 133.1 161.2 133.3C161.3 133.4 161.3 133.5 161.4 133.6C161.4 133.8 161.5 133.9 161.5 133.9L161.6 134.1C161.7 134.4 162.0 134.6 162.4 134.7C163.0 134.8 163.6 134.5 163.7 133.9C163.7 133.9 163.7 133.7 163.8 133.4C163.8 133.3 163.8 133.1 163.8 132.9C163.8 132.7 163.9 132.4 163.8 132.2C163.8 132.1 163.8 131.9 163.8 131.8C163.8 131.6 163.7 131.5 163.7 131.4C163.6 131.1 163.5 130.8 163.4 130.5C163.3 130.2 163.1 129.8 162.9 129.6C162.8 129.2 162.5 129.0 162.3 128.7C162.1 128.4 161.8 128.2 161.5 128.0C161.3 127.7 160.9 127.5 160.7 127.4C160.4 127.2 160.1 127.0 159.8 126.9C159.6 126.9 159.5 126.8 159.3 126.8C159.2 126.7 159.1 126.7 158.9 126.7C158.8 126.7 158.7 126.6 158.5 126.6C158.4 126.6 158.3 126.6 158.1 126.6C158.0 126.5 157.9 126.5 157.8 126.5C157.7 126.5 157.7 126.5 157.6 126.5C157.4 126.5 157.2 126.6 157.2 126.6C156.4 126.6 155.8 127.2 155.6 128.0C155.4 129.0 156.0 130.0 157.0 130.2C157.0 130.2 157.2 130.3 157.4 130.3Z" fill="#252D73"/>
+              <path d="M84.3 133.4C84.4 133.7 84.4 133.9 84.4 133.9C84.5 134.2 84.7 134.5 85.1 134.6C85.6 134.9 86.3 134.6 86.5 134.1L86.6 133.9C86.6 133.9 86.7 133.8 86.8 133.6C86.8 133.5 86.8 133.4 86.9 133.3C86.9 133.1 87.0 133.0 87.1 132.9C87.1 132.8 87.2 132.7 87.2 132.7C87.2 132.6 87.3 132.5 87.3 132.5C87.4 132.3 87.6 132.2 87.6 132.0C87.8 131.9 87.9 131.8 88.0 131.7C88.1 131.5 88.3 131.4 88.4 131.3C88.6 131.2 88.7 131.1 88.9 131.0C89.0 130.9 89.2 130.8 89.3 130.8C89.5 130.7 89.6 130.6 89.7 130.6C89.8 130.5 89.9 130.5 89.9 130.5C90.0 130.5 90.1 130.5 90.1 130.4C90.3 130.4 90.3 130.4 90.4 130.4C90.5 130.3 90.5 130.3 90.5 130.3C90.6 130.3 90.7 130.3 90.7 130.3C91.0 130.3 91.1 130.2 91.1 130.2C91.9 130.1 92.5 129.4 92.6 128.6C92.7 127.6 91.9 126.7 90.9 126.6C90.9 126.6 90.8 126.5 90.5 126.5C90.5 126.5 90.4 126.5 90.3 126.5C90.2 126.5 90.1 126.5 90.0 126.6C89.9 126.6 89.7 126.6 89.6 126.6C89.4 126.6 89.3 126.7 89.2 126.7C89.1 126.7 88.9 126.7 88.8 126.8C88.6 126.8 88.5 126.9 88.4 126.9C88.1 127.0 87.8 127.2 87.5 127.4C87.2 127.5 86.9 127.7 86.6 128.0C86.3 128.2 86.1 128.4 85.8 128.7C85.6 129.0 85.4 129.2 85.2 129.6C85.0 129.8 84.9 130.2 84.7 130.5C84.6 130.8 84.5 131.1 84.4 131.4C84.4 131.5 84.4 131.6 84.4 131.8C84.3 131.9 84.3 132.1 84.3 132.2C84.3 132.4 84.3 132.7 84.3 132.9C84.3 133.1 84.3 133.3 84.3 133.4Z" fill="#252D73"/>
             </g>
 
-            <!-- Two Cute Hands Sweeping Up to Cover Both Eyes on Show Password -->
+            <!-- Crimson "NO!" Frown -->
+            <path id="smileNope" d="M94 148C106 131 142 131 154 148" stroke="#C81D25" stroke-width="7" stroke-linecap="round"/>
+
+            <!-- Two Cute Hands Sweeping Up to Cover Both Star Eyes -->
             <g id="handLeft">
-              <rect x="64" y="79" width="44" height="35" rx="17.5" fill="#233172" stroke="#FFFFFF" stroke-width="3.2"/>
-              <line x1="77" y1="86" x2="77" y2="106" stroke="#93C5FD" stroke-width="2.2" stroke-linecap="round" stroke-opacity="0.55"/>
-              <line x1="87" y1="85" x2="87" y2="107" stroke="#93C5FD" stroke-width="2.2" stroke-linecap="round" stroke-opacity="0.55"/>
-              <line x1="97" y1="87" x2="97" y2="105" stroke="#93C5FD" stroke-width="2.2" stroke-linecap="round" stroke-opacity="0.55"/>
+              <rect x="66" y="65" width="48" height="38" rx="19" fill="#252D73" stroke="#FFFFFF" stroke-width="3.5"/>
+              <line x1="80" y1="73" x2="80" y2="95" stroke="#bfc7eb" stroke-width="2.4" stroke-linecap="round" stroke-opacity="0.65"/>
+              <line x1="90" y1="71" x2="90" y2="96" stroke="#bfc7eb" stroke-width="2.4" stroke-linecap="round" stroke-opacity="0.65"/>
+              <line x1="100" y1="73" x2="100" y2="95" stroke="#bfc7eb" stroke-width="2.4" stroke-linecap="round" stroke-opacity="0.65"/>
             </g>
             <g id="handRight">
-              <rect x="112" y="79" width="44" height="35" rx="17.5" fill="#233172" stroke="#FFFFFF" stroke-width="3.2"/>
-              <line x1="123" y1="87" x2="123" y2="105" stroke="#93C5FD" stroke-width="2.2" stroke-linecap="round" stroke-opacity="0.55"/>
-              <line x1="133" y1="85" x2="133" y2="107" stroke="#93C5FD" stroke-width="2.2" stroke-linecap="round" stroke-opacity="0.55"/>
-              <line x1="143" y1="86" x2="143" y2="106" stroke="#93C5FD" stroke-width="2.2" stroke-linecap="round" stroke-opacity="0.55"/>
+              <rect x="134" y="65" width="48" height="38" rx="19" fill="#252D73" stroke="#FFFFFF" stroke-width="3.5"/>
+              <line x1="148" y1="73" x2="148" y2="95" stroke="#bfc7eb" stroke-width="2.4" stroke-linecap="round" stroke-opacity="0.65"/>
+              <line x1="158" y1="71" x2="158" y2="96" stroke="#bfc7eb" stroke-width="2.4" stroke-linecap="round" stroke-opacity="0.65"/>
+              <line x1="168" y1="73" x2="168" y2="95" stroke="#bfc7eb" stroke-width="2.4" stroke-linecap="round" stroke-opacity="0.65"/>
             </g>
           </g>
         </svg>
       </div>
     </div>
 
-    <!-- Frosted Glass Card Directly Under the Perched Tooth -->
-    <section id="glassCard" class="dt-glass-card w-full px-6 sm:px-8 pt-12 pb-7 space-y-5">
+    <!-- Frosted Glass Card Directly Under the Floating Tooth -->
+    <section id="glassCard" class="dt-glass-card w-full px-6 sm:px-8 pt-14 pb-7 space-y-5">
       <div class="text-center space-y-1">
-        <div class="inline-flex items-center gap-2">
-          <h1 class="text-2xl font-black tracking-tight text-white" dir="ltr">DenTrust</h1>
-          <span class="px-2 py-0.5 rounded-md text-[10px] font-bold tracking-widest uppercase bg-sky-400/20 text-sky-300 border border-sky-400/30" dir="ltr">POS</span>
+        <div class="inline-flex items-center gap-2" dir="ltr">
+          <h1 class="text-2xl font-black tracking-tight text-white">Den<span style="color:#f87171">TRUST</span></h1>
+          <span class="px-2 py-0.5 rounded-md text-[10px] font-bold tracking-widest uppercase text-white" style="background:#C81D25">POS</span>
         </div>
-        <p class="text-[11px] font-bold tracking-[0.24em] text-sky-300/80 uppercase" dir="ltr">ROOTED IN QUALITY</p>
+        <p class="text-[11px] font-bold tracking-[0.24em] text-indigo-200/80 uppercase" dir="ltr">ROOTED IN QUALITY</p>
       </div>
 
-      <!-- Inline Error Banner (Updated via AJAX with ZERO page reload!) -->
       <div id="errBox" class="<%= error ? '' : 'hidden' %> bg-rose-500/20 border border-rose-400/40 text-rose-100 rounded-xl px-3.5 py-2.5 text-xs font-semibold flex items-center gap-2">
         <span class="shrink-0">⚠️</span>
         <span id="errText"><%- error || '' %></span>
@@ -392,7 +283,7 @@
 
       <div class="pt-3 border-t border-white/10 flex items-center justify-between text-[11px] text-slate-300/75">
         <span>ملكية خاصة لمنظومة <strong class="text-white" dir="ltr">DenTrust</strong></span>
-        <span dir="ltr" class="font-semibold text-sky-300/90">dentrust.site</span>
+        <span dir="ltr" class="font-semibold text-indigo-200">dentrust.site</span>
       </div>
     </section>
   </main>
@@ -402,11 +293,7 @@
       var mascot = document.getElementById('toothMascot');
       var glassCard = document.getElementById('glassCard');
       var bodyGroup = document.getElementById('toothBodyGroup');
-      var leftPupil = document.getElementById('leftPupil');
-      var rightPupil = document.getElementById('rightPupil');
-      var smilePath = document.getElementById('smilePath');
-      var dimpleL = document.getElementById('dimpleL');
-      var dimpleR = document.getElementById('dimpleR');
+      var starEyes = document.getElementById('starEyesTrack');
       var speech = document.getElementById('speechBubble');
       var uInput = document.getElementById('uInput');
       var pInput = document.getElementById('pInput');
@@ -416,19 +303,14 @@
       var submitBtn = document.getElementById('submitBtn');
       var submitLabel = document.getElementById('submitLabel');
 
-      var isCovering = false;
-      var isBusyAnim = false;
-      var isTypingField = false;
-      var speechTimer = null;
+      var isCovering = false, isBusyAnim = false, isTypingField = false, speechTimer = null;
 
       function showSpeech(text, tone, autoHideMs) {
         if (!speech) return;
         clearTimeout(speechTimer);
         speech.textContent = text;
         speech.className = 'dt-speech show ' + (tone || 'tone-warn');
-        if (autoHideMs) {
-          speechTimer = setTimeout(function() { speech.classList.remove('show'); }, autoHideMs);
-        }
+        if (autoHideMs) speechTimer = setTimeout(function() { speech.classList.remove('show'); }, autoHideMs);
       }
       function hideSpeech() {
         if (!speech) return;
@@ -436,91 +318,54 @@
         speech.classList.remove('show');
       }
 
-      function setNormalSmile() {
-        if (smilePath) {
-          smilePath.setAttribute('d', 'M85 124C93 138 127 138 135 124');
-          smilePath.setAttribute('stroke', '#233172');
-        }
-        if (dimpleL) dimpleL.style.opacity = '1';
-        if (dimpleR) dimpleR.style.opacity = '1';
-      }
-      function setNopeFrown() {
-        if (smilePath) {
-          smilePath.setAttribute('d', 'M88 136C98 123 122 123 132 136');
-          smilePath.setAttribute('stroke', '#E11D48');
-        }
-        if (dimpleL) dimpleL.style.opacity = '0';
-        if (dimpleR) dimpleR.style.opacity = '0';
-      }
-
       function lookAt(dx, dy) {
         if (isCovering || isBusyAnim) return;
-        var px = Math.max(-5, Math.min(5, dx));
-        var py = Math.max(-4.5, Math.min(5.2, dy));
-        if (leftPupil) leftPupil.style.transform = 'translate(' + px.toFixed(2) + 'px, ' + py.toFixed(2) + 'px)';
-        if (rightPupil) rightPupil.style.transform = 'translate(' + px.toFixed(2) + 'px, ' + py.toFixed(2) + 'px)';
-        if (bodyGroup) bodyGroup.style.transform = 'translate(' + (px * 0.4).toFixed(2) + 'px, ' + (py * 0.35).toFixed(2) + 'px) rotate(' + (px * 0.7).toFixed(2) + 'deg)';
+        var px = Math.max(-10, Math.min(10, dx));
+        var py = Math.max(-8, Math.min(10, dy));
+        if (starEyes) starEyes.style.transform = 'translate(' + px.toFixed(2) + 'px, ' + (14 + py).toFixed(2) + 'px)';
+        if (bodyGroup) bodyGroup.style.transform = 'translate(' + (px * 0.32).toFixed(2) + 'px, ' + (py * 0.28).toFixed(2) + 'px) rotate(' + (px * 0.48).toFixed(2) + 'deg)';
       }
 
-      // Default posture: looking slightly down at the glass login card!
-      lookAt(0, 3.2);
+      lookAt(0, 6);
 
-      // Track mouse pointer smoothly anywhere on screen
       window.addEventListener('mousemove', function(e) {
         if (isCovering || isTypingField || isBusyAnim || !mascot) return;
         var r = mascot.getBoundingClientRect();
-        var cx = r.left + r.width / 2;
-        var cy = r.top + r.height / 2;
+        var cx = r.left + r.width / 2, cy = r.top + r.height / 2;
         var angle = Math.atan2(e.clientY - cy, e.clientX - cx);
         var dist = Math.min(1, Math.hypot(e.clientX - cx, e.clientY - cy) / 240);
-        lookAt(Math.cos(angle) * 5 * dist, Math.sin(angle) * 4.8 * dist);
+        lookAt(Math.cos(angle) * 10 * dist, Math.sin(angle) * 8.5 * dist);
       }, { passive: true });
 
-      // Look down at inputs as user types
-      function bindFieldLook(inp, yDown) {
+      [uInput, pInput].forEach(function(inp, idx) {
         if (!inp) return;
-        inp.addEventListener('focus', function() {
-          isTypingField = true;
-          var shift = Math.min(1, (inp.value || '').length / 20);
-          lookAt(3.5 - shift * 7, yDown);
-        });
-        inp.addEventListener('input', function() {
-          var shift = Math.min(1, (inp.value || '').length / 20);
-          lookAt(3.5 - shift * 7, yDown);
-        });
-        inp.addEventListener('blur', function() {
-          isTypingField = false;
-          lookAt(0, 3.2);
-        });
-      }
-      bindFieldLook(uInput, 3.8);
-      bindFieldLook(pInput, 4.8);
+        inp.addEventListener('focus', function() { isTypingField = true; lookAt(6 - Math.min(1, (inp.value || '').length / 18) * 12, idx ? 8.5 : 6.5); });
+        inp.addEventListener('input', function() { lookAt(6 - Math.min(1, (inp.value || '').length / 18) * 12, idx ? 8.5 : 6.5); });
+        inp.addEventListener('blur', function() { isTypingField = false; lookAt(0, 6); });
+      });
 
-      // Natural periodic blink every ~3.8s
       setInterval(function() {
         if (!mascot || isCovering) return;
         mascot.classList.add('is-blinking');
         setTimeout(function() { mascot.classList.remove('is-blinking'); }, 150);
-      }, 3800);
+      }, 3600);
 
-      // Cover eyes with two hands on Show Password
       window.setMascotCovering = function(cover) {
         isCovering = !!cover;
         if (!mascot) return;
         mascot.classList.toggle('is-covering', isCovering);
         if (isCovering) {
           mascot.classList.remove('is-nope');
-          setNormalSmile();
+          if (starEyes) starEyes.style.transform = 'translate(0px, 14px)';
           if (bodyGroup) bodyGroup.style.transform = 'translate(0px, 2px) rotate(-2deg)';
           showSpeech('مغمّض عيني.. ما ببصش!', 'tone-warn', 0);
         } else {
           if (bodyGroup) bodyGroup.style.transform = 'translate(0px, 0px) rotate(0deg)';
           hideSpeech();
-          lookAt(0, 3.2);
+          lookAt(0, 6);
         }
       };
 
-      // Trigger "NO!" head-shake animation without reloading the page!
       function playNopeReaction(msg) {
         isBusyAnim = true;
         if (isCovering) window.setMascotCovering(false);
@@ -528,8 +373,7 @@
           errText.textContent = msg || 'اسم المستخدم أو كلمة المرور غير صحيحة';
           errBox.classList.remove('hidden');
         }
-        setNopeFrown();
-        showSpeech('لا! كلمة المرور غلط', 'tone-err', 2800);
+        showSpeech('لا! كلمة المرور غلط', 'tone-err', 2600);
         if (mascot) {
           mascot.classList.add('is-nope');
           mascot.classList.remove('dt-shake-nope');
@@ -546,13 +390,11 @@
           isBusyAnim = false;
           if (mascot) mascot.classList.remove('is-nope', 'dt-shake-nope');
           if (glassCard) glassCard.classList.remove('is-error', 'dt-card-shake');
-          setNormalSmile();
-          lookAt(0, 4.2);
+          lookAt(0, 6);
           if (pInput) { pInput.focus(); pInput.select(); }
         }, 1600);
       }
 
-      // AJAX Submit so Wrong Password animates "NO!" smoothly with ZERO page reload!
       if (form) {
         form.addEventListener('submit', async function(e) {
           e.preventDefault();
@@ -570,7 +412,6 @@
             var data = await res.json().catch(function() { return { ok: false, error: 'خطأ في الاتصال بالخادم' }; });
             if (res.ok && data.ok) {
               if (isCovering) window.setMascotCovering(false);
-              if (smilePath) smilePath.setAttribute('d', 'M80 120C90 144 130 144 140 120');
               if (mascot) mascot.classList.add('is-happy');
               showSpeech('أهلاً بك يا دكتور!', 'tone-ok', 1500);
               if (submitLabel) submitLabel.textContent = 'تم الدخول بنجاح...';
