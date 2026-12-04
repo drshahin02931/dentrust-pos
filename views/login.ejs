@@ -7,80 +7,61 @@
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&family=Inter:wght@500;700;800&display=swap" rel="stylesheet"/>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
-    /* Strict 60-30-10 DenTrust Architecture — ZERO Gradients!
-       60% Neutral Clean Surface (#F8F9FC / #FFFFFF)
-       30% Official DenTrust Royal Navy (#252D73)
-       10% Official DenTrust Crimson (#C81D25) */
     * { box-sizing: border-box; }
     body {
       margin: 0; min-height: 100vh;
       font-family: 'Cairo', 'Inter', 'Segoe UI', sans-serif;
-      background-color: #F8F9FC;
+      background-color: #FAFBFD;
+      background-image: url('<%= base %>/static/dentrust-login-bg.svg');
+      background-size: cover;
+      background-position: center;
+      background-repeat: no-repeat;
       color: #0F172A;
       overflow-x: hidden;
       -webkit-font-smoothing: antialiased;
     }
 
-    /* Subtle Flat Architectural Grid + Clean Solid Navy Top Band (30% Anchor, ZERO Gradients) */
-    .dt-top-band {
-      position: fixed; top: 0; left: 0; right: 0; height: 220px;
-      background-color: #252D73;
-      pointer-events: none; z-index: 0;
-    }
-    .dt-top-band::after {
-      content: ''; position: absolute; bottom: 0; left: 0; right: 0; height: 4px;
-      background-color: #C81D25;
-    }
-    .dt-grid-bg {
-      position: fixed; inset: 0; pointer-events: none; z-index: 0;
-      background-image:
-        linear-gradient(rgba(37, 45, 115, 0.045) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(37, 45, 115, 0.045) 1px, transparent 1px);
-      background-size: 40px 40px;
-    }
-
-    /* Clean Frosted Light Glass Card (60% Dominant White, ZERO Gradients) */
+    /* Frosted Glass Login Card Centered Over Your Custom Illustrator Artwork */
     .dt-glass-card {
-      position: relative;
-      background-color: rgba(255, 255, 255, 0.88);
-      backdrop-filter: blur(22px);
-      -webkit-backdrop-filter: blur(22px);
-      border: 1px solid #E4E7F2;
+      position: relative; z-index: 10;
+      background-color: rgba(255, 255, 255, 0.78);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(37, 45, 115, 0.16);
       border-radius: 26px;
-      box-shadow: 0 24px 60px -20px rgba(37, 45, 115, 0.16), 0 4px 14px -4px rgba(15, 23, 42, 0.06);
+      box-shadow: 0 24px 60px -20px rgba(37, 45, 115, 0.20), inset 0 1px 0 rgba(255, 255, 255, 0.95);
       transition: transform 0.25s ease, border-color 0.25s ease;
     }
     .dt-glass-card.is-error { border-color: #C81D25; }
 
     /* Floating Exact Illustrator DenTrust Tooth Perched Directly Above Glass Card */
     .dt-mascot-wrap {
-      position: relative; z-index: 20; margin-bottom: -48px;
+      position: relative; z-index: 20; margin-bottom: -44px;
       display: flex; flex-direction: column; align-items: center; pointer-events: none;
     }
     .dt-mascot-stage {
-      width: 226px; height: 208px;
+      width: 196px; height: 182px;
       display: flex; align-items: center; justify-content: center;
-      filter: drop-shadow(0 16px 24px rgba(37, 45, 115, 0.22));
+      filter: drop-shadow(0 14px 22px rgba(37, 45, 115, 0.18));
       transition: transform 0.28s cubic-bezier(0.22,1,0.36,1);
     }
     .dt-mascot-stage.is-happy { transform: translateY(-8px) scale(1.06); }
 
     /* Speech Bubble */
     .dt-speech {
-      position: absolute; top: 14px; left: -10px;
+      position: absolute; top: 10px; left: -10px;
       transform: translateX(-100%) translateY(6px) scale(0.9);
       opacity: 0;
       padding: 8px 14px; border-radius: 14px;
       font-size: 12px; font-weight: 800; white-space: nowrap;
-      border: 1px solid rgba(255,255,255,0.22);
-      box-shadow: 0 12px 26px -8px rgba(15,23,42,0.25);
+      box-shadow: 0 12px 26px -8px rgba(15,23,42,0.28);
       transition: opacity 0.2s ease, transform 0.26s cubic-bezier(0.34,1.56,0.64,1);
       pointer-events: none;
     }
     .dt-speech.show { opacity: 1; transform: translateX(-100%) translateY(0) scale(1); }
     .dt-speech.tone-warn { background-color: #252D73; color: #FFFFFF; }
     .dt-speech.tone-err  { background-color: #C81D25; color: #FFFFFF; }
-    .dt-speech.tone-ok   { background-color: #10B981; color: #FFFFFF; }
+    .dt-speech.tone-ok   { background-color: #059669; color: #FFFFFF; }
     @media (max-width: 640px) {
       .dt-speech { position: static; transform: translateY(-4px) scale(0.95); margin-bottom: 6px; }
       .dt-speech.show { transform: translateY(0) scale(1) !important; }
@@ -133,10 +114,10 @@
     /* Clean Flat Inputs */
     .dt-input {
       width: 100%;
-      background-color: #FFFFFF;
+      background-color: rgba(255, 255, 255, 0.94);
       border: 1.5px solid #D4D8EB;
       border-radius: 13px;
-      padding: 12.5px 44px 12.5px 14px;
+      padding: 12px 44px 12px 14px;
       font-size: 14px; font-weight: 500; color: #0F172A;
       transition: border-color 0.16s ease, box-shadow 0.16s ease;
     }
@@ -147,67 +128,48 @@
       box-shadow: 0 0 0 4px rgba(37, 45, 115, 0.12);
     }
 
-    /* Runaway Button Track + Solid DenTrust Navy Button (ZERO Gradients!) */
-    .dt-btn-track {
-      position: relative;
-      width: 100%;
-      min-height: 52px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
+    /* Uncatchable Runaway Login Button (Escapes Outside the Card Anywhere on Screen!) */
+    .dt-btn-slot { width: 100%; height: 48px; position: relative; }
     .dt-submit-btn {
-      width: 100%;
+      width: 100%; height: 48px;
       background-color: #252D73;
       color: #FFFFFF;
-      border: none;
-      border-radius: 13px;
-      padding: 13px 22px;
+      border: none; border-radius: 13px;
+      padding: 0 22px;
       font-size: 15px; font-weight: 800; cursor: pointer;
       box-shadow: 0 10px 22px -10px rgba(37, 45, 115, 0.55);
-      transition: transform 0.24s cubic-bezier(0.34, 1.56, 0.64, 1), width 0.22s ease, background-color 0.16s ease;
-      will-change: transform;
+      transition: left 0.22s cubic-bezier(0.22, 1.35, 0.36, 1), top 0.22s cubic-bezier(0.22, 1.35, 0.36, 1), background-color 0.16s ease;
     }
     .dt-submit-btn:hover { background-color: #1C235C; }
-    .dt-submit-btn.is-dodging {
-      width: 56%;
-      background-color: #C81D25;
-      box-shadow: 0 10px 22px -10px rgba(200, 29, 37, 0.55);
+    .dt-submit-btn.is-escaped {
+      position: fixed !important; z-index: 60; width: 185px !important;
+      background-color: #C81D25 !important;
+      box-shadow: 0 14px 30px -8px rgba(200, 29, 37, 0.55) !important;
     }
     .dt-submit-btn:disabled { opacity: 0.7; cursor: wait; }
   </style>
 </head>
 <body class="flex items-center justify-center p-4 sm:p-6">
-  <div class="dt-top-band"></div>
-  <div class="dt-grid-bg"></div>
 
-  <main class="relative z-10 w-full max-w-[430px] flex flex-col items-center">
+  <main class="relative z-10 w-full max-w-[395px] flex flex-col items-center mt-8 sm:mt-12">
 
     <!-- 100% Exact DenTrust Illustrator Tooth Logo Perched Above Glass Card -->
     <div class="dt-mascot-wrap">
       <div id="speechBubble" class="dt-speech"></div>
       <div id="toothMascot" class="dt-mascot-stage">
-        <svg viewBox="0 0 240 220" width="218" height="202" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="DenTrust Logo">
+        <svg viewBox="0 0 240 220" width="192" height="178" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="DenTrust Logo">
           <g id="toothBodyGroup">
-            <!-- Crisp White Interior Fill Matching Exact Wide Tooth Contour -->
             <path d="M62 29C92 18 114 34 123 36C140 27 176 26 192 40C214 58 219 98 212 130C202 170 165 194 120 192C76 190 42 162 36 122C29 84 34 40 62 29Z" fill="#FFFFFF"/>
-
-            <!-- 100% EXACT DenTrust Tooth Vector Path from logo den trust forma.ai -->
             <path d="M189.9 35.3C179.3 28.7 166.4 26.7 154.0 26.7C153.7 26.7 138.2 26.7 122.5 34.6C122.5 34.6 122.5 34.7 122.5 34.7C119.2 32.5 115.7 30.6 112.0 29.1C96.7 22.4 77.8 20.0 62.0 26.3C26.8 40.3 26.2 91.9 36.4 121.8C43.2 142.0 59.0 165.1 80.3 171.9C72.4 164.7 62.8 153.8 55.7 138.6C52.4 131.6 41.1 106.4 48.0 75.7C51.7 59.0 60.3 44.0 76.1 37.6C78.1 36.8 80.3 36.1 82.7 35.5C93.5 33.1 105.0 34.7 115.4 38.9C115.4 38.9 115.3 38.9 115.3 38.9C118.0 40.0 120.7 41.3 123.4 42.9C123.4 42.9 123.5 42.8 123.5 42.8C133.3 48.3 141.7 55.9 149.1 64.2C144.7 55.3 138.4 47.4 130.9 40.9C130.9 40.9 130.9 40.9 130.9 40.9C140.3 39.1 150.0 39.1 159.4 41.1C165.8 42.5 172.0 44.7 177.8 47.8C185.4 51.8 191.3 58.0 195.3 65.6C198.8 72.1 200.8 79.3 201.8 86.5C202.7 93.2 202.8 99.9 202.3 106.6C201.9 111.5 201.3 116.4 200.4 121.2C200.1 122.6 199.8 123.9 199.5 125.3C197.6 132.6 191.6 155.5 170.9 170.9C168.0 173.0 165.0 174.9 161.8 176.6C158.8 178.2 155.7 179.5 152.5 180.7C149.4 181.8 146.2 182.7 143.0 183.5C139.9 184.2 136.8 184.7 133.7 185.1C130.7 185.5 127.7 185.7 124.7 185.9C121.9 186.0 119.1 186.0 116.4 185.9C113.8 185.8 111.3 185.7 108.8 185.5C106.7 185.3 104.5 185.0 102.4 184.8C100.7 184.5 99.0 184.3 97.3 184.0C94.2 183.5 91.1 182.9 88.1 182.2C79.9 180.3 71.9 177.7 64.1 174.6C62.0 173.8 60.0 172.9 57.9 172.0C56.8 171.4 55.6 170.9 54.5 170.4C49.9 168.1 45.3 165.9 40.9 163.2C40.1 162.8 39.3 162.3 38.4 161.8C36.6 160.8 34.8 159.8 33.0 158.8C31.2 157.7 29.3 156.7 27.5 155.7C26.4 155.2 25.4 154.6 24.3 154.1C23.4 153.6 22.2 152.8 21.1 152.8C20.7 152.8 20.3 153.0 20.1 153.4C20.0 153.6 20.0 153.8 20.0 154.1C20.2 155.8 21.7 157.5 22.8 158.8C24.0 160.3 25.3 161.6 26.7 162.8C28.2 164.2 29.8 165.6 31.4 166.9C75.1 205.5 154.6 218.9 196.3 170.0C208.7 155.4 215.8 137.0 218.2 118.1C218.7 114.2 219.1 110.2 219.2 106.3C220.0 80.7 213.2 49.7 189.9 35.3Z" fill="#252D73"/>
 
-            <!-- Soft Cheek Blush -->
             <g id="cheekBlush">
               <ellipse cx="75" cy="126" rx="12" ry="6" fill="#FDA4AF" fill-opacity="0.72"/>
               <ellipse cx="173" cy="126" rx="12" ry="6" fill="#FDA4AF" fill-opacity="0.72"/>
             </g>
-
-            <!-- Furrowed Official DenTrust Crimson "NO!" Eyebrows -->
             <g id="browsGroup">
               <path d="M74 66L104 75" stroke="#C81D25" stroke-width="5" stroke-linecap="round"/>
               <path d="M174 66L144 75" stroke="#C81D25" stroke-width="5" stroke-linecap="round"/>
             </g>
-
-            <!-- TWO Exact Star-Shaped Eyes (from logo den trust forma.ai) Tracking Cursor & Blinking -->
             <g id="starEyesTrack" transform="translate(0, 14)">
               <g class="star-eye-shape">
                 <path d="M76.8 72.2L76.8 72.2C84.0 70.4 91.4 74.9 93.2 82.1C91.4 74.9 95.8 67.5 103.1 65.7C95.8 67.5 88.5 63.1 86.7 55.8C88.5 63.1 84.0 70.4 76.8 72.2Z" fill="#252D73"/>
@@ -216,18 +178,12 @@
                 <path d="M144.9 72.2L144.9 72.2C152.2 70.4 159.5 74.9 161.3 82.1C159.5 74.9 164.0 67.5 171.3 65.7C164.0 67.5 156.6 63.1 154.8 55.8C156.6 63.1 152.2 70.4 144.9 72.2Z" fill="#252D73"/>
               </g>
             </g>
-
-            <!-- 100% EXACT DenTrust Smile & Dimples from logo den trust forma.ai -->
             <g id="smileNormal">
-              <path d="M154.6 133.5C154.4 133.7 154.1 133.9 153.8 134.1C153.7 134.2 153.5 134.4 153.3 134.5C153.1 134.6 153.0 134.7 152.8 134.9C152.4 135.1 152.0 135.4 151.5 135.7C151.0 136.0 150.5 136.4 150.0 136.7C148.9 137.4 147.6 138.1 146.2 138.9C145.5 139.2 144.7 139.6 144.0 139.9C143.6 140.1 143.2 140.3 142.8 140.4C142.4 140.6 142.0 140.8 141.5 140.9C141.1 141.1 140.7 141.3 140.3 141.4C139.8 141.6 139.4 141.7 138.9 141.9C138.0 142.2 137.1 142.4 136.2 142.7C125.9 145.7 113.8 144.6 104.2 139.9C103.4 139.6 102.6 139.2 101.9 138.9C100.5 138.1 99.3 137.4 98.1 136.7C97.6 136.4 97.1 136.0 96.6 135.7C96.1 135.4 95.7 135.1 95.3 134.9C94.5 134.3 94.0 133.9 93.5 133.6C93.1 133.3 92.9 133.1 92.9 133.1L92.8 133.0C92.2 132.5 91.2 132.5 90.5 133.1C89.8 133.7 89.7 134.9 90.3 135.7C90.3 135.7 90.5 135.9 90.8 136.3C91.0 136.6 91.2 136.8 91.5 137.1C91.6 137.3 91.8 137.4 91.9 137.6C92.1 137.8 92.3 138.0 92.4 138.1C92.8 138.5 93.2 138.9 93.6 139.4C94.1 139.8 94.6 140.3 95.1 140.8C95.4 141.0 95.7 141.2 96.0 141.5C96.3 141.7 96.6 142.0 96.9 142.2C97.2 142.5 97.6 142.7 97.9 143.0C98.3 143.2 98.6 143.5 99.0 143.8C99.4 144.0 99.8 144.3 100.1 144.5C100.5 144.8 100.9 145.0 101.4 145.3C101.8 145.5 102.2 145.8 102.7 146.0C103.1 146.2 103.5 146.5 104.0 146.7C104.5 146.9 104.9 147.2 105.4 147.4C105.9 147.6 106.4 147.8 106.9 148.0C107.9 148.5 109.0 148.8 110.0 149.2C111.1 149.5 112.2 149.9 113.4 150.1C113.9 150.3 114.5 150.4 115.1 150.5C115.7 150.6 116.3 150.7 116.8 150.9C119.2 151.2 121.6 151.4 124.1 151.4C126.5 151.4 128.9 151.2 131.3 150.9C131.9 150.8 132.5 150.6 133.0 150.5C133.6 150.4 134.2 150.3 134.8 150.2C135.9 149.9 137.0 149.5 138.1 149.2C138.6 149.0 139.2 148.8 139.7 148.7C139.9 148.6 140.2 148.5 140.5 148.4C140.7 148.3 141.0 148.2 141.2 148.0C141.7 147.8 142.2 147.6 142.7 147.4C143.2 147.2 143.7 146.9 144.1 146.7C144.6 146.5 145.0 146.3 145.5 146.0C145.9 145.8 146.3 145.5 146.8 145.3C147.6 144.8 148.4 144.3 149.1 143.8C149.5 143.5 149.9 143.2 150.2 143.0C150.6 142.7 150.9 142.5 151.2 142.2C151.8 141.7 152.5 141.3 153.0 140.8C153.5 140.3 154.0 139.8 154.5 139.4C154.9 138.9 155.3 138.5 155.7 138.1C155.9 137.9 156.1 137.8 156.2 137.6C156.4 137.4 156.5 137.3 156.6 137.1C156.9 136.8 157.1 136.6 157.3 136.4C157.6 135.9 157.8 135.7 157.8 135.7C158.3 135.1 158.4 134.1 157.8 133.5C157.2 132.6 156.1 132.5 155.2 133.1C155.2 133.1 155.0 133.2 154.6 133.5Z" fill="#252D73"/>
-              <path d="M157.4 130.3C157.5 130.3 157.5 130.3 157.6 130.3C157.6 130.3 157.7 130.3 157.7 130.4C157.8 130.4 157.9 130.4 158.0 130.4C158.1 130.5 158.1 130.5 158.2 130.5C158.2 130.5 158.3 130.5 158.4 130.6C158.5 130.6 158.7 130.7 158.8 130.8C159.0 130.8 159.1 130.9 159.3 131.0C159.4 131.1 159.5 131.2 159.7 131.3C159.8 131.4 160.0 131.5 160.1 131.7C160.2 131.8 160.4 131.9 160.5 132.0C160.6 132.2 160.7 132.3 160.8 132.5C160.8 132.5 160.9 132.6 160.9 132.7C161.0 132.7 161.0 132.8 161.0 132.9C161.1 133.0 161.2 133.1 161.2 133.3C161.3 133.4 161.3 133.5 161.4 133.6C161.4 133.8 161.5 133.9 161.5 133.9L161.6 134.1C161.7 134.4 162.0 134.6 162.4 134.7C163.0 134.8 163.6 134.5 163.7 133.9C163.7 133.9 163.7 133.7 163.8 133.4C163.8 133.3 163.8 133.1 163.8 132.9C163.8 132.7 163.9 132.4 163.8 132.2C163.8 132.1 163.8 131.9 163.8 131.8C163.8 131.6 163.7 131.5 163.7 131.4C163.6 131.1 163.5 130.8 163.4 130.5C163.3 130.2 163.1 129.8 162.9 129.6C162.8 129.2 162.5 129.0 162.3 128.7C162.1 128.4 161.8 128.2 161.5 128.0C161.3 127.7 160.9 127.5 160.7 127.4C160.4 127.2 160.1 127.0 159.8 126.9C159.6 126.9 159.5 126.8 159.3 126.8C159.2 126.7 159.1 126.7 158.9 126.7C158.8 126.7 158.7 126.6 158.5 126.6C158.4 126.6 158.3 126.6 158.1 126.6C158.0 126.5 157.9 126.5 157.8 126.5C157.7 126.5 157.7 126.5 157.6 126.5C157.4 126.5 157.2 126.6 157.2 126.6C156.4 126.6 155.8 127.2 155.6 128.0C155.4 129.0 156.0 130.0 157.0 130.2C157.0 130.2 157.2 130.3 157.4 130.3Z" fill="#252D73"/>
-              <path d="M84.3 133.4C84.4 133.7 84.4 133.9 84.4 133.9C84.5 134.2 84.7 134.5 85.1 134.6C85.6 134.9 86.3 134.6 86.5 134.1L86.6 133.9C86.6 133.9 86.7 133.8 86.8 133.6C86.8 133.5 86.8 133.4 86.9 133.3C86.9 133.1 87.0 133.0 87.1 132.9C87.1 132.8 87.2 132.7 87.2 132.7C87.2 132.6 87.3 132.5 87.3 132.5C87.4 132.3 87.6 132.2 87.6 132.0C87.8 131.9 87.9 131.8 88.0 131.7C88.1 131.5 88.3 131.4 88.4 131.3C88.6 131.2 88.7 131.1 88.9 131.0C89.0 130.9 89.2 130.8 89.3 130.8C89.5 130.7 89.6 130.6 89.7 130.6C89.8 130.5 89.9 130.5 89.9 130.5C90.0 130.5 90.1 130.5 90.1 130.4C90.3 130.4 90.3 130.4 90.4 130.4C90.5 130.3 90.5 130.3 90.5 130.3C90.6 130.3 90.7 130.3 90.7 130.3C91.0 130.3 91.1 130.2 91.1 130.2C91.9 130.1 92.5 129.4 92.6 128.6C92.7 127.6 91.9 126.7 90.9 126.6C90.9 126.6 90.8 126.5 90.5 126.5C90.5 126.5 90.4 126.5 90.3 126.5C90.2 126.5 90.1 126.5 90.0 126.6C89.9 126.6 89.7 126.6 89.6 126.6C89.4 126.6 89.3 126.7 89.2 126.7C89.1 126.7 88.9 126.7 88.8 126.8C88.6 126.8 88.5 126.9 88.4 126.9C88.1 127.0 87.8 127.2 87.5 127.4C87.2 127.5 86.9 127.7 86.6 128.0C86.3 128.2 86.1 128.4 85.8 128.7C85.6 129.0 85.4 129.2 85.2 129.6C85.0 129.8 84.9 130.2 84.7 130.5C84.6 130.8 84.5 131.1 84.4 131.4C84.4 131.5 84.4 131.6 84.4 131.8C84.3 131.9 84.3 132.1 84.3 132.2C84.3 132.4 84.3 132.7 84.3 132.9C84.3 133.1 84.3 133.3 84.3 133.4Z" fill="#252D73"/>
+              <path d="M154.6 133.5C154.4 133.7 154.1 133.9 153.8 134.1C151.0 136.0 147.6 138.1 144.0 139.9C136.2 142.7 125.9 145.7 113.8 144.6C104.2 139.9 99.3 137.4 95.3 134.9C93.5 133.6 92.8 133.0 92.8 133.0C92.2 132.5 91.2 132.5 90.5 133.1C89.8 133.7 89.7 134.9 90.3 135.7C93.6 139.4 99.0 143.8 106.9 148.0C113.4 150.1 119.2 151.4 124.1 151.4C131.3 151.4 138.1 149.2 144.1 146.7C150.2 143.0 155.7 138.1 157.8 135.7C158.3 135.1 158.4 134.1 157.8 133.5C157.2 132.6 156.1 132.5 155.2 133.1Z" fill="#252D73"/>
+              <path d="M157.4 130.3C159.0 130.8 160.5 132.0 161.5 133.9C161.7 134.4 162.4 134.7 163.0 134.8C163.6 134.5 163.8 133.4 163.8 132.2C163.6 130.5 162.3 128.7 160.7 127.4C159.3 126.8 157.8 126.5 157.2 126.6C156.4 126.6 155.8 127.2 155.6 128.0C155.4 129.0 156.0 130.0 157.4 130.3Z" fill="#252D73"/>
+              <path d="M84.3 133.4C84.5 134.2 85.1 134.6 85.6 134.9C86.3 134.6 86.8 133.6 87.3 132.5C88.4 131.3 89.7 130.6 91.1 130.2C91.9 130.1 92.5 129.4 92.6 128.6C92.7 127.6 91.9 126.7 90.9 126.6C89.2 126.7 87.5 127.4 85.8 128.7C84.7 130.5 84.3 132.2 84.3 133.4Z" fill="#252D73"/>
             </g>
-
-            <!-- Crimson "NO!" Frown -->
             <path id="smileNope" d="M94 148C106 131 142 131 154 148" stroke="#C81D25" stroke-width="7" stroke-linecap="round"/>
-
-            <!-- Two Cute Hands Sweeping Up to Cover Both Star Eyes -->
             <g id="handLeft">
               <rect x="66" y="65" width="48" height="38" rx="19" fill="#252D73" stroke="#FFFFFF" stroke-width="3.5"/>
               <line x1="80" y1="73" x2="80" y2="95" stroke="#bfc7eb" stroke-width="2.4" stroke-linecap="round" stroke-opacity="0.65"/>
@@ -245,14 +201,15 @@
       </div>
     </div>
 
-    <!-- Frosted Light Glass Card (60% White, 30% #252D73, 10% #C81D25, ZERO Gradients) -->
-    <section id="glassCard" class="dt-glass-card w-full px-6 sm:px-8 pt-14 pb-7 space-y-5">
-      <div class="text-center space-y-1">
-        <div class="inline-flex items-center gap-2" dir="ltr">
+    <!-- Frosted Glass Card Centered Over Your Custom Background -->
+    <section id="glassCard" class="dt-glass-card w-full px-6 sm:px-7 pt-12 pb-6 space-y-4">
+      <div class="text-center space-y-0.5">
+        <div class="text-[11px] font-extrabold tracking-widest uppercase text-slate-500" dir="ltr">DENTAL STORE</div>
+        <div class="inline-flex items-center gap-1.5" dir="ltr">
           <h1 class="text-2xl font-black tracking-tight" style="color:#252D73">Den<span style="color:#C81D25">TRUST</span></h1>
-          <span class="px-2 py-0.5 rounded-md text-[10px] font-bold tracking-widest uppercase text-white" style="background-color:#C81D25">POS</span>
+          <span class="px-2 py-0.5 rounded-md text-[10px] font-bold tracking-widest uppercase text-white" style="background-color:#252D73">POS</span>
         </div>
-        <p class="text-[11px] font-bold tracking-[0.24em] uppercase" style="color:#64748B" dir="ltr">ROOTED IN QUALITY</p>
+        <p class="text-[11px] font-bold tracking-[0.22em] uppercase" style="color:#252D73" dir="ltr">ROOTED IN QUALITY</p>
       </div>
 
       <div id="errBox" class="<%= error ? '' : 'hidden' %> bg-red-50 border border-red-200 text-red-700 rounded-xl px-3.5 py-2.5 text-xs font-bold flex items-center gap-2">
@@ -260,7 +217,7 @@
         <span id="errText"><%- error || '' %></span>
       </div>
 
-      <form id="loginForm" method="POST" action="<%- base %>/login" class="space-y-4">
+      <form id="loginForm" method="POST" action="<%- base %>/login" class="space-y-3.5">
         <div>
           <label for="uInput" class="text-xs font-bold text-slate-700 block mb-1.5">اسم المستخدم</label>
           <div class="relative">
@@ -287,19 +244,13 @@
           </div>
         </div>
 
-        <!-- Runaway Submit Button Track (Dodges Mouse when Username or Password is Empty!) -->
-        <div id="btnTrack" class="dt-btn-track pt-1">
+        <div id="btnSlot" class="dt-btn-slot pt-1">
           <button type="submit" id="submitBtn" class="dt-submit-btn flex items-center justify-center gap-2">
             <span id="submitLabel">دخول إلى النظام</span>
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
           </button>
         </div>
       </form>
-
-      <div class="pt-3 border-t border-slate-200 flex items-center justify-between text-[11px] text-slate-500">
-        <span>ملكية خاصة لمنظومة <strong style="color:#252D73" dir="ltr">DenTrust</strong></span>
-        <span dir="ltr" class="font-bold" style="color:#C81D25">dentrust.site</span>
-      </div>
     </section>
   </main>
 
@@ -315,11 +266,11 @@
       var errBox = document.getElementById('errBox');
       var errText = document.getElementById('errText');
       var form = document.getElementById('loginForm');
+      var btnSlot = document.getElementById('btnSlot');
       var submitBtn = document.getElementById('submitBtn');
       var submitLabel = document.getElementById('submitLabel');
 
-      var isCovering = false, isBusyAnim = false, isTypingField = false, speechTimer = null;
-      var dodgeStep = 0;
+      var isCovering = false, isBusyAnim = false, isTypingField = false, isEscaped = false, speechTimer = null;
 
       function showSpeech(text, tone, autoHideMs) {
         if (!speech) return;
@@ -343,35 +294,68 @@
       }
       lookAt(0, 6);
 
-      // Runaway Button Logic: Dodges away whenever Username or Password is empty!
       function isFormReady() {
         return !!(uInput && pInput && uInput.value.trim().length > 0 && pInput.value.length > 0);
       }
-      function resetButtonPosition() {
-        if (!submitBtn) return;
-        submitBtn.classList.remove('is-dodging');
-        submitBtn.style.transform = 'translateX(0px)';
-        dodgeStep = 0;
+      function returnButtonHome() {
+        if (!isEscaped || !submitBtn || !btnSlot) return;
+        isEscaped = false;
+        submitBtn.classList.remove('is-escaped');
+        submitBtn.style.left = '';
+        submitBtn.style.top = '';
+        if (submitLabel) submitLabel.textContent = 'دخول إلى النظام';
+        btnSlot.appendChild(submitBtn);
       }
-      function dodgeButton(e) {
+      function fleeFromCursor(mouseX, mouseY) {
         if (isFormReady() || !submitBtn) return;
-        if (e && e.type === 'click') e.preventDefault();
-        submitBtn.classList.add('is-dodging');
-        // Alternate clearly right / left so mouse can never catch it
-        var offsets = [82, -82, 74, -74];
-        var dx = offsets[dodgeStep % offsets.length];
-        dodgeStep++;
-        submitBtn.style.transform = 'translateX(' + dx + 'px)';
-        var missingPass = !(pInput && pInput.value.length > 0);
-        showSpeech(missingPass ? 'اكتب الباسورد الأول.. مش هتمسكني!' : 'اكتب اسم المستخدم الأول!', 'tone-warn', 1700);
-        lookAt(dx > 0 ? 8 : -8, 8);
+        if (!isEscaped) {
+          var br = submitBtn.getBoundingClientRect();
+          document.body.appendChild(submitBtn);
+          submitBtn.classList.add('is-escaped');
+          submitBtn.style.left = br.left + 'px';
+          submitBtn.style.top  = br.top + 'px';
+          isEscaped = true;
+        }
+        var bw = 190, bh = 50, pad = 24;
+        var maxX = Math.max(pad, window.innerWidth - bw - pad);
+        var maxY = Math.max(pad, window.innerHeight - bh - pad);
+        var bestX = pad, bestY = pad, bestDist = -1;
+        for (var i = 0; i < 28; i++) {
+          var cx = pad + Math.random() * (maxX - pad);
+          var cy = pad + Math.random() * (maxY - pad);
+          var dist = Math.hypot((cx + bw / 2) - mouseX, (cy + bh / 2) - mouseY);
+          if (dist > bestDist) { bestDist = dist; bestX = cx; bestY = cy; }
+          if (dist > 280) break;
+        }
+        submitBtn.style.left = Math.round(bestX) + 'px';
+        submitBtn.style.top  = Math.round(bestY) + 'px';
+        if (submitLabel) submitLabel.textContent = 'مش هتمسكني!';
+        showSpeech(pInput.value.length === 0 ? 'اكتب الباسورد الأول!' : 'اكتب اسم المستخدم الأول!', 'tone-warn', 1600);
       }
 
+      // Proximity Radar: Button runs away BEFORE cursor even touches it!
+      window.addEventListener('mousemove', function(e) {
+        if (!isFormReady() && submitBtn) {
+          var br = submitBtn.getBoundingClientRect();
+          var dist = Math.hypot(e.clientX - (br.left + br.width / 2), e.clientY - (br.top + br.height / 2));
+          if (dist < 95) fleeFromCursor(e.clientX, e.clientY);
+        }
+        if (isCovering || isTypingField || isBusyAnim || !mascot) return;
+        var r = mascot.getBoundingClientRect();
+        var cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+        var angle = Math.atan2(e.clientY - cy, e.clientX - cx);
+        var d = Math.min(1, Math.hypot(e.clientX - cx, e.clientY - cy) / 240);
+        lookAt(Math.cos(angle) * 10 * d, Math.sin(angle) * 8.5 * d);
+      }, { passive: true });
+
       if (submitBtn) {
-        submitBtn.addEventListener('mouseenter', dodgeButton);
+        submitBtn.addEventListener('mouseenter', function(e) { if (!isFormReady()) fleeFromCursor(e.clientX, e.clientY); });
         submitBtn.addEventListener('touchstart', function(e) {
-          if (!isFormReady()) { e.preventDefault(); dodgeButton(e); }
+          if (!isFormReady()) { e.preventDefault(); fleeFromCursor(0, 0); }
         }, { passive: false });
+        submitBtn.addEventListener('click', function(e) {
+          if (!isFormReady()) { e.preventDefault(); fleeFromCursor(e.clientX || 0, e.clientY || 0); }
+        });
       }
 
       [uInput, pInput].forEach(function(inp, idx) {
@@ -379,19 +363,10 @@
         inp.addEventListener('focus', function() { isTypingField = true; lookAt(6 - Math.min(1, (inp.value || '').length / 18) * 12, idx ? 8.5 : 6.5); });
         inp.addEventListener('input', function() {
           lookAt(6 - Math.min(1, (inp.value || '').length / 18) * 12, idx ? 8.5 : 6.5);
-          if (isFormReady()) { resetButtonPosition(); hideSpeech(); }
+          if (isFormReady()) { returnButtonHome(); hideSpeech(); }
         });
         inp.addEventListener('blur', function() { isTypingField = false; lookAt(0, 6); });
       });
-
-      window.addEventListener('mousemove', function(e) {
-        if (isCovering || isTypingField || isBusyAnim || !mascot) return;
-        var r = mascot.getBoundingClientRect();
-        var cx = r.left + r.width / 2, cy = r.top + r.height / 2;
-        var angle = Math.atan2(e.clientY - cy, e.clientX - cx);
-        var dist = Math.min(1, Math.hypot(e.clientX - cx, e.clientY - cy) / 240);
-        lookAt(Math.cos(angle) * 10 * dist, Math.sin(angle) * 8.5 * dist);
-      }, { passive: true });
 
       setInterval(function() {
         if (!mascot || isCovering) return;
@@ -447,8 +422,8 @@
       if (form) {
         form.addEventListener('submit', async function(e) {
           e.preventDefault();
-          if (!isFormReady()) { dodgeButton(e); return; }
-          resetButtonPosition();
+          if (!isFormReady()) { fleeFromCursor(0, 0); return; }
+          returnButtonHome();
           if (errBox) errBox.classList.add('hidden');
           if (submitBtn) submitBtn.disabled = true;
           if (submitLabel) submitLabel.textContent = 'جاري التحقق...';
