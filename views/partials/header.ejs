@@ -89,7 +89,24 @@
       border-bottom: 1px solid rgba(255, 255, 255, 0.07);
       transition: padding 0.34s var(--dt-power3);
     }
-    html.dt-light #posTopbar { background: rgba(255, 255, 255, 0.85); border-bottom-color: rgba(15, 23, 42, 0.08); }
+    /* 60-30-10 DenTrust Architecture in Light Mode:
+       60% Clean Neutral Workspace (#F8F9FC / #FFFFFF)
+       30% DenTrust Royal Navy (#252D73) — Sidebar Anchor, Primary Actions, Structure
+       10% DenTrust Crimson (#C81D25) — Active Indicator, Badges, Brand Accent */
+    html.dt-light #posTopbar {
+      background: rgba(255, 255, 255, 0.94);
+      border-bottom: 1px solid #e4e7f2;
+    }
+    html.dt-light #posTopbar button,
+    html.dt-light #posTopbar #langBtn {
+      background: #f8f9fc;
+      border-color: #e4e7f2;
+      color: #252D73 !important;
+    }
+    html.dt-light #posTopbar button:hover {
+      background: #eef0fa;
+      border-color: #bfc7eb;
+    }
 
     /* Collapsible Sidebar (Desktop expandable rail + Mobile Drawer) */
     #posSidebar {
@@ -110,7 +127,34 @@
     [dir="ltr"] #posSidebar { right: auto; left: 0; border-left: none; border-right: 1px solid rgba(255, 255, 255, 0.07); transform: translateX(-100%); }
     #posSidebar.mobile-open { transform: translateX(0) !important; }
 
-    html.dt-light #posSidebar { background: rgba(255, 255, 255, 0.96); border-color: rgba(15, 23, 42, 0.08); }
+    /* 30% DenTrust Royal Navy Sidebar in Light Mode */
+    html.dt-light #posSidebar {
+      background: #252D73;
+      border-color: rgba(16, 20, 54, 0.25);
+      box-shadow: -6px 0 24px -12px rgba(16, 20, 54, 0.32);
+    }
+    html.dt-light #posSidebar .sb-sec-title { color: rgba(191, 199, 235, 0.62); }
+    html.dt-light #posSidebar .sb-link { color: #cbd5f5; }
+    html.dt-light #posSidebar .sb-link:hover { color: #ffffff; background: rgba(255, 255, 255, 0.08); }
+    html.dt-light #posSidebar .sb-link.active { color: #ffffff !important; }
+    html.dt-light #posSidebar .sb-link.active::before {
+      content: ''; position: absolute; right: 0; top: 8px; bottom: 8px;
+      width: 3px; border-radius: 99px; background: #C81D25;
+    }
+    html.dt-light #posSidebar #sbSliderPill {
+      background: rgba(255, 255, 255, 0.14);
+      border-color: rgba(255, 255, 255, 0.22);
+    }
+    html.dt-light #posSidebar .text-white,
+    html.dt-light #posSidebar #navStoreName { color: #ffffff !important; }
+    html.dt-light #posSidebar .text-slate-200 { color: #e2e8f0 !important; }
+    html.dt-light #posSidebar .text-slate-400 { color: #bfc7eb !important; }
+    html.dt-light #posSidebar .bg-white\/\[0\.06\] {
+      background-color: rgba(255, 255, 255, 0.10) !important;
+      border-color: rgba(255, 255, 255, 0.16) !important;
+      color: #ffffff !important;
+    }
+    html.dt-light #posSidebar .border-white\/\[0\.07\] { border-color: rgba(255, 255, 255, 0.12) !important; }
 
     @media (min-width: 1024px) {
       #posSidebar {
@@ -165,12 +209,8 @@
     }
     .sb-link:hover { color: #f8fafc; }
     .sb-link.active { color: #ffffff !important; font-weight: 700; }
-    html.dt-light .sb-link { color: #475569; }
-    html.dt-light .sb-link.active { color: #252D73 !important; }
-    html.dt-light #sbSliderPill {
-      background: rgba(37, 45, 115, 0.09);
-      border-color: rgba(37, 45, 115, 0.22);
-    }
+    html.dt-light .sb-link { color: #cbd5f5; }
+    html.dt-light .sb-link.active { color: #ffffff !important; }
     .sb-ico { width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
     .sb-lbl { opacity: 1; transition: opacity 0.22s ease, transform 0.28s var(--dt-power3); overflow: hidden; text-overflow: ellipsis; }
     @media (min-width: 1024px) {
