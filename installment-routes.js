@@ -1053,22 +1053,39 @@ function registerInstallmentRoutes(app, {
     }
   });
 
-  // ── Cancel an Unpaid Debt-Schedule Plan (Returns Balance to Open Debt) ──────
+  // ── Cancel an Unpaid Debt-Schedule Plan (Returns Balance to Open Debt & Reverses Added Fee) ──
   app.delete(`${BASE}/api/installments/plans/:planId`, async (req, res) => {
     if (!canManageInstallments(req)) return res.status(403).json({ error: 'ليس لديك صلاحية إلغاء خطة الأقساط' });
     const planId = parseInt(req.params.planId, 10);
+    const client = await posDb.connect();
     try {
       await ensureInstallmentTables(posDb);
-      const { rows: [plan] } = await posDb.query('SELECT * FROM installment_plans WHERE id = $1', [planId]);
-      if (!plan) return res.status(404).json({ error: 'خطة الأقساط غير موجودة' });
-      await posDb.query(
+      await client.query('BEGIN');
+      const { rows: [plan] } = await client.query('SELECT * FROM installment_plans WHERE id = $1 FOR UPDATE', [planId]);
+      if (!plan) { await client.query('ROLLBACK'); return res.status(404).json({ error: 'خطة الأقساط غير موجودة' }); }
+      if (plan.status === 'cancelled') { await client.query('ROLLBACK'); return res.json({ ok: true }); }
+
+      // If this was a debt_schedule plan with an added fee_amount, reverse the added fee from total_debt
+      const feeToReverse = (plan.plan_type === 'debt_schedule') ? r2(plan.fee_amount || 0) : 0;
+      if (feeToReverse > 0 && plan.customer_id) {
+        await client.query(
+          'UPDATE customers SET total_debt = GREATEST(0, COALESCE(total_debt, 0) - $1) WHERE id = $2',
+          [feeToReverse, plan.customer_id]
+        );
+      }
+
+      await client.query(
         `UPDATE installment_items SET status = 'cancelled' WHERE plan_id = $1 AND status IN ('pending','partial')`,
         [planId]
       );
-      await posDb.query(`UPDATE installment_plans SET status = 'cancelled' WHERE id = $1`, [planId]);
-      res.json({ ok: true });
+      await client.query(`UPDATE installment_plans SET status = 'cancelled' WHERE id = $1`, [planId]);
+      await client.query('COMMIT');
+      res.json({ ok: true, fee_reversed: feeToReverse });
     } catch (err) {
+      await client.query('ROLLBACK').catch(() => {});
       res.status(500).json({ error: err.message || 'خطأ داخلي' });
+    } finally {
+      client.release();
     }
   });
 }

@@ -2796,6 +2796,11 @@ async function renderCustomerInstallmentsTab() {
             سداد مجمّع للأقساط
           </button>
         ` : ''}
+        ${CAN_MANAGE_INSTALLMENTS ? (data.plans || []).filter(p => p.status === 'active' && p.plan_type === 'debt_schedule').map(p => `
+          <button onclick="cancelDebtSchedulePlan(${p.id}, ${parseFloat(p.fee_amount || 0)})" class="bg-red-50 hover:bg-red-100 text-[#C81D25] border border-red-200 text-xs font-bold px-3 py-2 rounded-xl">
+            إلغاء الجدولة #${p.id}${parseFloat(p.fee_amount || 0) > 0 ? ' (وخصم زيادة ' + fmtNum(p.fee_amount) + ' ج)' : ''}
+          </button>
+        `).join('') : ''}
       </div>
 
       <!-- Items List -->
@@ -2867,27 +2872,115 @@ async function promptEditCreditLimit() {
   await renderCustomerInstallmentsTab();
 }
 
+async function cancelDebtSchedulePlan(planId, feeAmt) {
+  const msg = feeAmt > 0
+    ? `هل تريد إلغاء خطة الجدولة #${planId}؟ سيتم إرجاع الرصيد إلى الآجل المفتوح وإلغاء الزيادة المضافة (${fmtNum(feeAmt)} ج).`
+    : `هل تريد إلغاء خطة الجدولة #${planId} وإرجاع الرصيد إلى الآجل المفتوح؟`;
+  if (!confirm(msg)) return;
+  const res = await fetch(`${BASE}/api/installments/plans/${planId}`, { method: 'DELETE' });
+  const data = await res.json();
+  if (!res.ok) { alert(data.error || 'تعذر إلغاء الخطة'); return; }
+  await loadCustomers();
+  const updated = allCustomers.find(x => x.id === currentCustomer.id);
+  if (updated) {
+    currentCustomer = updated;
+    document.getElementById('detailDebtBadge').textContent = `متبقي: ${parseFloat(updated.total_debt || 0).toLocaleString('ar-EG', {minimumFractionDigits:2})} جنيه`;
+  }
+  await renderCustomerInstallmentsTab();
+}
+
 function openScheduleDebtModal(maxOpen) {
   document.getElementById('sd-amount').value = maxOpen;
   document.getElementById('sd-amount').max = maxOpen;
   document.getElementById('sd-down').value = 0;
   document.getElementById('sd-fee').value = 0;
+  document.getElementById('sd-mode').value = 'by_amount';
+  document.getElementById('sd-inst-amt').value = Math.min(maxOpen, Math.round(maxOpen / 3));
   document.getElementById('sd-count').value = 3;
-  const d = new Date(); d.setMonth(d.getMonth() + 1);
+  const d = new Date(); d.setDate(d.getDate() + 7);
   document.getElementById('sd-first-date').value = d.toISOString().slice(0, 10);
   document.getElementById('sd-notes').value = '';
+  toggleScheduleMode();
   document.getElementById('scheduleDebtModal').classList.remove('hidden');
 }
 
+function toggleScheduleMode() {
+  const mode = document.getElementById('sd-mode')?.value || 'by_amount';
+  document.getElementById('sd-by-amount-box')?.classList.toggle('hidden', mode !== 'by_amount');
+  document.getElementById('sd-by-count-box')?.classList.toggle('hidden', mode !== 'by_count');
+  updateScheduleDebtPreview();
+}
+
+function computeScheduleDebtItemsPreview() {
+  const principal = Math.max(0, parseFloat(document.getElementById('sd-amount')?.value || 0));
+  const down = Math.min(principal, Math.max(0, parseFloat(document.getElementById('sd-down')?.value || 0)));
+  const fee = Math.max(0, parseFloat(document.getElementById('sd-fee')?.value || 0));
+  const financed = Math.round(Math.max(0, principal + fee - down) * 100) / 100;
+  const mode = document.getElementById('sd-mode')?.value || 'by_amount';
+  const freq = document.getElementById('sd-freq')?.value || 'weekly';
+  const start = document.getElementById('sd-first-date')?.value || new Date().toISOString().slice(0, 10);
+
+  const addDate = (base, step) => {
+    const dt = new Date(base + 'T00:00:00');
+    if (isNaN(dt.getTime())) return base;
+    if (freq === 'weekly') dt.setDate(dt.getDate() + step * 7);
+    else if (freq === 'biweekly') dt.setDate(dt.getDate() + step * 14);
+    else dt.setMonth(dt.getMonth() + step);
+    return dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0') + '-' + String(dt.getDate()).padStart(2, '0');
+  };
+
+  if (financed <= 0) return { financed: 0, items: [] };
+  const items = [];
+  if (mode === 'by_amount') {
+    const perInst = Math.max(1, parseFloat(document.getElementById('sd-inst-amt')?.value || financed));
+    let rem = financed;
+    let idx = 0;
+    while (rem > 0.01 && idx < 60) {
+      const amt = Math.round(Math.min(perInst, rem) * 100) / 100;
+      items.push({ installment_number: idx + 1, amount: amt, due_date: addDate(start, idx) });
+      rem = Math.round((rem - amt) * 100) / 100;
+      idx++;
+    }
+    if (rem > 0.01 && items.length) {
+      items[items.length - 1].amount = Math.round((items[items.length - 1].amount + rem) * 100) / 100;
+    }
+  } else {
+    const n = Math.max(1, Math.min(60, parseInt(document.getElementById('sd-count')?.value || '3', 10)));
+    const baseAmt = Math.floor((financed / n) * 100) / 100;
+    let acc = 0;
+    for (let i = 0; i < n; i++) {
+      const amt = i === n - 1 ? Math.round((financed - acc) * 100) / 100 : baseAmt;
+      acc = Math.round((acc + amt) * 100) / 100;
+      items.push({ installment_number: i + 1, amount: amt, due_date: addDate(start, i) });
+    }
+  }
+  return { financed, items };
+}
+
+function updateScheduleDebtPreview() {
+  const box = document.getElementById('sd-preview');
+  if (!box) return;
+  const { financed, items } = computeScheduleDebtItemsPreview();
+  if (!items.length) {
+    box.innerHTML = '<div class="text-slate-400 text-center py-1">أدخل مبلغاً أكبر من صفر</div>';
+    return;
+  }
+  box.innerHTML = `<div class="text-[11px] font-bold text-[#252D73] mb-1">الإجمالي المجدول: ${fmtNum(financed)} ج على ${items.length} قسط</div>` +
+    items.map(it => `<div class="flex justify-between py-0.5 border-b border-slate-100 last:border-0 text-[11px]"><span>قسط #${it.installment_number}</span><span class="font-mono text-slate-500">${it.due_date}</span><span class="font-black text-slate-900">${fmtNum(it.amount)} ج</span></div>`).join('');
+}
+
 async function submitScheduleDebt() {
+  const { items } = computeScheduleDebtItemsPreview();
+  if (!items.length) { alert('لا توجد أقساط صالحة'); return; }
   const payload = {
     amount: parseFloat(document.getElementById('sd-amount').value || 0),
     down_payment: parseFloat(document.getElementById('sd-down').value || 0),
     wallet_code: document.getElementById('sd-wallet').value,
     fee_amount: parseFloat(document.getElementById('sd-fee').value || 0),
-    count: parseInt(document.getElementById('sd-count').value || 3, 10),
+    count: items.length,
     frequency: document.getElementById('sd-freq').value,
     first_due_date: document.getElementById('sd-first-date').value,
+    custom_items: items,
     notes: document.getElementById('sd-notes').value.trim(),
   };
   const res = await fetch(`${BASE}/api/customers/${currentCustomer.id}/schedule-debt`, {
@@ -3047,7 +3140,7 @@ function sendActiveReceiptWa() {
 
 <!-- Schedule Debt Modal -->
 <div id="scheduleDebtModal" class="hidden fixed inset-0 bg-black/45 flex items-center justify-center z-[70] p-4">
-  <div class="bg-white rounded-2xl w-full max-w-md shadow-2xl p-5 space-y-3.5">
+  <div class="bg-white rounded-2xl w-full max-w-md shadow-2xl p-5 space-y-3.5 max-h-[90vh] overflow-y-auto">
     <div class="flex items-center justify-between border-b pb-3">
       <h3 class="font-extrabold text-[#252D73] text-base">جدولة الآجل لأقساط رسمية</h3>
       <button onclick="document.getElementById('scheduleDebtModal').classList.add('hidden')" class="text-slate-400 text-2xl leading-none">×</button>
@@ -3055,11 +3148,38 @@ function sendActiveReceiptWa() {
     <div class="grid grid-cols-2 gap-3 text-xs">
       <div>
         <label class="font-bold text-slate-600 block mb-1">المبلغ المراد جدولته</label>
-        <input id="sd-amount" type="number" step="0.01" class="w-full border rounded-xl px-3 py-2 font-bold"/>
+        <input id="sd-amount" type="number" step="0.01" oninput="updateScheduleDebtPreview()" class="w-full border rounded-xl px-3 py-2 font-bold"/>
       </div>
       <div>
         <label class="font-bold text-slate-600 block mb-1">مقدم الآن (اختياري)</label>
-        <input id="sd-down" type="number" step="0.01" value="0" class="w-full border rounded-xl px-3 py-2 font-bold"/>
+        <input id="sd-down" type="number" step="0.01" value="0" oninput="updateScheduleDebtPreview()" class="w-full border rounded-xl px-3 py-2 font-bold"/>
+      </div>
+      <div>
+        <label class="font-bold text-slate-600 block mb-1">طريقة التقسيم</label>
+        <select id="sd-mode" onchange="toggleScheduleMode()" class="w-full border rounded-xl px-2.5 py-2 bg-white font-bold text-[#252D73]">
+          <option value="by_amount">حسب قيمة القسط</option>
+          <option value="by_count">حسب عدد الأقساط</option>
+        </select>
+      </div>
+      <div id="sd-by-amount-box">
+        <label class="font-bold text-[#252D73] block mb-1">قيمة كل قسط (جنيه)</label>
+        <input id="sd-inst-amt" type="number" min="1" step="1" value="1500" oninput="updateScheduleDebtPreview()" class="w-full border-2 border-[#252D73]/40 rounded-xl px-3 py-2 font-black text-[#252D73]"/>
+      </div>
+      <div id="sd-by-count-box" class="hidden">
+        <label class="font-bold text-[#252D73] block mb-1">عدد الأقساط</label>
+        <input id="sd-count" type="number" min="1" max="60" value="3" oninput="updateScheduleDebtPreview()" class="w-full border-2 border-[#252D73]/40 rounded-xl px-3 py-2 font-black text-[#252D73]"/>
+      </div>
+      <div>
+        <label class="font-bold text-slate-600 block mb-1">الدورية</label>
+        <select id="sd-freq" onchange="updateScheduleDebtPreview()" class="w-full border rounded-xl px-2.5 py-2 bg-white">
+          <option value="weekly">أسبوعي</option>
+          <option value="biweekly">كل أسبوعين</option>
+          <option value="monthly">شهري</option>
+        </select>
+      </div>
+      <div>
+        <label class="font-bold text-slate-600 block mb-1">تاريخ أول قسط</label>
+        <input id="sd-first-date" type="date" onchange="updateScheduleDebtPreview()" class="w-full border rounded-xl px-3 py-2 font-semibold"/>
       </div>
       <div>
         <label class="font-bold text-slate-600 block mb-1">خزنة استلام المقدم</label>
@@ -3071,31 +3191,16 @@ function sendActiveReceiptWa() {
         </select>
       </div>
       <div>
-        <label class="font-bold text-slate-600 block mb-1">مصاريف تقسيط (اختياري)</label>
-        <input id="sd-fee" type="number" step="0.01" value="0" class="w-full border rounded-xl px-3 py-2 font-bold"/>
-      </div>
-      <div>
-        <label class="font-bold text-slate-600 block mb-1">عدد الأقساط</label>
-        <input id="sd-count" type="number" min="1" max="60" value="3" class="w-full border rounded-xl px-3 py-2 font-bold"/>
-      </div>
-      <div>
-        <label class="font-bold text-slate-600 block mb-1">الدورية</label>
-        <select id="sd-freq" class="w-full border rounded-xl px-2.5 py-2 bg-white">
-          <option value="monthly">شهري</option>
-          <option value="biweekly">كل أسبوعين</option>
-          <option value="weekly">أسبوعي</option>
-        </select>
-      </div>
-      <div class="col-span-2">
-        <label class="font-bold text-slate-600 block mb-1">تاريخ أول قسط</label>
-        <input id="sd-first-date" type="date" class="w-full border rounded-xl px-3 py-2 font-semibold"/>
+        <label class="font-bold text-slate-500 block mb-1">فائدة/زيادة إضافية (0 = بدون)</label>
+        <input id="sd-fee" type="number" step="0.01" value="0" oninput="updateScheduleDebtPreview()" class="w-full border rounded-xl px-3 py-2 font-bold text-slate-600"/>
       </div>
       <div class="col-span-2">
         <label class="font-bold text-slate-600 block mb-1">ملاحظات</label>
         <input id="sd-notes" type="text" placeholder="اتفاق جدولة مع الدكتور..." class="w-full border rounded-xl px-3 py-2"/>
       </div>
     </div>
-    <div class="flex gap-2 pt-2">
+    <div id="sd-preview" class="bg-[#F6F2E9] border border-[#DDD3C0] rounded-xl p-2.5 max-h-32 overflow-y-auto"></div>
+    <div class="flex gap-2 pt-1">
       <button onclick="submitScheduleDebt()" class="flex-1 bg-[#252D73] hover:bg-[#1c235c] text-white font-bold py-2.5 rounded-xl text-sm">اعتماد الجدول</button>
       <button onclick="document.getElementById('scheduleDebtModal').classList.add('hidden')" class="px-4 bg-slate-100 text-slate-700 font-bold py-2.5 rounded-xl text-sm">إلغاء</button>
     </div>
