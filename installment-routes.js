@@ -161,10 +161,15 @@ async function computeDeferredProfitSummary(db, customerId = null) {
       params.push(parseInt(customerId, 10));
       custFilter = `AND s.customer_id = $1`;
     }
+    // Walk credit/split/installment invoices NEWEST-FIRST per customer and cap total unpaid
+    // strictly at customers.total_debt (since FIFO payments settle oldest invoices first,
+    // any remaining real debt ALWAYS lives on the newest invoices — preventing legacy
+    // unpaid-flag invoices from inflating deferred profit!).
     const { rows } = await db.query(
       `SELECT
          s.id,
          s.customer_id,
+         COALESCE(c.total_debt, 0) AS cust_total_debt,
          s.total_amount,
          COALESCE(s.delivery_amount, 0) AS delivery_amount,
          COALESCE(s.discount_amount, 0) AS discount_amount,
@@ -175,6 +180,7 @@ async function computeDeferredProfitSummary(db, customerId = null) {
          COALESCE(prof.items_profit, 0) AS items_profit,
          COALESCE(ret.total_refund, 0) AS refunded
        FROM sales s
+       JOIN customers c ON c.id = s.customer_id
        LEFT JOIN (
          SELECT si.sale_id,
                 SUM(
@@ -190,32 +196,43 @@ async function computeDeferredProfitSummary(db, customerId = null) {
          SELECT sale_id, SUM(total_refund) AS total_refund FROM returns GROUP BY sale_id
        ) ret ON ret.sale_id = s.id
        WHERE s.customer_id IS NOT NULL
+         AND COALESCE(c.total_debt, 0) > 0.01
          AND s.payment_method IN ('credit', 'split', 'installment')
-         AND (s.credit_paid::text NOT IN ('true', '1') OR s.credit_paid IS NULL)
-         ${custFilter}`,
+         ${custFilter}
+       ORDER BY s.customer_id ASC, s.date DESC, s.id DESC`,
       params
     );
 
+    const remCapByCust = {};
     const byCustomer = {};
     let totalDeferredProfit = 0;
 
     for (const s of rows) {
+      const cid = parseInt(s.customer_id, 10);
+      if (remCapByCust[cid] === undefined) {
+        remCapByCust[cid] = Math.max(0, parseFloat(s.cust_total_debt || 0));
+      }
+      if (remCapByCust[cid] <= 0.01) continue;
+
       let origDebt = 0;
       if (s.payment_method === 'split') {
         try { origDebt = parseFloat(JSON.parse(s.payment_split || '{}').credit || 0); } catch (_) {}
       } else {
         origDebt = Math.max(0, parseFloat(s.total_amount || 0) - parseFloat(s.amount_received || 0));
       }
-      const remDebt = Math.max(0, origDebt - parseFloat(s.paid_amount || 0) - parseFloat(s.refunded || 0));
-      if (remDebt <= 0.01) continue;
+      const invNetDebt = Math.max(0, origDebt - parseFloat(s.refunded || 0));
+      if (invNetDebt <= 0.01) continue;
+
+      // Portion of the customer's actual current debt that belongs to this invoice
+      const unpaidOnThisInv = Math.min(invNetDebt, remCapByCust[cid]);
+      remCapByCust[cid] = r2(remCapByCust[cid] - unpaidOnThisInv);
 
       const netTotal = Math.max(0, parseFloat(s.total_amount || 0) - parseFloat(s.delivery_amount || 0) - parseFloat(s.refunded || 0));
       const netProfit = Math.max(0, parseFloat(s.items_profit || 0) - parseFloat(s.discount_amount || 0));
       const ratio = netTotal > 0 ? Math.max(0, Math.min(1, netProfit / netTotal)) : 0;
-      const deferred = remDebt * ratio;
+      const deferred = unpaidOnThisInv * ratio;
 
       if (deferred > 0) {
-        const cid = parseInt(s.customer_id, 10);
         byCustomer[cid] = r2((byCustomer[cid] || 0) + deferred);
         totalDeferredProfit += deferred;
       }
