@@ -397,6 +397,66 @@ async function syncInstallmentsOnReturn(dbClient, { saleId, refundAmount }) {
   }
 }
 
+async function syncInstallmentsOnDebtPayment(dbClient, { customerId, totalSettled, prevTotalDebt, walletCode = 'cashier_drawer' }) {
+  const settled = r2(totalSettled);
+  if (!customerId || settled <= 0.001) return { applied: 0, settledNumbers: [] };
+  try {
+    await ensureInstallmentTables(dbClient);
+    const { rows: openItems } = await dbClient.query(
+      `SELECT * FROM installment_items
+       WHERE customer_id = $1 AND status IN ('pending', 'partial')
+       ORDER BY due_date ASC, installment_number ASC, id ASC`,
+      [customerId]
+    );
+    if (!openItems.length) return { applied: 0, settledNumbers: [] };
+
+    const scheduledBefore = r2(openItems.reduce((s, it) => s + Math.max(0, parseFloat(it.amount) - parseFloat(it.paid_amount || 0)), 0));
+    const openDebtBefore = r2(Math.max(0, parseFloat(prevTotalDebt || 0) - scheduledBefore));
+    let rem = r2(Math.max(0, settled - openDebtBefore));
+    if (rem <= 0.001) return { applied: 0, settledNumbers: [] };
+
+    const appliedTotal = rem;
+    const settledNumbers = [];
+    const touchedPlans = new Set();
+
+    for (const it of openItems) {
+      if (rem <= 0.001) break;
+      const itemRem = r2(Math.max(0, parseFloat(it.amount) - parseFloat(it.paid_amount || 0)));
+      if (itemRem <= 0.001) continue;
+      const take = Math.min(itemRem, rem);
+      const newPaid = r2(parseFloat(it.paid_amount || 0) + take);
+      const isPaid = newPaid >= parseFloat(it.amount) - 0.01;
+      await dbClient.query(
+        `UPDATE installment_items
+         SET paid_amount = $1,
+             status = $2,
+             paid_at = CASE WHEN $2 = 'paid' THEN NOW() ELSE paid_at END,
+             wallet_code = COALESCE($3, wallet_code)
+         WHERE id = $4`,
+        [newPaid, isPaid ? 'paid' : 'partial', walletCode, it.id]
+      );
+      settledNumbers.push(`#${it.installment_number}`);
+      touchedPlans.add(it.plan_id);
+      rem = r2(rem - take);
+    }
+
+    for (const pid of touchedPlans) {
+      const { rows: [chk] } = await dbClient.query(
+        `SELECT COUNT(*) AS cnt FROM installment_items WHERE plan_id = $1 AND status IN ('pending', 'partial')`,
+        [pid]
+      );
+      if (parseInt(chk?.cnt || 0, 10) === 0) {
+        await dbClient.query(`UPDATE installment_plans SET status = 'completed' WHERE id = $1`, [pid]);
+      }
+    }
+
+    return { applied: r2(appliedTotal - rem), settledNumbers };
+  } catch (err) {
+    console.warn('[syncInstallmentsOnDebtPayment Warning]:', err.message);
+    return { applied: 0, settledNumbers: [] };
+  }
+}
+
 async function syncInstallmentsOnSaleDelete(dbClient, { saleId }) {
   if (!saleId) return;
   try {
@@ -1098,6 +1158,7 @@ module.exports = {
   computeScheduledDebtSummary,
   allocateFifoOpenSales,
   syncInstallmentsOnReturn,
+  syncInstallmentsOnDebtPayment,
   syncInstallmentsOnSaleDelete,
   registerInstallmentRoutes,
 };

@@ -35,6 +35,7 @@ const {
   computeDeferredProfitSummary,
   computeScheduledDebtSummary,
   syncInstallmentsOnReturn,
+  syncInstallmentsOnDebtPayment,
   syncInstallmentsOnSaleDelete,
   registerInstallmentRoutes,
 } = require('./installment-routes');
@@ -4969,6 +4970,15 @@ app.post(`${BASE}/api/customers/:cid/pay`, async (req, res) => {
       [totalSettled, cid]
     );
 
+    // 1b. Auto-sync scheduled installments oldest-first (after covering any open unscheduled debt first)
+    const dominantWallet = instaAmt > 0 ? 'instapay' : (vodaAmt > 0 ? 'vodafone_cash' : 'cashier_drawer');
+    const instSync = await syncInstallmentsOnDebtPayment(posDb, {
+      customerId: cid,
+      totalSettled,
+      prevTotalDebt: parseFloat(custRow?.total_debt || 0),
+      walletCode: dominantWallet,
+    });
+
     // 2. Allocate to open invoices (oldest first FIFO) & compute exact realized profit on settled portions
     let totalRealizedProfit = 0;
     if (allocations && allocations.length > 0) {
@@ -5089,6 +5099,8 @@ app.post(`${BASE}/api/customers/:cid/pay`, async (req, res) => {
       remaining_debt: r2(updatedDebtRow?.total_debt || 0),
       customer_name: custRow?.name || '',
       customer_phone: custRow?.phone || '',
+      installments_applied: instSync?.applied || 0,
+      installments_settled: instSync?.settledNumbers || [],
       manual_debts_cleared: clearedCount,
       message: clearedCount > 0
         ? `تم تسجيل العملية${discAmt > 0 ? ` (شامل خصم ${discAmt} ج)` : ''} وتصفية ${clearedCount} سلفة تلقائياً لوصول الدين لصفر!`
