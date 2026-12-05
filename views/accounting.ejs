@@ -300,6 +300,14 @@
     </div>
   </div>
 
+  <div id="c-deferred-profit-bar" class="bg-amber-50/80 border border-amber-200 rounded-2xl px-5 py-3 flex items-center justify-between flex-wrap gap-2 text-sm">
+    <div>
+      <span class="font-bold text-amber-900">الأرباح المؤجلة (تحت التحصيل عند الدكاترة)</span>
+      <span class="text-xs text-amber-700 block">أرباح فواتير الآجل والأقساط غير المحصّلة بعد — تدخل أرباحك الفعلية تلقائياً عند السداد (الأقدم فالأحدث)</span>
+    </div>
+    <span id="c-deferred-profit-val" class="font-black text-amber-800 text-lg">0.00 ج</span>
+  </div>
+
   <div id="c-refunds-bar" class="hidden bg-orange-50 border border-orange-200 rounded-2xl px-5 py-3 flex items-center justify-between text-sm">
     <span class="font-semibold text-orange-700">إجمالي المردودات (مخصومة من الإيراد)</span>
     <span id="c-refunds-val" class="font-black text-orange-700 text-base">0.00</span>
@@ -720,6 +728,9 @@ function renderSummaryCards() {
     refundsBar.classList.add("hidden");
     refundsNote.classList.add("hidden");
   }
+
+  const defEl = document.getElementById("c-deferred-profit-val");
+  if (defEl) defEl.textContent = `${parseFloat(d.deferred_profit || 0).toLocaleString('ar-EG', {minimumFractionDigits: 2, maximumFractionDigits: 2})} ج`;
 
   const netVal = parseFloat(d.net_profit || 0);
   const netEl = document.getElementById("c-net");

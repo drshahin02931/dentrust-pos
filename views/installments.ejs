@@ -1,0 +1,352 @@
+<%- include('partials/header', Object.assign({pageTitle: 'الأقساط والتحصيل'}, locals)) %>
+<div class="space-y-5">
+  <div class="flex items-center justify-between flex-wrap gap-3">
+    <div>
+      <h1 class="text-2xl font-extrabold text-[#252D73]">الأقساط والتحصيل</h1>
+      <p class="text-xs text-slate-500 mt-0.5">متابعة مواعيد الأقساط، التحصيل الكلي والجزئي، التأجيل، وإيصالات الواتساب (الربح يُحتسب فعلياً عند التحصيل الأقدم فالأحدث)</p>
+    </div>
+    <div class="flex items-center gap-2">
+      <a href="<%= base %>/customers" class="dt-btn-secondary text-xs px-3.5 py-2">جدولة آجل دكتور</a>
+      <button onclick="loadInstallmentsDashboard()" class="dt-btn-primary text-xs px-4 py-2">تحديث</button>
+    </div>
+  </div>
+
+  <!-- 4 KPI Cards -->
+  <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+    <div onclick="setFilter('today')" class="cursor-pointer bg-white rounded-2xl border border-[#DDD3C0] shadow-sm p-4 hover:border-[#252D73] transition-all">
+      <div class="text-xs font-bold text-slate-500">مستحق اليوم</div>
+      <div id="kpiTodayAmt" class="text-2xl font-black text-[#252D73] mt-1">—</div>
+      <div id="kpiTodayCnt" class="text-[11px] text-slate-500 mt-0.5">0 قسط</div>
+    </div>
+    <div onclick="setFilter('overdue')" class="cursor-pointer bg-white rounded-2xl border border-[#C81D25]/40 shadow-sm p-4 hover:border-[#C81D25] transition-all">
+      <div class="text-xs font-extrabold text-[#C81D25]">⚠️ أقساط متأخرة</div>
+      <div id="kpiOverdueAmt" class="text-2xl font-black text-[#C81D25] mt-1">—</div>
+      <div id="kpiOverdueCnt" class="text-[11px] text-red-700 font-semibold mt-0.5">0 قسط</div>
+    </div>
+    <div onclick="setFilter('upcoming48')" class="cursor-pointer bg-white rounded-2xl border border-amber-300 shadow-sm p-4 hover:border-amber-500 transition-all">
+      <div class="text-xs font-bold text-amber-800">مستحق خلال 48 ساعة</div>
+      <div id="kpi48Amt" class="text-2xl font-black text-amber-700 mt-1">—</div>
+      <div id="kpi48Cnt" class="text-[11px] text-amber-700 mt-0.5">0 قسط</div>
+    </div>
+    <div onclick="setFilter('active')" class="cursor-pointer bg-white rounded-2xl border border-[#DDD3C0] shadow-sm p-4 hover:border-[#252D73] transition-all">
+      <div class="text-xs font-bold text-slate-500">إجمالي الأقساط المتبقية</div>
+      <div id="kpiRemAmt" class="text-2xl font-black text-slate-900 mt-1">—</div>
+      <div id="kpiRemCnt" class="text-[11px] text-slate-500 mt-0.5">0 قسط نشط</div>
+    </div>
+  </div>
+
+  <!-- Filters + Search -->
+  <div class="bg-white rounded-2xl border border-[#DDD3C0] p-3.5 flex flex-wrap items-center gap-2 justify-between">
+    <div class="flex flex-wrap items-center gap-1.5" id="filterPills">
+      <button data-f="active" onclick="setFilter('active')" class="flt-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-[#252D73] text-white">النشطة</button>
+      <button data-f="overdue" onclick="setFilter('overdue')" class="flt-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700">⚠️ المتأخرة</button>
+      <button data-f="today" onclick="setFilter('today')" class="flt-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700">اليوم</button>
+      <button data-f="upcoming48" onclick="setFilter('upcoming48')" class="flt-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700">خلال 48 ساعة</button>
+      <button data-f="paid" onclick="setFilter('paid')" class="flt-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700">المدفوعة</button>
+      <button data-f="all" onclick="setFilter('all')" class="flt-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700">الكل</button>
+    </div>
+    <input id="instSearch" type="text" oninput="debounceLoad()" placeholder="ابحث باسم الدكتور أو رقم الهاتف..."
+      class="w-full sm:w-64 border border-slate-200 rounded-xl px-3 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-[#252D73]/25"/>
+  </div>
+
+  <!-- Table -->
+  <div class="bg-white rounded-2xl border border-[#DDD3C0] shadow-sm overflow-x-auto">
+    <table class="w-full text-sm">
+      <thead class="bg-[#F6F2E9] border-b border-[#DDD3C0]">
+        <tr class="text-right text-slate-700 font-bold text-xs">
+          <th class="px-4 py-3">الدكتور</th>
+          <th class="px-4 py-3">القسط</th>
+          <th class="px-4 py-3">الاستحقاق</th>
+          <th class="px-4 py-3">المبلغ / المتبقي</th>
+          <th class="px-4 py-3">الحالة</th>
+          <th class="px-4 py-3 text-left">إجراءات</th>
+        </tr>
+      </thead>
+      <tbody id="instTableBody" class="divide-y divide-slate-100"></tbody>
+    </table>
+    <div id="instEmpty" class="hidden text-center text-slate-400 py-12 text-sm">لا توجد أقساط مطابقة لهذا الفلتر</div>
+  </div>
+</div>
+
+<!-- Collect Modal -->
+<div id="pageCollectModal" class="hidden fixed inset-0 bg-black/45 flex items-center justify-center z-50 p-4">
+  <div class="bg-white rounded-2xl w-full max-w-sm shadow-2xl p-5 space-y-3.5">
+    <div class="flex items-center justify-between border-b pb-3">
+      <h3 id="pc-title" class="font-extrabold text-[#252D73] text-base">تحصيل قسط</h3>
+      <button onclick="document.getElementById('pageCollectModal').classList.add('hidden')" class="text-slate-400 text-2xl leading-none">×</button>
+    </div>
+    <input type="hidden" id="pc-item-id"/>
+    <div class="space-y-3 text-xs">
+      <div id="pc-doc" class="font-bold text-slate-700 bg-[#F6F2E9] px-3 py-2 rounded-xl"></div>
+      <div>
+        <label class="font-bold text-slate-600 block mb-1">المبلغ المحصّل (كلي أو جزئي)</label>
+        <input id="pc-amount" type="number" step="0.01" class="w-full border rounded-xl px-3 py-2 text-sm font-black"/>
+      </div>
+      <div>
+        <label class="font-bold text-slate-600 block mb-1">طريقة الاستلام / المحفظة</label>
+        <select id="pc-wallet" class="w-full border rounded-xl px-3 py-2 bg-white">
+          <option value="cashier_drawer">درج الكاشير (نقدي)</option>
+          <option value="instapay">InstaPay</option>
+          <option value="vodafone_cash">Vodafone Cash</option>
+          <option value="main_safe">الخزنة الكبرى</option>
+        </select>
+      </div>
+      <div>
+        <label class="font-bold text-slate-600 block mb-1">ملاحظة</label>
+        <input id="pc-note" type="text" class="w-full border rounded-xl px-3 py-2"/>
+      </div>
+    </div>
+    <div class="flex gap-2 pt-1">
+      <button onclick="submitPageCollect()" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 rounded-xl text-sm">تأكيد التحصيل</button>
+      <button onclick="document.getElementById('pageCollectModal').classList.add('hidden')" class="px-4 bg-slate-100 text-slate-700 font-bold py-2.5 rounded-xl text-sm">إلغاء</button>
+    </div>
+  </div>
+</div>
+
+<!-- Reschedule Modal -->
+<div id="pageRescheduleModal" class="hidden fixed inset-0 bg-black/45 flex items-center justify-center z-50 p-4">
+  <div class="bg-white rounded-2xl w-full max-w-sm shadow-2xl p-5 space-y-3.5">
+    <div class="flex items-center justify-between border-b pb-3">
+      <h3 class="font-extrabold text-[#252D73] text-base">تأجيل موعد القسط</h3>
+      <button onclick="document.getElementById('pageRescheduleModal').classList.add('hidden')" class="text-slate-400 text-2xl leading-none">×</button>
+    </div>
+    <input type="hidden" id="pr-item-id"/>
+    <div class="space-y-3 text-xs">
+      <div>
+        <label class="font-bold text-slate-600 block mb-1">تاريخ الاستحقاق الجديد</label>
+        <input id="pr-date" type="date" class="w-full border rounded-xl px-3 py-2 font-bold"/>
+      </div>
+      <div>
+        <label class="font-bold text-slate-600 block mb-1">سبب التأجيل</label>
+        <input id="pr-reason" type="text" placeholder="مثال: طلب الدكتور التأجيل أسبوع" class="w-full border rounded-xl px-3 py-2"/>
+      </div>
+    </div>
+    <div class="flex gap-2 pt-1">
+      <button onclick="submitPageReschedule()" class="flex-1 bg-amber-600 hover:bg-amber-700 text-white font-bold py-2.5 rounded-xl text-sm">حفظ التأجيل</button>
+      <button onclick="document.getElementById('pageRescheduleModal').classList.add('hidden')" class="px-4 bg-slate-100 text-slate-700 font-bold py-2.5 rounded-xl text-sm">إلغاء</button>
+    </div>
+  </div>
+</div>
+
+<!-- WhatsApp Receipt Modal -->
+<div id="pageWaReceiptModal" class="hidden fixed inset-0 bg-black/45 flex items-center justify-center z-50 p-4">
+  <div class="bg-white rounded-2xl w-full max-w-md shadow-2xl p-5 space-y-3.5">
+    <div class="flex items-center justify-between border-b pb-3">
+      <h3 id="pwr-title" class="font-extrabold text-emerald-700 text-base">تم التحصيل بنجاح</h3>
+      <button onclick="document.getElementById('pageWaReceiptModal').classList.add('hidden')" class="text-slate-400 text-2xl leading-none">×</button>
+    </div>
+    <div id="pwr-profit" class="text-xs font-bold text-[#252D73] bg-[#F6F2E9] rounded-xl px-3 py-2"></div>
+    <textarea id="pwr-text" rows="6" class="w-full border rounded-xl p-3 text-xs leading-relaxed bg-slate-50"></textarea>
+    <div class="flex gap-2">
+      <button onclick="sendPageReceiptWa()" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 rounded-xl text-sm">إرسال الإيصال عبر واتساب</button>
+      <button onclick="document.getElementById('pageWaReceiptModal').classList.add('hidden')" class="px-4 bg-slate-100 text-slate-700 font-bold py-2.5 rounded-xl text-sm">إغلاق</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const BASE = "<%- base %>";
+const CAN_MANAGE = <%= typeof canManageInstallments !== 'undefined' && canManageInstallments ? 'true' : 'false' %>;
+let _curFilter = 'active';
+let _searchTimer = null;
+let _pageReceiptPhone = '';
+
+function fmtEgp(n) {
+  return (parseFloat(n) || 0).toLocaleString('ar-EG', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+}
+
+function cleanWaPhone(raw) {
+  let s = String(raw || '').replace(/[^0-9]/g, '');
+  if (!s) return '';
+  if (s.startsWith('0020')) s = s.substring(2);
+  else if (s.startsWith('020')) s = s.substring(1);
+  else if (s.startsWith('01')) s = '20' + s.substring(1);
+  else if (s.startsWith('1') && s.length === 10) s = '20' + s;
+  return s;
+}
+
+function setFilter(f) {
+  _curFilter = f;
+  document.querySelectorAll('.flt-btn').forEach(b => {
+    const active = b.getAttribute('data-f') === f;
+    b.className = 'flt-btn px-3 py-1.5 rounded-xl text-xs font-bold ' + (active ? 'bg-[#252D73] text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200');
+  });
+  loadInstallmentsDashboard();
+}
+
+function debounceLoad() {
+  clearTimeout(_searchTimer);
+  _searchTimer = setTimeout(loadInstallmentsDashboard, 250);
+}
+
+async function loadInstallmentsDashboard() {
+  const q = encodeURIComponent(document.getElementById('instSearch').value.trim());
+  const res = await fetch(`${BASE}/api/installments/dashboard?filter=${_curFilter}&q=${q}`);
+  const data = await res.json();
+  if (!res.ok) { alert(data.error || 'تعذر تحميل الأقساط'); return; }
+  const k = data.kpis || {};
+  document.getElementById('kpiTodayAmt').textContent = fmtEgp(k.due_today_amount) + ' ج';
+  document.getElementById('kpiTodayCnt').textContent = `${k.due_today_count || 0} قسط`;
+  document.getElementById('kpiOverdueAmt').textContent = fmtEgp(k.overdue_amount) + ' ج';
+  document.getElementById('kpiOverdueCnt').textContent = `${k.overdue_count || 0} قسط متأخر`;
+  document.getElementById('kpi48Amt').textContent = fmtEgp(k.due_48h_amount) + ' ج';
+  document.getElementById('kpi48Cnt').textContent = `${k.due_48h_count || 0} قسط`;
+  document.getElementById('kpiRemAmt').textContent = fmtEgp(k.total_remaining_amount) + ' ج';
+  document.getElementById('kpiRemCnt').textContent = `${k.total_active_count || 0} قسط نشط`;
+
+  const tbody = document.getElementById('instTableBody');
+  const empty = document.getElementById('instEmpty');
+  const items = data.items || [];
+  if (!items.length) {
+    tbody.innerHTML = '';
+    empty.classList.remove('hidden');
+    return;
+  }
+  empty.classList.add('hidden');
+  const todayStr = new Date().toISOString().slice(0, 10);
+  const plus2 = new Date(Date.now() + 2 * 86400000).toISOString().slice(0, 10);
+
+  tbody.innerHTML = items.map(it => {
+    const rem = Math.max(0, Math.round((parseFloat(it.amount) - parseFloat(it.paid_amount || 0)) * 100) / 100);
+    const isPaid = it.status === 'paid';
+    const isOverdue = !isPaid && it.due_date_str < todayStr;
+    const isToday = !isPaid && it.due_date_str === todayStr;
+    const isSoon = !isPaid && it.due_date_str > todayStr && it.due_date_str <= plus2;
+    const badge = isPaid
+      ? '<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700">مدفوع</span>'
+      : isOverdue
+        ? '<span class="text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-red-100 text-[#C81D25]">⚠️ متأخر</span>'
+        : isToday
+          ? '<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">اليوم</span>'
+          : isSoon
+            ? '<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-blue-100 text-[#252D73]">خلال 48 ساعة</span>'
+            : '<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">قادم</span>';
+    const safeName = String(it.customer_name || '').replace(/'/g, "\\'");
+    const safePhone = String(it.customer_phone || '').replace(/'/g, "\\'");
+    return `
+      <tr class="hover:bg-[#F6F2E9]/50 ${isOverdue ? 'bg-red-50/40' : ''}">
+        <td class="px-4 py-3">
+          <div class="font-bold text-slate-900">${it.customer_name}</div>
+          <div class="text-[11px] text-slate-500 font-mono">${it.customer_phone || '—'}</div>
+          ${it.customer_reschedule_total > 0 ? `<span class="text-[10px] bg-amber-50 text-amber-800 border border-amber-200 px-1.5 py-0.5 rounded font-bold">إجمالي تأجيلات: ${it.customer_reschedule_total}</span>` : ''}
+        </td>
+        <td class="px-4 py-3">
+          <div class="font-extrabold text-[#252D73]">قسط #${it.installment_number} / ${it.installment_count}</div>
+          <div class="text-[11px] text-slate-500">${it.plan_type === 'debt_schedule' ? 'جدولة آجل سابق' : (it.sale_id ? 'فاتورة #' + it.sale_id : 'خطة تقسيط')}</div>
+        </td>
+        <td class="px-4 py-3">
+          <div class="font-mono font-bold text-slate-800">${it.due_date_str}</div>
+          ${it.reschedule_reason ? `<div class="text-[10px] text-amber-800 mt-0.5">${it.reschedule_reason}</div>` : ''}
+        </td>
+        <td class="px-4 py-3">
+          <div class="font-black text-slate-900">${fmtEgp(it.amount)} ج</div>
+          ${!isPaid && it.paid_amount > 0 ? `<div class="text-[11px] text-emerald-700 font-bold">مسدد ${fmtEgp(it.paid_amount)} • متبقي ${fmtEgp(rem)} ج</div>` : ''}
+        </td>
+        <td class="px-4 py-3">${badge}</td>
+        <td class="px-4 py-3 text-left">
+          <div class="flex items-center gap-1.5 justify-end flex-wrap">
+            ${!isPaid ? `
+              <button onclick="openPageCollect(${it.id}, '${safeName}', ${it.installment_number}, ${rem})" class="text-xs bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-2.5 py-1.5 rounded-lg">تحصيل</button>
+              ${CAN_MANAGE ? `<button onclick="openPageReschedule(${it.id}, '${it.due_date_str}')" class="text-xs bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 font-bold px-2.5 py-1.5 rounded-lg">تأجيل</button>` : ''}
+              <button onclick="sendReminder('${safeName}', '${safePhone}', ${it.installment_number}, ${rem}, '${it.due_date_str}')" class="text-xs bg-white hover:bg-slate-50 text-emerald-700 border border-emerald-300 font-bold px-2.5 py-1.5 rounded-lg">واتساب</button>
+            ` : '<span class="text-xs text-slate-400">مكتمل ✓</span>'}
+          </div>
+        </td>
+      </tr>`;
+  }).join('');
+}
+
+function openPageCollect(id, name, num, rem) {
+  document.getElementById('pc-item-id').value = id;
+  document.getElementById('pc-title').textContent = `تحصيل قسط #${num}`;
+  document.getElementById('pc-doc').textContent = `الدكتور: ${name}`;
+  document.getElementById('pc-amount').value = rem;
+  document.getElementById('pc-amount').max = rem;
+  document.getElementById('pc-note').value = '';
+  document.getElementById('pageCollectModal').classList.remove('hidden');
+}
+
+async function submitPageCollect() {
+  const id = document.getElementById('pc-item-id').value;
+  const res = await fetch(`${BASE}/api/installments/${id}/collect`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      amount: parseFloat(document.getElementById('pc-amount').value || 0),
+      wallet_code: document.getElementById('pc-wallet').value,
+      note: document.getElementById('pc-note').value.trim(),
+    })
+  });
+  const data = await res.json();
+  if (!res.ok) { alert(data.error || 'فشل التحصيل'); return; }
+  document.getElementById('pageCollectModal').classList.add('hidden');
+  loadInstallmentsDashboard();
+
+  const todayStr = new Date().toLocaleDateString('ar-EG');
+  let msg = `مرحباً دكتور ${data.customer_name}\n` +
+    `إيصال استلام قسط من DenTrust (${todayStr}):\n\n` +
+    `تم استلام قسط #${data.installment_number} بقيمة: ${fmtEgp(data.paid_amount)} ج.م\n` +
+    `المتبقي من إجمالي المديونية: ${fmtEgp(data.remaining_debt)} ج.م\n`;
+  if (data.next_installment) {
+    msg += `القسط القادم (#${data.next_installment.number}): ${fmtEgp(data.next_installment.amount)} ج.م بتاريخ ${data.next_installment.due_date}\n`;
+  }
+  msg += `\nشكراً لتعاملكم مع DenTrust.`;
+
+  _pageReceiptPhone = data.customer_phone || '';
+  document.getElementById('pwr-title').textContent = `تم تحصيل قسط #${data.installment_number} بنجاح`;
+  document.getElementById('pwr-profit').textContent = data.realized_profit > 0 ? `الربح المحصّل فعلياً: ${fmtEgp(data.realized_profit)} ج.م` : 'تم تسجيل التحصيل في الخزنة';
+  document.getElementById('pwr-text').value = msg;
+  document.getElementById('pageWaReceiptModal').classList.remove('hidden');
+}
+
+function sendPageReceiptWa() {
+  let p = cleanWaPhone(_pageReceiptPhone);
+  if (!p) {
+    const inp = prompt('أدخل رقم واتساب الدكتور:');
+    if (!inp) return;
+    p = cleanWaPhone(inp);
+  }
+  window.open(`https://wa.me/${p}?text=${encodeURIComponent(document.getElementById('pwr-text').value.trim())}`, '_blank');
+}
+
+function openPageReschedule(id, oldDate) {
+  document.getElementById('pr-item-id').value = id;
+  document.getElementById('pr-date').value = oldDate;
+  document.getElementById('pr-reason').value = '';
+  document.getElementById('pageRescheduleModal').classList.remove('hidden');
+}
+
+async function submitPageReschedule() {
+  const id = document.getElementById('pr-item-id').value;
+  const res = await fetch(`${BASE}/api/installments/${id}/reschedule`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      due_date: document.getElementById('pr-date').value,
+      reason: document.getElementById('pr-reason').value.trim(),
+    })
+  });
+  const data = await res.json();
+  if (!res.ok) { alert(data.error || 'فشل التأجيل'); return; }
+  document.getElementById('pageRescheduleModal').classList.add('hidden');
+  loadInstallmentsDashboard();
+}
+
+function sendReminder(name, phone, num, amt, dueDate) {
+  let p = cleanWaPhone(phone);
+  if (!p) {
+    const inp = prompt('أدخل رقم واتساب الدكتور:');
+    if (!inp) return;
+    p = cleanWaPhone(inp);
+  }
+  const msg = `مرحباً دكتور ${name}\n` +
+    `تذكير ودي من DenTrust بموعد قسط #${num} بقيمة ${fmtEgp(amt)} ج.م المستحق بتاريخ ${dueDate}.\n\n` +
+    `للدفع عبر InstaPay:\nhttps://ipn.eg/S/ahlamanwar72/instapay/6n0ojI\nahlamanwar72@instapay\n\n` +
+    `سعداء بخدمتكم دائماً.`;
+  window.open(`https://wa.me/${p}?text=${encodeURIComponent(msg)}`, '_blank');
+}
+
+loadInstallmentsDashboard();
+</script>
+</main>
+<%- include('partials/footer', locals) %>

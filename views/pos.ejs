@@ -102,21 +102,61 @@
     <div class="bg-white rounded-2xl shadow-sm border p-4 space-y-4">
       <h3 class="font-bold text-gray-700 text-lg" data-ar="الدفع" data-en="Payment">الدفع</h3>
 
-      <!-- Level 1: كاش / آجل فقط -->
+      <!-- Level 1: كاش / آجل / أقساط -->
       <div>
         <label class="text-xs font-semibold text-slate-500 block mb-2">نوع الدفع</label>
-        <div class="grid grid-cols-2 gap-2">
+        <div class="grid grid-cols-3 gap-2">
           <button onclick="setPaymentType('cash')" id="ptype-cash"
-            class="ptype-btn border-2 border-emerald-500 bg-emerald-50 text-emerald-700 rounded-xl py-3 text-sm font-bold min-h-[46px] flex items-center justify-center gap-2">
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01M18 12h.01"/></svg>
+            class="ptype-btn border-2 border-emerald-500 bg-emerald-50 text-emerald-700 rounded-xl py-3 text-sm font-bold min-h-[46px] flex items-center justify-center gap-1.5">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01M18 12h.01"/></svg>
             <span>كاش</span>
           </button>
           <button onclick="setPaymentType('credit')" id="ptype-credit"
-            class="ptype-btn border-2 border-slate-200 text-slate-600 rounded-xl py-3 text-sm font-bold hover:border-amber-400 min-h-[46px] flex items-center justify-center gap-2">
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+            class="ptype-btn border-2 border-slate-200 text-slate-600 rounded-xl py-3 text-sm font-bold hover:border-amber-400 min-h-[46px] flex items-center justify-center gap-1.5">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
             <span>آجل</span>
           </button>
+          <button onclick="setPaymentType('installment')" id="ptype-installment"
+            class="ptype-btn border-2 border-slate-200 text-slate-600 rounded-xl py-3 text-sm font-bold hover:border-indigo-400 min-h-[46px] flex items-center justify-center gap-1.5">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+            <span>أقساط</span>
+          </button>
         </div>
+      </div>
+
+      <!-- Installment Plan Setup (shown when paymentType === 'installment') -->
+      <div id="installmentSetupBox" class="hidden rounded-xl border border-[#252D73]/25 bg-[#F6F2E9] p-3 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-extrabold text-[#252D73]">إعداد خطة الأقساط</span>
+          <span class="text-[11px] text-slate-500">المقدم يدخل من خانات الدفع بالأسفل</span>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="text-[11px] font-semibold text-slate-600 block mb-1">عدد الأقساط</label>
+            <input id="instCountInput" type="number" min="1" max="60" value="3" oninput="updatePaymentCalculations()"
+              class="w-full border border-slate-200 bg-white rounded-lg px-2.5 py-1.5 text-xs font-bold text-center focus:outline-none focus:ring-2 focus:ring-[#252D73]/30"/>
+          </div>
+          <div>
+            <label class="text-[11px] font-semibold text-slate-600 block mb-1">دورية السداد</label>
+            <select id="instFreqSelect" onchange="updatePaymentCalculations()"
+              class="w-full border border-slate-200 bg-white rounded-lg px-2 py-1.5 text-xs font-semibold focus:outline-none">
+              <option value="monthly">شهري</option>
+              <option value="biweekly">كل أسبوعين</option>
+              <option value="weekly">أسبوعي</option>
+            </select>
+          </div>
+          <div>
+            <label class="text-[11px] font-semibold text-slate-600 block mb-1">تاريخ أول قسط</label>
+            <input id="instFirstDateInput" type="date" onchange="updatePaymentCalculations()"
+              class="w-full border border-slate-200 bg-white rounded-lg px-2 py-1.5 text-xs font-semibold focus:outline-none"/>
+          </div>
+          <div>
+            <label class="text-[11px] font-semibold text-slate-600 block mb-1">مصاريف تقسيط (اختياري)</label>
+            <input id="instFeeInput" type="number" min="0" step="0.5" value="0" oninput="updatePaymentCalculations()"
+              class="w-full border border-slate-200 bg-white rounded-lg px-2.5 py-1.5 text-xs font-bold text-center focus:outline-none"/>
+          </div>
+        </div>
+        <div id="instPreviewList" class="bg-white rounded-lg border border-slate-200 p-2 max-h-28 overflow-y-auto text-[11px] space-y-1"></div>
       </div>
 
       <!-- Level 2: نقدي / انستا باي / فودافون كاش (cash only) -->
@@ -162,6 +202,16 @@
           <select id="customerSelect" onchange="onCustomerSelectChange()" class="w-full border rounded-xl px-3 py-2 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-blue-200">
             <option value="" data-ar="-- اختر عميل (اختياري) --" data-en="-- Select customer (optional) --">-- اختر عميل (اختياري) --</option>
           </select>
+
+          <!-- Credit Limit Warning Banner (Alert Only — No Forced Cash / No Phantom Treasury) -->
+          <div id="creditLimitWarnBox" class="hidden rounded-xl border border-[#C81D25]/40 bg-red-50 p-2.5 text-xs space-y-1">
+            <div class="font-extrabold text-[#C81D25] flex items-center justify-between gap-2">
+              <span>⚠️ الدكتور وصل للحد الائتماني</span>
+              <span id="clWarnRatio" class="font-mono text-[11px] bg-white px-2 py-0.5 rounded border border-red-200"></span>
+            </div>
+            <div id="clWarnDetails" class="text-[11px] text-red-900 leading-relaxed"></div>
+            <div class="text-[10px] text-slate-600">سيتم إدراج تنبيه سداد 20% من إجمالي المديونية في رسالة الواتساب فقط (بدون تعديل الخزنة أو الفاتورة المطبوعة).</div>
+          </div>
 
           <!-- Customer Points & Gift Redemption Box -->
           <div id="customerPointsBox" class="hidden bg-gradient-to-r from-amber-50 to-emerald-50 border border-amber-200 rounded-xl p-2.5 space-y-1.5 shadow-2xs">
@@ -812,6 +862,7 @@ function onCustomerSelectChange() {
     codeBadge.classList.add("hidden");
     clinicBox.classList.add("hidden");
     if (ptsBox) ptsBox.classList.add("hidden");
+    if (typeof updatePosCreditLimitWarning === "function") updatePosCreditLimitWarning(null);
     return;
   }
 
@@ -865,6 +916,7 @@ function onCustomerSelectChange() {
   } else {
     clinicBox.classList.add("hidden");
   }
+  if (typeof updatePosCreditLimitWarning === "function") updatePosCreditLimitWarning(computePosPaymentState());
 }
 
 // ── Delivery vs Pickup Mode ──────────────────────────────────────────────────
@@ -1889,13 +1941,15 @@ function computePosPaymentState() {
   }
 
   let effectivePaid = r2p(cash + insta + vodaNet);
+  const instFee = paymentType === "installment" ? Math.max(0, parseFloat(document.getElementById("instFeeInput")?.value || 0)) : 0;
+  const grandTotal = r2p(total + instFee);
   let remDebt = 0;
   let change = 0;
-  if (paymentType === "credit" || anyEntered) {
-    if (effectivePaid < total - 0.01) remDebt = r2p(total - effectivePaid);
-    else if (effectivePaid > total + 0.01) change = r2p(effectivePaid - total);
+  if (paymentType === "credit" || paymentType === "installment" || anyEntered) {
+    if (effectivePaid < grandTotal - 0.01) remDebt = r2p(grandTotal - effectivePaid);
+    else if (effectivePaid > grandTotal + 0.01) change = r2p(effectivePaid - grandTotal);
   }
-  return { total, cash, insta, vodaGross, vodaNet, vodaFee, effectivePaid, remDebt, change, anyEntered, neededBeforeVoda };
+  return { total: grandTotal, baseTotal: total, instFee, cash, insta, vodaGross, vodaNet, vodaFee, effectivePaid, remDebt, change, anyEntered, neededBeforeVoda };
 }
 
 function updatePaymentCalculations() {
@@ -1960,14 +2014,76 @@ function updatePaymentCalculations() {
     shortBox.classList.add("hidden");
   }
 
-  // Require customer automatically if any remainder goes to credit
-  const needsCust = paymentType === "credit" || st.remDebt > 0.01;
+  // Require customer automatically if any remainder goes to credit or installment
+  const needsCust = paymentType === "credit" || paymentType === "installment" || st.remDebt > 0.01;
   document.getElementById("customerRequired").classList.toggle("hidden", !needsCust);
   document.getElementById("customerOptional").classList.toggle("hidden", needsCust);
   const firstOpt = document.getElementById("customerSelect").options[0];
   if (firstOpt) firstOpt.textContent = needsCust ? "-- اختر عميل --" : "-- اختر عميل (اختياري) --";
 
+  updatePosInstallmentPreview(st);
+  updatePosCreditLimitWarning(st);
+
   if (typeof updateExpectedPointsInPos === "function") updateExpectedPointsInPos();
+}
+
+function addPosIntervalDate(baseStr, step, freq) {
+  const b = baseStr ? new Date(baseStr + 'T00:00:00') : new Date();
+  if (isNaN(b.getTime())) return new Date().toISOString().slice(0, 10);
+  const d = new Date(b.getTime());
+  if (freq === 'weekly') d.setDate(d.getDate() + step * 7);
+  else if (freq === 'biweekly') d.setDate(d.getDate() + step * 14);
+  else d.setMonth(d.getMonth() + step);
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+
+function updatePosInstallmentPreview(st) {
+  const box = document.getElementById("installmentSetupBox");
+  const list = document.getElementById("instPreviewList");
+  if (!box || !list) return;
+  if (paymentType !== "installment") return;
+  const firstInput = document.getElementById("instFirstDateInput");
+  if (firstInput && !firstInput.value) {
+    firstInput.value = addPosIntervalDate(new Date().toISOString().slice(0, 10), 1, 'monthly');
+  }
+  const n = Math.max(1, Math.min(60, parseInt(document.getElementById("instCountInput")?.value || "3", 10)));
+  const freq = document.getElementById("instFreqSelect")?.value || "monthly";
+  const start = firstInput?.value || addPosIntervalDate(new Date().toISOString().slice(0, 10), 1, freq);
+  const financed = Math.max(0, st.remDebt);
+  if (financed <= 0.01) {
+    list.innerHTML = '<div class="text-emerald-700 font-semibold text-center py-1">تم سداد المبلغ بالكامل كمقدم</div>';
+    return;
+  }
+  const baseAmt = Math.floor((financed / n) * 100) / 100;
+  let acc = 0;
+  const rows = [];
+  for (let i = 0; i < n; i++) {
+    const amt = i === n - 1 ? Math.round((financed - acc) * 100) / 100 : baseAmt;
+    acc = Math.round((acc + amt) * 100) / 100;
+    const dt = addPosIntervalDate(start, i, freq);
+    rows.push(`<div class="flex items-center justify-between py-0.5 border-b border-slate-100 last:border-0"><span class="font-bold text-[#252D73]">قسط #${i + 1}</span><span class="text-slate-500 font-mono">${dt}</span><span class="font-extrabold text-slate-800">${amt.toLocaleString('ar-EG')} ج</span></div>`);
+  }
+  list.innerHTML = rows.join('');
+}
+
+function updatePosCreditLimitWarning(st) {
+  const box = document.getElementById("creditLimitWarnBox");
+  if (!box) return;
+  const cid = parseInt(document.getElementById("customerSelect")?.value || "0", 10);
+  const cust = cid ? (customers || []).find(c => c.id === cid) : null;
+  const limit = parseFloat(cust?.credit_limit || 0);
+  const curDebt = parseFloat(cust?.total_debt || 0);
+  const projected = curDebt + (st ? st.remDebt : 0);
+  if (!cust || limit <= 0 || (curDebt < limit && projected <= limit)) {
+    box.classList.add("hidden");
+    return;
+  }
+  const twentyPct = Math.round(curDebt * 0.20 * 100) / 100;
+  document.getElementById("clWarnRatio").textContent = `${curDebt.toLocaleString('ar-EG')} / ${limit.toLocaleString('ar-EG')} ج`;
+  document.getElementById("clWarnDetails").innerHTML =
+    `إجمالي الدين الحالي: <b>${curDebt.toLocaleString('ar-EG')} ج</b> (الحد: ${limit.toLocaleString('ar-EG')} ج)` +
+    (twentyPct > 0 ? `<br/>مطلوب <b>20% من إجمالي الدين</b> في رسالة الواتساب: <b class="text-[#C81D25]">${twentyPct.toLocaleString('ar-EG')} ج</b>` : '');
+  box.classList.remove("hidden");
 }
 
 function fillVodafoneRemaining() {
@@ -2100,11 +2216,18 @@ function setPaymentType(type) {
     (type==="cash" ? "border-green-500 bg-green-50 text-green-700" : "border-gray-200 text-gray-500 hover:border-green-400");
   document.getElementById("ptype-credit").className = `ptype-btn border-2 rounded-xl py-3 text-sm font-bold transition-all min-h-[46px] flex items-center justify-center gap-1.5 ` +
     (type==="credit" ? "border-orange-500 bg-orange-50 text-orange-700" : "border-gray-200 text-gray-500 hover:border-orange-400");
+  const pInstBtn = document.getElementById("ptype-installment");
+  if (pInstBtn) {
+    pInstBtn.className = `ptype-btn border-2 rounded-xl py-3 text-sm font-bold transition-all min-h-[46px] flex items-center justify-center gap-1.5 ` +
+      (type==="installment" ? "border-[#252D73] bg-[#252D73]/10 text-[#252D73]" : "border-gray-200 text-gray-500 hover:border-indigo-400");
+  }
 
-  const isCredit = type === "credit";
-  document.getElementById("subMethodSection").classList.toggle("hidden", isCredit);
+  const isDeferred = type === "credit" || type === "installment";
+  document.getElementById("subMethodSection").classList.toggle("hidden", isDeferred);
+  const instBox = document.getElementById("installmentSetupBox");
+  if (instBox) instBox.classList.toggle("hidden", type !== "installment");
   const lbl = document.getElementById("cashReceivedLabel");
-  if (lbl) lbl.textContent = isCredit ? "مقدم مستلم (الباقي آجل تلقائياً)" : "الزبون دفع كام؟ (وزّع براحتك)";
+  if (lbl) lbl.textContent = type === "installment" ? "مقدم الأقساط (اختياري — الباقي يُقسَّط)" : (type === "credit" ? "مقدم مستلم (الباقي آجل تلقائياً)" : "الزبون دفع كام؟ (وزّع براحتك)");
   updatePaymentCalculations();
 }
 
@@ -2134,7 +2257,8 @@ async function checkout() {
       : Math.min(promoBase, _appliedPromo.discount_amount);
   }
   const delivery = (_currentDeliveryMode === 'delivery') ? (parseFloat(document.getElementById("deliveryInput").value) || 0) : 0;
-  const total = Math.max(0, subtotal - discAmt) + delivery;
+  const instFeeVal = paymentType === "installment" ? Math.max(0, parseFloat(document.getElementById("instFeeInput")?.value || 0)) : 0;
+  const total = Math.max(0, subtotal - discAmt) + delivery + instFeeVal;
   const customerId = document.getElementById("customerSelect").value || null;
   const customerName = null;
 
@@ -2144,8 +2268,35 @@ async function checkout() {
   let changeDue = null;
   let paymentSplitData = null;
   let vodafoneFee = 0;
+  let installmentPlanPayload = undefined;
 
-  if (paymentType === "credit" || st.remDebt > 0.01) {
+  if (paymentType === "installment") {
+    if (!customerId) {
+      alert("البيع بالتقسيط يتطلب اختيار اسم الدكتور أولاً");
+      return;
+    }
+    if (st.remDebt <= 0.01) {
+      alert("المبلغ مسدد بالكامل كمقدم — استخدم وضع الكاش بدلاً من الأقساط");
+      return;
+    }
+    method = "installment";
+    amountReceived = st.effectivePaid > 0 ? st.effectivePaid : 0;
+    vodafoneFee = st.vodaFee;
+    paymentSplitData = {
+      cash: st.cash,
+      instapay: st.insta,
+      vodafone: st.vodaNet,
+      vodafone_gross: st.vodaGross,
+      vodafone_fee: st.vodaFee,
+      credit: st.remDebt
+    };
+    installmentPlanPayload = {
+      count: Math.max(1, parseInt(document.getElementById("instCountInput")?.value || "3", 10)),
+      frequency: document.getElementById("instFreqSelect")?.value || "monthly",
+      first_due_date: document.getElementById("instFirstDateInput")?.value || null,
+      fee_amount: instFeeVal,
+    };
+  } else if (paymentType === "credit" || st.remDebt > 0.01) {
     if (!customerId) {
       alert(st.remDebt > 0.01
         ? `المتبقي (${st.remDebt.toFixed(2)} ج) هيروح آجل — اختار اسم الدكتور أولاً`
@@ -2231,7 +2382,8 @@ async function checkout() {
       clinic_address: selectedAddress,
       courier_id: selectedCourierId || undefined,
       promo_code: _appliedPromo ? _appliedPromo.code : undefined,
-      redeemed_points: redeemedPointsTotal > 0 ? redeemedPointsTotal : undefined
+      redeemed_points: redeemedPointsTotal > 0 ? redeemedPointsTotal : undefined,
+      installment_plan: installmentPlanPayload
     })
   });
   const data = await res.json();
@@ -2244,7 +2396,7 @@ async function checkout() {
     customerName: customerName,
     total: total,
     method: method,
-    amountReceived: (amountReceived != null ? amountReceived : (method === 'credit' ? 0 : total)),
+    amountReceived: (amountReceived != null ? amountReceived : (method === 'credit' || method === 'installment' ? 0 : total)),
     delivery: delivery,
     discount: discAmt,
     paymentSplit: paymentSplitData,
@@ -2253,7 +2405,8 @@ async function checkout() {
     clinicAddress: selectedAddress,
     courierName: data.courier_name || null,
     courierPhone: data.courier_phone || null,
-    trackingToken: data.tracking_token || null
+    trackingToken: data.tracking_token || null,
+    installmentItems: Array.isArray(data.installment_items) ? data.installment_items : []
   };
 
   // ── Update in-memory product list so variant picker shows fresh stock ───────
@@ -2287,7 +2440,7 @@ async function checkout() {
     }
   });
 
-  const payLabel = method==="credit" ? "آجل" : method==="instapay" ? "InstaPay" : method==="vodafone" ? "Vodafone Cash" : method==="split" ? "دفع متعدد" : "نقدي";
+  const payLabel = method==="installment" ? "أقساط" : method==="credit" ? "آجل" : method==="instapay" ? "InstaPay" : method==="vodafone" ? "Vodafone Cash" : method==="split" ? "دفع متعدد" : "نقدي";
   document.getElementById("successInvoiceNum").textContent = `فاتورة رقم #${lastSaleId}`;
   document.getElementById("successTotal").textContent = total.toFixed(2) + " جنيه";
   document.getElementById("successPayMethod").textContent = payLabel;
@@ -2354,10 +2507,13 @@ function sendInvoiceWhatsAppFromPos() {
 
   const rawPaid = s.method === 'vodafone'
     ? total
-    : parseFloat(s.amountReceived != null ? s.amountReceived : (s.method === 'credit' ? 0 : total));
+    : parseFloat(s.amountReceived != null ? s.amountReceived : (s.method === 'credit' || s.method === 'installment' ? 0 : total));
   const remaining = Math.max(0, Math.round((total - rawPaid) * 100) / 100);
   const paid = Math.min(total, rawPaid);
   const prevDebt = parseFloat(cust.total_debt || 0);
+  const creditLimit = parseFloat(cust.credit_limit || 0);
+  const hitCreditLimit = creditLimit > 0 && (prevDebt >= creditLimit || (prevDebt + remaining) > creditLimit);
+  const twentyPctOldDebt = hitCreditLimit && prevDebt > 0 ? Math.round(prevDebt * 0.20 * 100) / 100 : 0;
 
   const fmtEg = (n) => parseFloat(n || 0).toLocaleString('ar-EG', {minimumFractionDigits: 0, maximumFractionDigits: 2});
   const paidLabel = s.method === 'vodafone'
@@ -2438,6 +2594,21 @@ function sendInvoiceWhatsAppFromPos() {
   const now = new Date();
   const dateStr = now.toLocaleDateString('ar-EG') + ' - ' + now.toLocaleTimeString('ar-EG', {hour:'2-digit', minute:'2-digit'});
 
+  let installmentSection = '';
+  if (s.method === 'installment' && Array.isArray(s.installmentItems) && s.installmentItems.length > 0) {
+    installmentSection = `\nجدول الأقساط (${s.installmentItems.length} قسط):\n` +
+      s.installmentItems.map(it => `- قسط #${it.installment_number}: ${fmtEg(it.amount)} ج.م — يستحق بتاريخ ${String(it.due_date || '').slice(0, 10)}`).join('\n') + '\n';
+  }
+
+  let creditLimitSection = '';
+  if (hitCreditLimit) {
+    const requiredNow = Math.round((total + twentyPctOldDebt) * 100) / 100;
+    creditLimitSection = `\n⚠️ تنبيه الحد الائتماني:\n` +
+      `تم الوصول للحد الائتماني للحساب (${fmtEg(creditLimit)} ج.م).\n` +
+      `لتأكيد خروج الأوردر، يرجى تحويل قيمة الأوردر (${fmtEg(total)} ج.م)` +
+      (twentyPctOldDebt > 0 ? ` + 20% من إجمالي المديونية (${fmtEg(twentyPctOldDebt)} ج.م) = إجمالي المطلوب الآن: ${fmtEg(requiredNow)} ج.م.\n` : `.\n`);
+  }
+
   const msg = `مرحباً دكتور ${doctorName} \n` +
     `تم إصدار فاتورة طلبك بنجاح من DenTrust!\n\n` +
     `فاتورة رقم: #${s.saleId}\n` +
@@ -2448,6 +2619,8 @@ function sendInvoiceWhatsAppFromPos() {
     `إجمالي الفاتورة: ${fmtEg(total)} ج.م\n` +
     `${paidLabel}: ${fmtEg(paid)} ج.م\n` +
     `${vodaFeeSection}` +
+    `${installmentSection}` +
+    `${creditLimitSection}` +
     `${debtSection}\n` +
     `رابط الفاتورة الإلكترونية للطباعة والعرض:\n` +
     `${invoiceUrl}\n\n` +

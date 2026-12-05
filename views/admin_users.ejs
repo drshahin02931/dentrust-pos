@@ -84,6 +84,15 @@
           <label class="flex items-center gap-2 bg-purple-50 rounded-xl px-3 py-2.5 cursor-pointer hover:bg-purple-100 border border-purple-100 col-span-2">
             <input type="checkbox" id="p-reviews" class="rounded"/> <span class="text-sm font-medium text-purple-800">التقييمات وإرسال برومو الواتساب (+ إشعاراتها)</span>
           </label>
+          <label class="flex items-center gap-2 bg-indigo-50 rounded-xl px-3 py-2.5 cursor-pointer hover:bg-indigo-100 border border-indigo-200">
+            <input type="checkbox" id="p-installments" class="rounded"/> <span class="text-sm font-medium text-[#252D73]">الأقساط والتحصيل</span>
+          </label>
+          <label class="flex items-center gap-2 bg-indigo-50 rounded-xl px-3 py-2.5 cursor-pointer hover:bg-indigo-100 border border-indigo-200">
+            <input type="checkbox" id="p-installments_manage" class="rounded"/> <span class="text-sm font-medium text-[#252D73]">جدولة وتأجيل الأقساط</span>
+          </label>
+          <label class="flex items-center gap-2 bg-red-50 rounded-xl px-3 py-2.5 cursor-pointer hover:bg-red-100 border border-red-200 col-span-2">
+            <input type="checkbox" id="p-credit_limit_edit" class="rounded"/> <span class="text-sm font-medium text-[#C81D25]">تعديل الحد الائتماني للعملاء (Credit Limit)</span>
+          </label>
         </div>
       </div>
 
@@ -98,8 +107,8 @@
 </div>
 <script>
 const BASE = "<%- base %>";
-const PERM_KEYS = ["pos","inventory","expiry","customers","accounting","reports","doctor_profits","invoices","edit_prices","process_returns","reviews"];
-const PERM_LABELS = { pos:"نقطة البيع", inventory:"المخزون", expiry:"الصلاحية", customers:"العملاء", accounting:"المحاسبة والخزنة", reports:"التقارير اليومية", doctor_profits:"ربح الدكاترة", invoices:"الفواتير", edit_prices:"تعديل الأسعار", process_returns:"المردودات", reviews:"التقييمات والبرومو" };
+const PERM_KEYS = ["pos","inventory","expiry","customers","installments","installments_manage","credit_limit_edit","accounting","reports","doctor_profits","invoices","edit_prices","process_returns","reviews"];
+const PERM_LABELS = { pos:"نقطة البيع", inventory:"المخزون", expiry:"الصلاحية", customers:"العملاء", installments:"الأقساط والتحصيل", installments_manage:"جدولة وتأجيل الأقساط", credit_limit_edit:"تعديل الحد الائتماني", accounting:"المحاسبة والخزنة", reports:"التقارير اليومية", doctor_profits:"ربح الدكاترة", invoices:"الفواتير", edit_prices:"تعديل الأسعار", process_returns:"المردودات", reviews:"التقييمات والبرومو" };
 
 async function loadUsers() {
   const res = await fetch(`${BASE}/api/users`);

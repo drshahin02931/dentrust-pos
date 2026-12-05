@@ -472,6 +472,15 @@
         <span class="sb-lbl">العملاء</span>
       </a>
       <% } %>
+      <% if (!currentUser || isMgr || (typeof userPerms !== 'undefined' && (userPerms.installments !== false || userPerms.installments_manage))) { %>
+      <a href="<%= base %>/installments" class="sb-link <%= reqPath.includes('/installments') ? 'active' : '' %>" title="الأقساط والتحصيل">
+        <span class="sb-ico relative">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+          <span id="installmentsBadge" class="hidden absolute -top-1.5 -right-1.5 bg-[#C81D25] text-white font-bold rounded-full text-[9px] min-w-[15px] h-[15px] px-1 flex items-center justify-center"></span>
+        </span>
+        <span class="sb-lbl">الأقساط والتحصيل</span>
+      </a>
+      <% } %>
 
       <div class="sb-sec-title">المخزون والمنتجات</div>
       <% if (!currentUser || (typeof userPerms !== 'undefined' && userPerms.inventory !== false)) { %>
@@ -1018,6 +1027,15 @@
     window.alert = function(msg) {
       try { window.dtToast(msg); } catch(_) { window._nativeAlert(msg); }
     };
+    (function refreshInstallmentsSidebarBadge() {
+      var el = document.getElementById('installmentsBadge');
+      if (!el) return;
+      fetch((window.BASE || '<%= base %>') + '/api/installments/badge').then(function(r){ return r.json(); }).then(function(d){
+        var tot = parseInt((d && d.total) || 0, 10);
+        if (tot > 0) { el.textContent = tot > 99 ? '99+' : String(tot); el.classList.remove('hidden'); }
+        else { el.classList.add('hidden'); }
+      }).catch(function(){});
+    })();
   })();
   </script>
 

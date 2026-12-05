@@ -152,9 +152,21 @@ function parseSaleWalletBreakdown(sale) {
     entries.push({ wallet: 'vodafone_cash', amount: r2(total + vodaFee), vodafoneFee: vodaFee });
   } else if (method === 'instapay') {
     entries.push({ wallet: 'instapay', amount: total, vodafoneFee: 0 });
-  } else if (method === 'credit') {
-    const rec = r2(sale.amount_received || 0);
-    if (rec > 0) entries.push({ wallet: 'cashier_drawer', amount: rec, vodafoneFee: 0 });
+  } else if (method === 'credit' || method === 'installment') {
+    const cash = r2(sp.cash || 0);
+    const insta = r2(sp.instapay || 0);
+    const vodaBase = r2(sp.vodafone || sp.vodafone_cash || 0);
+    const vodaFee = r2(sp.vodafone_fee != null ? sp.vodafone_fee : (vodaBase > 0 ? vodaBase * 0.01 : 0));
+    if (cash > 0) entries.push({ wallet: 'cashier_drawer', amount: cash, vodafoneFee: 0 });
+    if (insta > 0) entries.push({ wallet: 'instapay', amount: insta, vodafoneFee: 0 });
+    if (vodaBase > 0) entries.push({ wallet: 'vodafone_cash', amount: r2(vodaBase + vodaFee), vodafoneFee: vodaFee });
+    if (cash + insta + vodaBase === 0) {
+      const rec = r2(sale.amount_received || 0);
+      if (rec > 0) {
+        const w = normalizeWalletCode(sp.down_wallet || sp.wallet || 'cashier_drawer');
+        entries.push({ wallet: w, amount: rec, vodafoneFee: 0 });
+      }
+    }
   } else {
     if (total > 0) entries.push({ wallet: 'cashier_drawer', amount: total, vodafoneFee: 0 });
   }
@@ -208,9 +220,12 @@ async function recordReturnToTreasury(dbClient, { sale, returnId, refundAmount, 
   const refund = r2(refundAmount);
   if (refund <= 0) return;
   const method = String(sale.payment_method || 'cash').toLowerCase();
-  // Pure unpaid credit return reduces customer debt, not cash in drawer
-  if (method === 'credit' && !sale.credit_paid && r2(sale.paid_amount || 0) <= 0 && r2(sale.amount_received || 0) <= 0) {
-    return;
+  // Pure unpaid credit/installment return reduces customer debt, not cash in drawer
+  if ((method === 'credit' || method === 'installment') && !sale.credit_paid) {
+    const origDebt = Math.max(0, r2(sale.total_amount || 0) - r2(sale.amount_received || 0) - r2(sale.paid_amount || 0));
+    if (origDebt >= refund - 0.01 || (r2(sale.paid_amount || 0) <= 0 && r2(sale.amount_received || 0) <= 0)) {
+      return;
+    }
   }
   let wallet = 'cashier_drawer';
   let vodaFee = 0;

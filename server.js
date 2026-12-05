@@ -19,6 +19,7 @@ const { EGYPT_GOVERNORATES, normalizeArabicText, parseEgyptianAddress, normalize
 const { processAndUploadProductImage } = require('./image-uploader');
 const { registerCourierRoutes, sendCourierPush, resolveCoordsFromAddressText } = require('./courier-routes');
 const {
+  normalizeWalletCode,
   ensureTreasuryTables,
   recordTreasuryTx,
   recordSaleToTreasury,
@@ -28,6 +29,15 @@ const {
   recordCustomerPaymentToTreasury,
   registerTreasuryRoutes,
 } = require('./treasury-routes');
+const {
+  ensureInstallmentTables,
+  createInstallmentPlanTx,
+  computeDeferredProfitSummary,
+  computeScheduledDebtSummary,
+  syncInstallmentsOnReturn,
+  syncInstallmentsOnSaleDelete,
+  registerInstallmentRoutes,
+} = require('./installment-routes');
 
 const BASE = (process.env.BASE_PATH || '').replace(/\/$/, '');
 const PORT = parseInt(process.env.PORT || '5000', 10);
@@ -209,6 +219,9 @@ async function renderPage(req, res, view, extra = {}) {
     isMgr: isMgr(req),
     canEditPrices: hasPerm(req, 'edit_prices'),
     canReturn: hasPerm(req, 'process_returns'),
+    canInstallments: isMgr(req) || hasPerm(req, 'installments') || hasPerm(req, 'installments_manage') || hasPerm(req, 'customers'),
+    canManageInstallments: isMgr(req) || hasPerm(req, 'installments_manage'),
+    canEditCreditLimit: isMgr(req) || hasPerm(req, 'credit_limit_edit'),
     userPerms: perms,
     settings,
     ...extra,
@@ -2544,7 +2557,33 @@ app.post(`${BASE}/api/sales`, async (req, res) => {
       lowStockItemIds.push(item.product_id);
     }
     const effCustId = customerId ? parseInt(customerId, 10) : null;
-    if (method === 'credit' && effCustId) {
+    let createdInstallmentPlan = null;
+    if (method === 'installment') {
+      if (!effCustId) {
+        await client.query('ROLLBACK');
+        return res.status(400).json({ error: 'البيع بالتقسيط يتطلب اختيار دكتور مسجل في النظام' });
+      }
+      const debtAmount = r2(Math.max(0, total - (amtReceived || 0)));
+      if (debtAmount > 0) {
+        await client.query('UPDATE customers SET total_debt = COALESCE(total_debt, 0) + $1 WHERE id=$2', [debtAmount, effCustId]);
+        await ensureInstallmentTables(posDb);
+        const ipCfg = d.installment_plan || {};
+        createdInstallmentPlan = await createInstallmentPlanTx(client, {
+          customerId: effCustId,
+          saleId,
+          planType: 'sale',
+          principalAmount: r2(total - parseFloat(ipCfg.fee_amount || 0)),
+          downPayment: r2(amtReceived || 0),
+          feeAmount: r2(ipCfg.fee_amount || 0),
+          frequency: ipCfg.frequency || 'monthly',
+          count: parseInt(ipCfg.count || 3, 10),
+          firstDueDate: ipCfg.first_due_date || null,
+          customItems: Array.isArray(ipCfg.custom_items) ? ipCfg.custom_items : null,
+          notes: ipCfg.notes || `فاتورة تقسيط #${saleId}`,
+          createdBy: req.session?.username || 'الكاشير',
+        });
+      }
+    } else if (method === 'credit' && effCustId) {
       const debtAmount = total - (amtReceived || 0);
       if (debtAmount > 0) await client.query('UPDATE customers SET total_debt = total_debt + $1 WHERE id=$2', [debtAmount, effCustId]);
     } else if (method === 'split' && effCustId && d.payment_split) {
@@ -2555,11 +2594,11 @@ app.post(`${BASE}/api/sales`, async (req, res) => {
     // Deduct redeemed loyalty points if cashier redeemed gifts on this sale
     const redeemedPts = parseInt(d.redeemed_points || 0, 10);
 
-    // 💎 Loyalty Points: awarded ONLY on 100% paid sales (credit or split with debt = 0 points)
+    // 💎 Loyalty Points: awarded ONLY on 100% paid sales (credit/installment or split with debt = 0 points)
     // Calculated ONLY on non-wholesale items net of discount, excluding delivery fees.
     // Promo code or gift redemption => 0 new points.
     // In-store POS sales do NOT credit points automatically: a 30-day QR claim token is saved on the invoice!
-    const isCreditSale = method === 'credit' || (method === 'split' && parseFloat(d.payment_split?.credit || 0) > 0);
+    const isCreditSale = method === 'credit' || method === 'installment' || (method === 'split' && parseFloat(d.payment_split?.credit || 0) > 0);
     let earnedPoints = 0;
     let qrClaimToken = null;
     if (!isCreditSale) {
@@ -2702,6 +2741,8 @@ app.post(`${BASE}/api/sales`, async (req, res) => {
       courier_id: assignedCourierInfo?.id || null,
       courier_name: assignedCourierInfo?.name || null,
       courier_phone: assignedCourierInfo?.phone || null,
+      installment_plan: createdInstallmentPlan ? createdInstallmentPlan.plan : null,
+      installment_items: createdInstallmentPlan ? createdInstallmentPlan.items : [],
     });
   } catch (err) {
     await client.query('ROLLBACK').catch(() => {});
@@ -3037,17 +3078,18 @@ app.delete(`${BASE}/api/sales/:sid`, async (req, res) => {
         notes: `استرجاع رصيد تلقائي عند حذف الفاتورة`
       }).catch(() => {});
     }
-    if (sale.customer_id && ['credit','split'].includes(sale.payment_method) && !sale.credit_paid) {
+    if (sale.customer_id && ['credit','split','installment'].includes(sale.payment_method) && !sale.credit_paid) {
       const { rows: [rr] } = await posDb.query("SELECT COALESCE(SUM(total_refund),0) AS t FROM returns WHERE sale_id=$1", [sid]);
       let netDebt;
       if (sale.payment_method === 'split') {
         const sp = JSON.parse(sale.payment_split || '{}');
         netDebt = Math.max(0, parseFloat(sp.credit || 0) - parseFloat(rr?.t || 0));
       } else {
-        netDebt = Math.max(0, parseFloat(sale.total_amount) - parseFloat(sale.amount_received || 0) - parseFloat(rr?.t || 0));
+        netDebt = Math.max(0, parseFloat(sale.total_amount) - parseFloat(sale.amount_received || 0) - parseFloat(sale.paid_amount || 0) - parseFloat(rr?.t || 0));
       }
       if (netDebt > 0) await posDb.query('UPDATE customers SET total_debt = GREATEST(0, total_debt - $1) WHERE id=$2', [netDebt, sale.customer_id]);
     }
+    await syncInstallmentsOnSaleDelete(posDb, { saleId: sid });
     // Delete expenses associated with returns of this sale
     try {
       const { rows: saleReturns } = await posDb.query('SELECT id, total_refund FROM returns WHERE sale_id=$1', [sid]);
@@ -3112,6 +3154,7 @@ app.delete(`${BASE}/api/sales/:sid`, async (req, res) => {
 
 app.get(`${BASE}/api/customers`, async (req, res) => {
   try {
+    await ensureInstallmentTables(posDb);
     const { rows } = await posDb.query(`
       SELECT c.*,
         COALESCE(SUM(CASE WHEN s.payment_method != 'refund' THEN s.total_amount ELSE 0 END), 0) AS total_purchases
@@ -3120,8 +3163,30 @@ app.get(`${BASE}/api/customers`, async (req, res) => {
       GROUP BY c.id
       ORDER BY total_purchases DESC, c.name ASC
     `);
-    res.json(rows);
-  } catch (err) { res.status(500).json({ error: 'خطأ داخلي' }); }
+    const [schedSum, defSum] = await Promise.all([
+      computeScheduledDebtSummary(posDb),
+      computeDeferredProfitSummary(posDb),
+    ]);
+    const enriched = rows.map(c => {
+      const totalDebt = r2(c.total_debt || 0);
+      const sInfo = schedSum.byCustomer[c.id] || { scheduled_debt: 0, active_count: 0, overdue_count: 0, overdue_amount: 0, reschedule_total: 0, next_due_date: null };
+      const scheduledDebt = r2(Math.min(totalDebt, sInfo.scheduled_debt));
+      const openDebt = r2(Math.max(0, totalDebt - scheduledDebt));
+      return {
+        ...c,
+        credit_limit: r2(c.credit_limit || 0),
+        scheduled_debt: scheduledDebt,
+        open_debt: openDebt,
+        deferred_profit: r2(defSum.byCustomer[c.id] || 0),
+        installment_active_count: sInfo.active_count,
+        installment_overdue_count: sInfo.overdue_count,
+        installment_overdue_amount: sInfo.overdue_amount,
+        installment_reschedule_total: sInfo.reschedule_total,
+        next_installment_due: sInfo.next_due_date,
+      };
+    });
+    res.json(enriched);
+  } catch (err) { console.error('[GET /api/customers Error]:', err); res.status(500).json({ error: 'خطأ داخلي' }); }
 });
 
 async function generateUniqueBarcode(clientOrDb) {
@@ -4896,10 +4961,13 @@ app.post(`${BASE}/api/customers/:cid/pay`, async (req, res) => {
   const allocations = Array.isArray(d.allocations) ? d.allocations : null;
 
   try {
-    const { rows: [custRow] } = await posDb.query('SELECT id, name, COALESCE(total_debt, 0) AS total_debt FROM customers WHERE id=$1', [cid]);
+    const { rows: [custRow] } = await posDb.query('SELECT id, name, phone, COALESCE(total_debt, 0) AS total_debt FROM customers WHERE id=$1', [cid]);
 
     // 1. Update customer total debt (includes both paid money and settlement discount)
-    await posDb.query('UPDATE customers SET total_debt = GREATEST(0, COALESCE(total_debt, 0) - $1) WHERE id=$2', [totalSettled, cid]);
+    const { rows: [updatedDebtRow] } = await posDb.query(
+      'UPDATE customers SET total_debt = GREATEST(0, COALESCE(total_debt, 0) - $1) WHERE id=$2 RETURNING total_debt',
+      [totalSettled, cid]
+    );
 
     // 2. Allocate to open invoices (oldest first FIFO) & compute exact realized profit on settled portions
     let totalRealizedProfit = 0;
@@ -4933,7 +5001,7 @@ app.post(`${BASE}/api/customers/:cid/pay`, async (req, res) => {
         const { rows } = await posDb.query(
           `SELECT id, total_amount, amount_received, payment_method, payment_split, COALESCE(paid_amount, 0) as paid_amount
            FROM sales 
-           WHERE customer_id=$1 AND payment_method IN ('credit','split') AND (credit_paid::text NOT IN ('true', '1') OR credit_paid IS NULL)
+           WHERE customer_id=$1 AND payment_method IN ('credit','split','installment') AND (credit_paid::text NOT IN ('true', '1') OR credit_paid IS NULL)
            ORDER BY date ASC, id ASC`,
           [cid]
         );
@@ -5017,6 +5085,10 @@ app.post(`${BASE}/api/customers/:cid/pay`, async (req, res) => {
       realized_profit: r2(totalRealizedProfit),
       discount_amount: discAmt,
       total_settled: totalSettled,
+      paid_amount: paidAmount,
+      remaining_debt: r2(updatedDebtRow?.total_debt || 0),
+      customer_name: custRow?.name || '',
+      customer_phone: custRow?.phone || '',
       manual_debts_cleared: clearedCount,
       message: clearedCount > 0
         ? `تم تسجيل العملية${discAmt > 0 ? ` (شامل خصم ${discAmt} ج)` : ''} وتصفية ${clearedCount} سلفة تلقائياً لوصول الدين لصفر!`
@@ -5533,7 +5605,7 @@ function extractSaleCollectedParts(s) {
   const tot = parseFloat(s.total_amount || 0);
   const method = s.payment_method || 'cash';
   let cash = 0, visa = 0, instapay = 0, vodafone = 0, online = 0, creditUncollected = 0, collected = 0;
-  if (method === 'credit') {
+  if (method === 'credit' || method === 'installment') {
     if (s.payment_split) {
       try {
         const sp = JSON.parse(s.payment_split || '{}');
@@ -5743,12 +5815,17 @@ app.get(`${BASE}/api/reports/summary`, async (req, res) => {
       { payment_method: 'online', total: payOnline, label: '🌐 أونلاين' },
     ].filter(p => p.total > 0);
 
+    const defProfitSummary = await computeDeferredProfitSummary(posDb);
+    const totalDeferredProfit = r2(defProfitSummary.totalDeferredProfit || 0);
+
     // Return response with both bundles and top-level defaults
     res.json({
+      deferred_profit: totalDeferredProfit,
       accrual: {
         revenue: r2(rev), refunds: r2(refunds), net_revenue: r2(netRev),
         cost: r2(cost), gross_profit: r2(gross), expenses: r2(exp), extra_profit: r2(extraProfit), net_profit: r2(netProfit),
         debt_discounts: r2(debtDiscounts),
+        deferred_profit: totalDeferredProfit,
         sales_count: parseInt(sc.cnt, 10),
         payment_breakdown: payRows.map(r => ({ ...r, cnt: parseInt(r.cnt, 10), total: parseFloat(r.total || 0) })),
         cash_revenue: r2(payCash), instapay_revenue: r2(payInstapay), vodafone_revenue: r2(payVodafone),
@@ -5758,6 +5835,7 @@ app.get(`${BASE}/api/reports/summary`, async (req, res) => {
         cost: r2(Math.max(0, totalCashIn - cashGrossProfit)), gross_profit: r2(cashGrossProfit),
         expenses: r2(exp), extra_profit: r2(extraProfit), net_profit: r2(cashNetProfit),
         debt_discounts: r2(debtDiscounts),
+        deferred_profit: totalDeferredProfit,
         sales_cash_collected: r2(cashSalesCollected),
         debt_collected: r2(debtTotal),
         sales_count: parseInt(sc.cnt, 10),
@@ -7215,11 +7293,12 @@ app.post(`${BASE}/api/invoices/:sid/return`, async (req, res) => {
         notes: `مرتجع فاتورة: ${reason || 'بدون سبب'}`
       }, client);
     }
-    if (sale.customer_id && ['credit','split'].includes(sale.payment_method || '')) {
+    if (sale.customer_id && ['credit','split','installment'].includes(sale.payment_method || '')) {
       await client.query('UPDATE customers SET total_debt = GREATEST(0, total_debt - $1) WHERE id=$2', [totalRefund, sale.customer_id]);
+      await syncInstallmentsOnReturn(client, { saleId: sid, refundAmount: totalRefund });
     }
     // Adjust loyalty points proportionally when an eligible cash invoice has a return
-    if (parseInt(sale.points_earned || 0, 10) > 0 && !['credit','split'].includes(sale.payment_method || '')) {
+    if (parseInt(sale.points_earned || 0, 10) > 0 && !['credit','split','installment'].includes(sale.payment_method || '')) {
       try {
         const { rows: [allRet] } = await client.query('SELECT COALESCE(SUM(total_refund), 0) AS t FROM returns WHERE sale_id=$1', [sid]);
         const totalRetOnSale = parseFloat(allRet?.t || 0);
@@ -15104,6 +15183,20 @@ async function backfillHistoricalMovements(force = false) {
 // Register W5 Courier, Driver App & Live GPS Tracking Routes
 registerCourierRoutes(app, { posDb, BASE, isMgr, webCors, renderPage, getSettings, webpush });
 registerTreasuryRoutes(app, { posDb, BASE, isMgr, hasPerm, renderPage });
+registerInstallmentRoutes(app, {
+  posDb,
+  BASE,
+  isMgr,
+  hasPerm,
+  renderPage,
+  ensureTreasuryTables,
+  recordTreasuryTx,
+  normalizeWalletCode,
+  computeSaleProfitRatio,
+  safeUpdateSaleCreditStatus,
+  safeInsertCustomerPayment,
+  clearManualDebtsIfZero,
+});
 
 // ── Start Server ──────────────────────────────────────────────────────────────
 
