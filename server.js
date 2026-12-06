@@ -39,6 +39,7 @@ const {
   syncInstallmentsOnSaleDelete,
   registerInstallmentRoutes,
 } = require('./installment-routes');
+const { registerResearchRoutes } = require('./research-routes');
 
 const BASE = (process.env.BASE_PATH || '').replace(/\/$/, '');
 const PORT = parseInt(process.env.PORT || '5000', 10);
@@ -153,6 +154,7 @@ const OPEN_API = [
   '/api/customer/register',
   '/api/customer/login',
   '/api/customer/profile',
+  '/api/research',
   '/api/customer/change-password',
   '/api/customer/update-profile',
   '/api/customer/redeem',
@@ -15208,6 +15210,14 @@ registerInstallmentRoutes(app, {
   safeUpdateSaleCreditStatus,
   safeInsertCustomerPayment,
   clearManualDebtsIfZero,
+});
+registerResearchRoutes(app, {
+  posDb,
+  dentrustDb,
+  BASE,
+  webCors,
+  isMgr,
+  geminiApiKey: GEMINI_API_KEY,
 });
 
 // ── Start Server ──────────────────────────────────────────────────────────────
