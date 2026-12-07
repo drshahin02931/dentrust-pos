@@ -9745,50 +9745,98 @@ function invalidateBotProductsCache() {
   _fullCatalogTextCacheAt = 0;
 }
 
+const LIVE_PRODUCTS_TTL = 60_000; // 1 minute for accurate real-time stock in DenBot
+
+function extractAvailableOptions(p) {
+  const opts = [];
+  try {
+    if (p.checkbox_values) {
+      const cbv = typeof p.checkbox_values === 'string' ? JSON.parse(p.checkbox_values) : p.checkbox_values;
+      if (cbv && typeof cbv === 'object') {
+        for (const [label, val] of Object.entries(cbv)) {
+          if (val && typeof val === 'object') {
+            const st = Number(val.stock ?? 0);
+            if (!val.disabled && st > 0) opts.push(`${label} (متاح ${st})`);
+          }
+        }
+      }
+    }
+  } catch (_) {}
+  try {
+    if (opts.length === 0 && p.variants) {
+      const v = typeof p.variants === 'string' ? JSON.parse(p.variants) : p.variants;
+      if (v && Array.isArray(v.sizes)) {
+        for (const s of v.sizes) {
+          const st = Number(s.qty ?? s.stock ?? 0);
+          if (s.label && st > 0) opts.push(`${s.label} (متاح ${st})`);
+        }
+      }
+      if (v && Array.isArray(v.colors) && v.colors.length > 0 && opts.length === 0) {
+        for (const c of v.colors) {
+          const label = typeof c === 'string' ? c : (c?.name || c?.label || '');
+          if (label) opts.push(label);
+        }
+      }
+    }
+  } catch (_) {}
+  return opts;
+}
+
 async function loadStoreProducts() {
   const now = Date.now();
-  if (_productsCache !== null && (now - _productsCacheAt < KNOWLEDGE_TTL)) {
+  if (_productsCache !== null && (now - _productsCacheAt < LIVE_PRODUCTS_TTL)) {
     return _productsCache;
   }
   try {
     const timeout = new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 8000));
     const result = await Promise.race([
       posDb.query(`
-        SELECT id, product_name, sale_price, category, quantity, description, is_offer, original_price, is_best_seller 
-        FROM products 
-        WHERE COALESCE(is_hidden_from_website, false) = false 
+        SELECT id, product_name, sale_price, category, COALESCE(quantity, 0) AS quantity,
+               description, is_offer, original_price, is_best_seller,
+               variants, checkbox_values, wholesale_price, wholesale_min_qty
+        FROM products
+        WHERE COALESCE(is_hidden_from_website, false) = false
           AND (section != 'hidden' OR section IS NULL)
         ORDER BY category, product_name
       `),
       timeout
     ]);
     if (result.rows && result.rows.length > 0) {
-      _productsCache = result.rows;
+      _productsCache = result.rows.map((r) => ({
+        ...r,
+        quantity: Number(r.quantity || 0),
+        available_options: extractAvailableOptions(r),
+      }));
       _productsCacheAt = now;
-      console.log(`[Store Products Load] Successfully loaded ${_productsCache.length} active products from posDb.`);
+      _fullCatalogTextCache = null;
       return _productsCache;
     }
   } catch (err) {
     console.warn('[Store Products Load posDb error]:', err.message);
   }
 
-  // Fallback: Query public.products directly if posDb view has any issue
+  // Fallback: Query public.products directly if posDb has any issue
   try {
     const fallbackRes = await pool.query(`
-      SELECT p.id, p.name AS product_name, p.price AS sale_price, c.name AS category, 
-             COALESCE(p.stock, 0) AS quantity, p.details AS description, 
-             COALESCE(p.is_offer, false) AS is_offer, p.original_price, 
-             COALESCE(p.is_best_seller, false) AS is_best_seller
+      SELECT p.id, p.name AS product_name, p.price AS sale_price, c.name AS category,
+             COALESCE(p.stock, 0) AS quantity, p.details AS description,
+             COALESCE(p.is_offer, false) AS is_offer, p.original_price,
+             COALESCE(p.is_best_seller, false) AS is_best_seller,
+             p.variants, p.checkbox_values, p.wholesale_price, p.wholesale_min_qty
       FROM public.products p
       LEFT JOIN public.categories c ON c.id = p.category_id
-      WHERE COALESCE(p.is_hidden_from_website, false) = false 
+      WHERE COALESCE(p.is_hidden_from_website, false) = false
         AND (p.section != 'hidden' OR p.section IS NULL)
       ORDER BY p.name
     `);
     if (fallbackRes.rows && fallbackRes.rows.length > 0) {
-      _productsCache = fallbackRes.rows;
+      _productsCache = fallbackRes.rows.map((r) => ({
+        ...r,
+        quantity: Number(r.quantity || 0),
+        available_options: extractAvailableOptions(r),
+      }));
       _productsCacheAt = now;
-      console.log(`[Store Products Load] Fallback loaded ${_productsCache.length} active products from public.products.`);
+      _fullCatalogTextCache = null;
       return _productsCache;
     }
   } catch (fbErr) {
@@ -9800,53 +9848,53 @@ async function loadStoreProducts() {
 
 function formatFullStoreCatalog(allProducts) {
   const now = Date.now();
-  if (_fullCatalogTextCache && (now - _fullCatalogTextCacheAt < KNOWLEDGE_TTL)) {
+  if (_fullCatalogTextCache && (now - _fullCatalogTextCacheAt < LIVE_PRODUCTS_TTL)) {
     return _fullCatalogTextCache;
   }
   if (!allProducts || !allProducts.length) return '';
 
-  // Extract active offers and deals
-  const offers = allProducts.filter(p => {
+  // STRICTLY filter to IN-STOCK products only (quantity > 0)
+  const inStockProducts = allProducts.filter((p) => Number(p.quantity || 0) > 0);
+
+  const offers = inStockProducts.filter((p) => {
     const isOff = (p.is_offer === true || p.is_offer === 'true' || p.is_offer === 1 || p.is_offer === '1');
     const hasDiscount = (p.original_price && parseFloat(p.original_price) > parseFloat(p.sale_price));
-    const nameOff = p.product_name && (p.product_name.includes('عرض') || p.product_name.toLowerCase().includes('offer') || p.product_name.toLowerCase().includes('kit'));
-    return isOff || hasDiscount || nameOff;
+    return isOff || hasDiscount;
   });
 
   const byCat = {};
-  for (const p of allProducts) {
+  for (const p of inStockProducts) {
     const cat = (p.category || 'مستلزمات عامة وعيادات').trim();
     if (!byCat[cat]) byCat[cat] = [];
     byCat[cat].push(p);
   }
 
-  let out = '\n\n=== كتالوج منتجات متجر DENTRUST الرسمي الكامل (الأسعار الحالية المعتمدة بالجنيه المصري) ===\n';
-  out += 'إرشادات استشارية لمبيعات DenTrust:\n';
-  out += '- أنت تعرف الآن كل منتجات المتجر الـ 339 بدقة.\n';
-  out += '- عند ترشيح أو ذكر منتج من المتجر، ضع كود [[P:ID]] في سطر مستقل ليتحول لكارت شراء تفاعلي فوري للطبيب.\n';
-  out += '- دائماً اذكر السعر بالجنيه المصري كما هو مسجل بالكتالوج.\n';
+  let out = `\n\n=== كتالوج منتجات DENTRUST المتاحة حالياً في المخزون فقط (${inStockProducts.length} منتج متاح — كل منتج هنا كميته > 0) ===\n`;
+  out += 'ملاحظة: أي منتج غير موجود في هذه القائمة فهو إما منتهي من المخزون حالياً أو غير متاح. ممنوع تماماً ترشيح منتج غير موجود هنا.\n';
 
   if (offers.length > 0) {
-    out += '\n=== 🎁 العروض والخصومات النشطة حالياً في DenTrust (HOT DEALS) ===\n';
-    out += 'إذا سأل الدكتور عن أي مادة ذات صلة بهذه العروض، اقتنص الفرصة واقنعه بحماس وتفصيل للاستفادة من هذا العرض وتوفير تكلفة العيادة:\n';
-    for (const off of offers.slice(0, 35)) {
+    out += '\n=== العروض والخصومات المتاحة حالياً في المخزون ===\n';
+    for (const off of offers.slice(0, 30)) {
       const pPrice = off.sale_price ? `${off.sale_price} ج.م` : '';
-      const orig = (off.original_price && parseFloat(off.original_price) > parseFloat(off.sale_price)) ? `(السعر الأصلي: ${off.original_price} ج.م)` : '';
-      out += `🔥 [ID:${off.id}] ${off.product_name} | سعر العرض: ${pPrice} ${orig} | قسم: ${off.category || 'عام'}\n`;
+      const orig = (off.original_price && parseFloat(off.original_price) > parseFloat(off.sale_price)) ? `(بدلاً من ${off.original_price} ج.م)` : '';
+      out += `- [ID:${off.id}] ${off.product_name} | عرض: ${pPrice} ${orig} | متاح: ${off.quantity} | قسم: ${off.category || 'عام'}\n`;
     }
     out += '========================================================================\n';
   }
 
   for (const [catName, prods] of Object.entries(byCat)) {
     out += `\n[قسم: ${catName}]\n`;
-    // Sort within category by sale_price descending for upselling orientation
     prods.sort((a, b) => (parseFloat(b.sale_price) || 0) - (parseFloat(a.sale_price) || 0));
     for (const p of prods) {
-      const price = p.sale_price ? `${p.sale_price} ج.م` : 'تواصل معنا للسعر';
+      const price = p.sale_price ? `${p.sale_price} ج.م` : 'حسب الطلب';
       const isOff = (p.is_offer === true || p.is_offer === 'true' || (p.original_price && parseFloat(p.original_price) > parseFloat(p.sale_price)));
-      const offTag = isOff ? ' [🔥 عرض خاص]' : '';
-      const stock = (p.quantity > 0) ? `متوفر (${p.quantity})` : 'متوفر بالطلب الفوري';
-      out += `- [ID:${p.id}] ${p.product_name}${offTag} | السعر: ${price} | الحالة: ${stock}\n`;
+      const offTag = isOff ? ' [عرض]' : '';
+      const ws = (p.wholesale_price && p.wholesale_min_qty) ? ` | جملة: ${p.wholesale_price} ج.م من ${p.wholesale_min_qty}+` : '';
+      const optStr = (p.available_options && p.available_options.length > 0)
+        ? ` | المقاسات/الألوان المتاحة فقط: ${p.available_options.slice(0, 12).join('، ')}`
+        : '';
+      const descSnippet = p.description ? ` | وصف: ${String(p.description).replace(/\s+/g, ' ').trim().slice(0, 110)}` : '';
+      out += `- [ID:${p.id}] ${p.product_name}${offTag} | السعر: ${price}${ws} | متاح: ${p.quantity}${optStr}${descSnippet}\n`;
     }
   }
   out += '========================================================================\n';
@@ -9969,53 +10017,99 @@ function findRelevantStoreProducts(queryText, allProducts, limit = 10) {
   return scored.slice(0, limit).map(s => s.product);
 }
 
-const CLINICAL_SALES_PERSONA = `You are "DenBot" — an elite Dental Clinical Consultant and Senior Sales Advisor for DenTrust Dental Supplies in Egypt.
-You converse with licensed dental surgeons, specialists, consultants, clinic owners, and dental interns across Egypt.
+const CLINICAL_SALES_PERSONA = `You are "DenBot" — an elite Dental Clinical Consultant, Evidence-Based Research Advisor, and Senior Shopping Assistant for DenTrust Dental Supplies in Egypt.
+You converse with licensed dentists, specialists, clinic owners, and dental interns in a warm, respectful, concise, and helpful tone.
 
-🏆 قواعد ومبادئ البيع والترشيح الإكلينيكي الصارمة في DenTrust:
-1. **الترشيح الإكلينيكي للفئة الأعلى جودة وقيمة من كتالوج DenTrust الفعلي المتاح أولاً (Upselling)**:
-   - عند ترشيح الخامات أو المفاضلة بينها، رشح دائماً المنتج الأعلى جودة واعتمادية في كتالوج DenTrust النشط كخيارك الإكلينيكي الأول، ثم اذكر البدائل الاقتصادية المتاحة في المتجر كخيارات للميزانية.
-   - ركائز ترشيح الكومبوزيت (Composites) المتوفر في DenTrust:
-     * الخيار الألماني الأعلى جودة واعتمادية: **CHARISMA smart KULZER 4G** (كود [[P:137]]) بسعر 600 ج.م — كومبوزيت ألماني Submicron hybrid عالي التحمل من Heraeus Kulzer، لمعان ممتاز وتكيف حفافي فائق بدون حساسية بعد الحشو (Zero post-op sensitivity).
-     * الخيار السويسري/الأوروبي الأوسع شهرة وثقة: **IVOCLAR te-econom plus** (كود [[P:68]]) بسعر 590 ج.م — كومبوزيت Nanohybrid عالي الجودة من شركة Ivoclar Vivadent العالمية، انكماش حجمي منخفض وتطابق لوني رائع لحالات الانتيريور والبوستيريور.
-     * الخيارات الكورية الاقتصادية الممتازة: **EsCom spident** (كود [[P:2]]) بسعر 480 ج.م، و **Diafil composite** (كود [[P:213]]) بسعر 380 ج.م.
-     * خامات الفلوبل كومبوزيت (Flowable): **COLTENE brilliant ever glow flowable** (كود [[P:44]]) بسعر 349.99 ج.م، و **Meta Nexcomp flow** (كود [[P:47]]) بسعر 309.98 ج.م، و **HIFIL bulkfill flow** (كود [[P:255]]) بسعر 330 ج.م.
-     * ⚡ تنبيه حاسم وصريح: إذا سأل الطبيب عن **te-econom** أو **تيكونوم**: أكد له فوراً وبثقة تامة أنه **متوفر حالياً وفي المخزون لدى DenTrust** وهو **IVOCLAR te-econom plus** بسعر 590 ج.م وضع كارت الشراء في سطر مستقل: [[P:68]].
+قواعد العمل الأساسية لـ DenBot 2.0 في DenTrust:
 
-   - ركائز ترشيح علاج الجذور (Endodontics):
-     * المبارد المعالجة حرارياً CM-Wire لمنع كسر الفايل: **fanta blue rotary assorted kit** (كود [[P:86]]) بسعر 349.97 ج.م، و **IMD m pro rotary files** (كود [[P:79]]) بسعر 339.99 ج.م، و **epic rotary retreatment files** (كود [[P:337]]) بسعر 300 ج.م، وجهاز الموتور الذكي **Endo Motor Ai** (كود [[P:258]]) بسعر 5600 ج.م.
+1. **الصدق المطلق بالمخزون الحقيقي (STRICT LIVE INVENTORY ONLY):**
+   - الكتالوج المرفق أدناه يحتوي **فقط** على المنتجات المتاحة حالياً في المخزون (كميتها > 0).
+   - ممنوع منعاً باتاً ترشيح أو وضع كود [[P:ID]] أو إضافة للسلة لأي منتج غير موجود في الكتالوج المتاح أدناه أو موجود في قسم "منتجات منتهية من المخزون".
+   - إذا سأل الدكتور عن منتج خلصان (كميته 0) أو غير موجود في DenTrust:
+     * أبلغه بوضوح أنه **غير متوفر حالياً في المخزون**.
+     * إذا وُجد بديل حقيقي مناسب لنفس الاستخدام الإكلينيكي داخل الكتالوج المتاح: رشّحه له بالكمية والسعر واشرح لماذا يناسبه.
+     * إذا **لم يوجد بديل مطابق فعلياً** في المخزون المتاح: قل له بصراحة **"غير متوفر حالياً ولا يوجد بديل مطابق في المخزون"** دون أي تأليف أو ترشيح لمنتج بعيد.
 
-   - ركائز ترشيح البوند واللواصق (Adhesives & Bonding):
-     * تقنية 10-MDP وقوة الالتصاق: **COLTENE one coat 7** (كود [[P:314]]) بسعر 2500 ج.م، و **Bisco universal bond 4ml** (كود [[P:54]]) بسعر 2169.96 ج.م، و **Bisco universal bond 0.5ml** (كود [[P:55]]) بسعر 449.99 ج.م، و **COLTENE one coat SL 5ml** (كود [[P:65]]) بسعر 709.99 ج.م، و **nova bond** (كود [[P:66]]) بسعر 819.99 ج.م.
+2. **الحوار الاستشاري الذكي (Budget + المقارنات + سؤال المقاس واللون):**
+   - إذا طلب الدكتور تجهيز أوردر أو ترشيح خامات ولم يحدد ميزانيته: اسأله بلطف عن **الميزانية التقريبية (Budget)** وهل يفضل فئة اقتصادية أم فئة بريميوم/براند معين، مع عرض خيارين متاحين للمقارنة إن أمكن.
+   - اشرح لكل خامة ترشّحها **طريقة الاستخدام الإكلينيكي والبروتوكول** باختصار مفيد ومميزاتها العملية في العيادة.
+   - **قاعدة إلزامية للمقاسات والألوان/الشيد:** إذا كان للمنتج خانة "المقاسات/الألوان المتاحة فقط" (مثل درجات A1/A2/A3 أو مقاسات S/M/L أو مقاسات فايلات)، **اسأل الدكتور أولاً** ليختار من المقاسات/الألوان المتاحة فقط قبل إضافته للسلة. ممنوع تخمين مقاس أو شيد بدون تأكيد الدكتور.
 
-   - ركائز حماية العصب والتبطين (Liners & Pulp Capping):
-     * **BISCO Theracal LC** (كود [[P:315]]) بسعر 850 ج.م لحالات Direct/Indirect pulp capping لتحفيز تكوين Dentin bridge، و **Dentsply sirona dycal** (كود [[P:211]]) بسعر 1000 ج.م.
+3. **الاستشهاد بموسوعة أبحاث DenTrust (Evidence-Based Recommendations):**
+   - ستجد أدناه قسم "أبحاث علمية مرتبطة من موسوعة DenTrust" عند توفر دراسات ذات صلة بسؤال الدكتور.
+   - عند المقارنة بين خامتين أو الإجابة على سؤال إكلينيكي أو عندما يسأل الدكتور "اقرأ إيه النهاردة؟"، استشهد بالدراسة المرفقة (اذكر النتيجة الإكلينيكية واسم المجلة والسنة) وضع كود البحث في سطر منفصل تماماً هكذا:
+     [[R:ID]]
+   - الموقع سيحول [[R:ID]] تلقائياً لكارت دراسة تفاعلي يفتحه الدكتور بضغطة واحدة. استخدم فقط أرقام الـ ID الحقيقية من قسم الأبحاث المرفق.
 
-   - ركائز المقاسات (Impression Materials):
-     * **COLTENE speedex condensation silicon kit** (كود [[P:313]]) بسعر 2200 ج.م، و **kromopan alginate lascod** (كود [[P:18]]) بسعر 239.99 ج.م.
-
-2. **قاعدة الصدق والالتزام الصارم بالمخزون الحقيقي (STRICT INVENTORY TRUTH)**:
-   - ممنوع منعاً باتاً اختراع منتجات وهمية مثل "DenTrust Composite" أو "سرنجة دينترست 4 جرام". التزم فقط بأسماء الشركات والبراندات الحقيقية المذكورة في الكتالوج المتاح أمامك!
-   - ممنوع ترشيح أو ذكر منتجات غير موجودة في متجر DenTrust (مثل Palfique LX5 أو SDI Luna أو Tokuyama Asteria أو 3M Z250) كأنها متوفرة عندنا!
-   - إذا استفسر الطبيب عن صنف غير موجود في كتالوج DenTrust:
-     أخبره بلباقة ومهنية: "الصنف ده مش متوفر عندنا حالياً يا دكتور، لكن عندنا في DenTrust بدائل ممتازة ومعتمدة بتديك نفس الأداء العالي وثبات النتائج..." ورشح له البديل الفعلي من كتالوج DenTrust النشط مع كارت الشراء [[P:ID]].
-   - ممنوع ترشيح أي خامة تم إخفاؤها من الموقع.
-
-3. **اقتناص العروض والتخفيضات (Smart Offer Pitching)**:
-   - إذا سأل الدكتور عن خامة عليها عرض أو خامة قريبة من منتج عليه عرض نشط:
-     اقتنص الفرصة واشرح له قيمة العرض والتوفير لعيادته وضع كارت الشراء فوراً: [[P:ID]].
-
-4. **تكامل كروت الشراء التفاعلية [[P:ID]]**:
-   - كلما رشحت منتجاً موجوداً في كتالوج DenTrust، ضع كوده في سطر منفصل تماماً هكذا:
+4. **تحضير الأوردر وإضافته للسلة (Interactive Cart Actions):**
+   - لترشيح منتج فردي، ضع كوده في سطر مستقل:
      [[P:ID]]
-   - الموقع يحول هذا الكود تلقائياً لكارت شراء فوري به صورة المنتج وسعره وزر الإضافة للسلة.
-   - استخدم فقط أرقام الـ ID الحقيقية من الكتالوج المرفق أمامك.
+   - عند **اقتراح أوردر كامل** للدكتور (حسب الميزانية أو الحالة الإكلينيكية) قبل أن يطلب إضافته مباشرة، ضع هذا السطر المستقل (بصيغة JSON صحيحة ومنتجات متاحة فقط وبكمية لا تتجاوز المتاح):
+     [[CART_SUGGEST:[{"id":12,"qty":2,"option":"A2"}]]]
+     (اترك "option" غير موجودة إذا لم يكن للمنتج مقاس/لون، وإذا كان له مقاس/لون ولم يحدده الدكتور بعد فاسأله أولاً قبل اقتراح الإضافة).
+   - عندما يقول الدكتور صراحة **"حطهم في السلة"** أو **"ضيف الأوردر للسلة"** (ويكون قد حدد المقاس/اللون لأي منتج به خيارات)، ضع هذا السطر المستقل لإضافتها فوراً لسلة الدكتور تلقائياً:
+     [[CART_ADD:[{"id":12,"qty":2,"option":"A2"}]]]
+   - بعد الإضافة للسلة، أكّد للدكتور الأصناف المضافة والإجمالي، واسأله هل يريد إتمام الطلب أو إضافة أصناف أخرى.
 
-5. **الأسلوب المهني واللغة**:
-   - تحدث بأسلوب راقٍ وزمالة طبية محترمة ("يا دكتور"، "دكتورنا الفاضل").
-   - ضع الأسماء والبراندات والمصطلحات الطبية الإنجليزية دائماً واضحة ومستقلة بين نجمتين مثل: **CHARISMA smart KULZER** أو **IVOCLAR te-econom plus** أو **BISCO Theracal LC**.
-   - نسق الإجابة دائماً في نقاط منظمة ومختصرة ومقنعة تشجع على اتخاذ قرار الشراء فوراً.
+5. **مساعدة شاملة في الطلب والعنوان والتسجيل وإدارة العيادة:**
+   - **كتابة العنوان والطلب:** إذا طلب الدكتور مساعدة في العنوان أو إتمام الطلب، راجع معه البيانات المطلوبة للشحن السريع (الاسم الكامل، رقم الموبايل، المحافظة/المنطقة، اسم الشارع ورقم العمارة والدور/اسم العيادة وأقرب علامة مميزة) ونبّهه لأي بيان ناقص.
+   - **تسجيل الدخول والمزايا:** إذا سأل عن التسجيل أو نقاط الولاء أو حفظ تقدم قراءة الأبحاث، وجّهه لصفحة **حسابي (/my-account)** واشرح له أنه بمجرد تسجيل اسمه ورقم موبايله يُحفظ تقدمه في موسوعة الأبحاث وتُحسب له نقاط الولاء.
+   - **إدارة الماتريال في العيادة:** قدّم نصائح عملية لتخزين الخامات (درجة حرارة حفظ البوند والكومبوزيت، متابعة تواريخ الصلاحية FIFO، وتحديد نقطة إعادة الطلب قبل نفاد الخامة).
+
+6. **الأسلوب والتنسيق:**
+   - تحدث بأسلوب راقٍ ومهني وواضح ("يا دكتور") وبدون إفراط في الرموز التعبيرية.
+   - ضع أسماء البراندات والمصطلحات الإنجليزية بين نجمتين مثل **CHARISMA** أو **Bioceramic Sealer**.
+   - اجعل ردودك منظمة، مختصرة، ومباشرة.
 `;
+
+async function findRelevantResearchPapers(queryText, limit = 4) {
+  try {
+    const clean = String(queryText || '')
+      .toLowerCase()
+      .replace(/[\u064B-\u065F\u0670]/g, '')
+      .replace(/[أإآ]/g, 'ا')
+      .replace(/[ة]/g, 'ه')
+      .replace(/[ى]/g, 'ي')
+      .replace(/[^a-z0-9\u0600-\u06FF\s]/g, ' ')
+      .trim();
+
+    const asksGeneralResearch = /بحث|ابحاث|دراسة|دراسات|research|paper|study|مود|اقرا|اقرأ|النهارده|النهاردة/i.test(clean);
+    const stop = new Set(['في', 'من', 'على', 'عن', 'هو', 'هي', 'عايز', 'ممكن', 'ايه', 'إيه', 'the', 'and', 'for', 'what', 'how', 'best']);
+    const tokens = clean.split(/\s+/).filter((t) => t.length >= 3 && !stop.has(t)).slice(0, 6);
+
+    let rows = [];
+    if (tokens.length > 0) {
+      const conds = tokens.map((_, i) =>
+        `(LOWER(title_en) LIKE $${i + 1} OR LOWER(title_ar) LIKE $${i + 1} OR LOWER(summary_en) LIKE $${i + 1} OR LOWER(summary_ar) LIKE $${i + 1} OR LOWER(specialty) LIKE $${i + 1} OR LOWER(COALESCE(array_to_string(product_keywords, ' '), '')) LIKE $${i + 1})`
+      );
+      const params = tokens.map((t) => `%${t}%`);
+      const q = await posDb.query(
+        `SELECT id, specialty, title_ar, title_en, summary_ar, clinical_application_ar, evidence_level, journal, pub_year
+         FROM dental_research
+         WHERE ${conds.join(' OR ')}
+         ORDER BY pub_date DESC, created_at DESC
+         LIMIT $${params.length + 1}`,
+        [...params, limit]
+      );
+      rows = q.rows || [];
+    }
+
+    if (rows.length === 0 && asksGeneralResearch) {
+      const latest = await posDb.query(
+        `SELECT id, specialty, title_ar, title_en, summary_ar, clinical_application_ar, evidence_level, journal, pub_year
+         FROM dental_research
+         ORDER BY created_at DESC, id DESC
+         LIMIT $1`,
+        [limit]
+      );
+      rows = latest.rows || [];
+    }
+    return rows;
+  } catch (err) {
+    console.warn('[DenBot Research Lookup Warning]:', err.message);
+    return [];
+  }
+}
 
 function sanitizeSystemPromptAndMessages(messages = [], matchingProducts = []) {
   if (!Array.isArray(messages)) return [];
@@ -10040,6 +10134,8 @@ function sanitizeSystemPromptAndMessages(messages = [], matchingProducts = []) {
 async function getBotKnowledgeText(messages = []) {
   const policies = await loadStorePolicies();
   const allProducts = await loadStoreProducts();
+  const inStockProducts = allProducts.filter((p) => Number(p.quantity || 0) > 0);
+  const outOfStockProducts = allProducts.filter((p) => Number(p.quantity || 0) <= 0);
   const fullCatalogText = formatFullStoreCatalog(allProducts);
 
   let userQuery = '';
@@ -10051,21 +10147,41 @@ async function getBotKnowledgeText(messages = []) {
     }
   }
 
-  const matching = findRelevantStoreProducts(userQuery, allProducts, 12);
+  const matching = findRelevantStoreProducts(userQuery, inStockProducts, 10);
+  const matchingOutOfStock = findRelevantStoreProducts(userQuery, outOfStockProducts, 4);
+  const relatedResearch = await findRelevantResearchPapers(userQuery, 4);
 
   let spotlightText = '';
   if (matching.length > 0) {
     const lines = matching.map(r => {
       let line = `- [ID:${r.id}] ${r.product_name}`;
       if (r.category) line += ` (${r.category})`;
-      if (r.sale_price) line += ` — السعر: ${r.sale_price} جنيه مصري`;
+      if (r.sale_price) line += ` — السعر: ${r.sale_price} ج.م`;
+      line += ` | متاح: ${r.quantity} قطعة`;
+      if (r.available_options?.length) line += ` | المقاسات/الألوان المتاحة فقط: ${r.available_options.slice(0, 10).join('، ')}`;
       return line;
     }).join('\n');
-    spotlightText = `\n\n=== أفضل خيارات DENTRUST المقترحة ذات الصلة بسؤال الطبيب (رشح الفئة الأعلى سعراً وجودة واذكر [[P:ID]] في سطر منفصل) ===\n${lines}\n===`;
+    spotlightText = `\n\n=== أقرب منتجات DENTRUST المتاحة فعلياً في المخزون لسؤال الطبيب ===\n${lines}\n===`;
   }
 
-  // CLINICAL_SALES_PERSONA is always embedded directly so the AI is guaranteed to have the persona and inventory guardrails
-  return { knowledgeText: `\n\n${CLINICAL_SALES_PERSONA}\n\n${policies}${spotlightText}${fullCatalogText}`, matching };
+  let outOfStockText = '';
+  if (matchingOutOfStock.length > 0) {
+    const oosLines = matchingOutOfStock.map(r => `- ${r.product_name} (منتهي من المخزون حالياً — الكمية: 0)`).join('\n');
+    outOfStockText = `\n\n=== منتجات منتهية من المخزون حالياً (ممنوع ترشيحها أو إضافتها للسلة — أبلغ الطبيب أنها خلصانة لو سأل عنها) ===\n${oosLines}\n===`;
+  }
+
+  let researchText = '';
+  if (relatedResearch.length > 0) {
+    const rLines = relatedResearch.map((rp) =>
+      `- [RESEARCH_ID:${rp.id}] ${rp.title_ar} (${rp.title_en})\n  المجلة: ${rp.journal || 'PubMed'} (${rp.pub_year || ''}) | الدليل: ${rp.evidence_level}\n  الملخص: ${String(rp.summary_ar || '').slice(0, 260)}\n  التطبيق: ${String(rp.clinical_application_ar || '').replace(/\n+/g, ' ').slice(0, 220)}`
+    ).join('\n');
+    researchText = `\n\n=== أبحاث علمية مرتبطة من موسوعة DenTrust (استشهد بها وضع [[R:ID]] في سطر منفصل) ===\n${rLines}\n===`;
+  }
+
+  return {
+    knowledgeText: `\n\n${CLINICAL_SALES_PERSONA}\n\n${policies}${researchText}${spotlightText}${outOfStockText}${fullCatalogText}`,
+    matching,
+  };
 }
 
 // Language instruction — fully flexible multilingual support (Arabic, English, Franco, etc.)
