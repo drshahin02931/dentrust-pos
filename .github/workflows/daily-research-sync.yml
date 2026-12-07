@@ -5,18 +5,24 @@ on:
     # Runs every day at 07:00 UTC (09:00 Cairo time)
     - cron: '0 7 * * *'
   workflow_dispatch:
+    inputs:
+      count:
+        description: 'Number of papers to sync (1-45)'
+        required: false
+        default: '12'
 
 jobs:
   sync-research:
     runs-on: ubuntu-latest
     steps:
-      - name: Wake Render & Sync 4 Daily Dental Research Papers
+      - name: Wake Render & Sync Daily Dental Research Papers
         run: |
-          # Warm up Render free instance if sleeping
+          COUNT="${{ github.event.inputs.count || '12' }}"
+          # Warm up Render instance if sleeping
           curl -fsS --max-time 60 "https://dentrust-pos.onrender.com/api/research?limit=1" > /dev/null || true
           sleep 5
-          # Trigger daily Europe PMC + Gemini sync (4 diverse specialty papers)
-          curl -fsS --max-time 120 -X POST "https://dentrust-pos.onrender.com/api/research/sync" \
+          # Trigger daily Europe PMC + Gemini sync
+          curl -fsS --max-time 240 -X POST "https://dentrust-pos.onrender.com/api/research/sync" \
             -H "Content-Type: application/json" \
             -H "x-cron-secret: dentrust-research-cron-2026" \
-            -d '{"count": 4}'
+            -d "{\"count\": ${COUNT}}"
