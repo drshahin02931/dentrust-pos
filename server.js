@@ -34,6 +34,7 @@ const {
   createInstallmentPlanTx,
   computeDeferredProfitSummary,
   computeScheduledDebtSummary,
+  allocateFifoOpenSales,
   syncInstallmentsOnReturn,
   syncInstallmentsOnDebtPayment,
   syncInstallmentsOnSaleDelete,
@@ -2774,7 +2775,7 @@ app.post(`${BASE}/api/sales/:sid/mark-credit-paid`, async (req, res) => {
   try {
     const { rows: [sale] } = await posDb.query('SELECT * FROM sales WHERE id=$1', [sid]);
     if (!sale) return res.status(404).json({ error: 'الفاتورة غير موجودة' });
-    if (!['credit', 'split'].includes(sale.payment_method)) return res.status(400).json({ error: 'الفاتورة ليست آجل' });
+    if (!['credit', 'split', 'installment'].includes(sale.payment_method)) return res.status(400).json({ error: 'الفاتورة ليست آجل' });
 
     let origDebt = 0;
     if (sale.payment_method === 'split') {
@@ -2784,8 +2785,14 @@ app.post(`${BASE}/api/sales/:sid/mark-credit-paid`, async (req, res) => {
       origDebt = Math.max(0, parseFloat(sale.total_amount || 0) - parseFloat(sale.amount_received || 0));
     }
 
+    const { rows: [retSumRow] } = await posDb.query(
+      'SELECT COALESCE(SUM(total_refund), 0) AS t FROM returns WHERE sale_id=$1',
+      [sid]
+    ).catch(() => ({ rows: [{ t: 0 }] }));
+    const netOrigDebt = Math.max(0, origDebt - parseFloat(retSumRow?.t || 0));
+
     const currentPaid = parseFloat(sale.paid_amount || 0);
-    const remDebt = Math.max(0, origDebt - currentPaid);
+    const remDebt = Math.max(0, netOrigDebt - currentPaid);
 
     if (remDebt <= 0 || sale.credit_paid) {
       return res.json({ ok: true, already_paid: true, remaining: 0 });
@@ -2797,7 +2804,7 @@ app.post(`${BASE}/api/sales/:sid/mark-credit-paid`, async (req, res) => {
     }
     const actualPay = Math.min(payAmount, remDebt);
     const newPaid = currentPaid + actualPay;
-    const isFullyPaid = (newPaid >= origDebt - 0.001);
+    const isFullyPaid = (newPaid >= netOrigDebt - 0.001);
 
     if (cashAmount + instapayAmount + vodafoneAmount === 0) {
       cashAmount = actualPay;
@@ -2841,7 +2848,7 @@ app.post(`${BASE}/api/sales/:sid/mark-credit-paid`, async (req, res) => {
       is_fully_paid: isFullyPaid,
       paid_now: actualPay,
       total_paid: newPaid,
-      remaining: Math.max(0, origDebt - newPaid)
+      remaining: Math.max(0, netOrigDebt - newPaid)
     });
   } catch (err) { res.status(500).json({ error: 'خطأ داخلي' }); }
 });
@@ -4880,9 +4887,10 @@ async function computeSaleProfitRatio(db, saleId) {
       [saleId]
     );
     const netProfit = parseFloat(profRow?.items_profit || 0) - parseFloat(s.discount_amount || 0);
-    const netTotal = Math.max(0, parseFloat(s.total_amount || 0) - parseFloat(s.delivery_amount || 0) - parseFloat(retRow?.refunded || 0));
+    // Include delivery_amount in denominator because collected payments include delivery fees (delivery has 0 profit)
+    const netTotal = Math.max(0, parseFloat(s.total_amount || 0) - parseFloat(retRow?.refunded || 0));
     if (netTotal <= 0) return 0;
-    return Math.max(0, Math.min(1, netProfit / netTotal));
+    return Math.max(-1, Math.min(1, netProfit / netTotal));
   } catch (err) {
     console.error('[computeSaleProfitRatio Error]:', err.message);
     return 0;
@@ -4997,9 +5005,14 @@ app.post(`${BASE}/api/customers/:cid/pay`, async (req, res) => {
             } else {
               origDebt = Math.max(0, parseFloat(sale.total_amount || 0) - parseFloat(sale.amount_received || 0));
             }
+            const { rows: [retR] } = await posDb.query(
+              'SELECT COALESCE(SUM(total_refund), 0) AS t FROM returns WHERE sale_id=$1',
+              [saleId]
+            ).catch(() => ({ rows: [{ t: 0 }] }));
+            const netOrigDebt = Math.max(0, origDebt - parseFloat(retR?.t || 0));
             const currentPaid = parseFloat(sale.paid_amount || 0);
             const newPaid = currentPaid + allocAmt;
-            const isFullyPaid = (newPaid >= origDebt - 0.001);
+            const isFullyPaid = (newPaid >= netOrigDebt - 0.001);
             await safeUpdateSaleCreditStatus(posDb, saleId, newPaid, isFullyPaid);
             const ratio = await computeSaleProfitRatio(posDb, saleId);
             totalRealizedProfit += allocAmt * ratio;
@@ -5007,54 +5020,14 @@ app.post(`${BASE}/api/customers/:cid/pay`, async (req, res) => {
         }
       }
     } else if (totalSettled > 0) {
-      // Automatic FIFO Allocation across open credit invoices (oldest first)
-      let openSales = [];
-      try {
-        const { rows } = await posDb.query(
-          `SELECT id, total_amount, amount_received, payment_method, payment_split, COALESCE(paid_amount, 0) as paid_amount
-           FROM sales 
-           WHERE customer_id=$1 AND payment_method IN ('credit','split','installment') AND (credit_paid::text NOT IN ('true', '1') OR credit_paid IS NULL)
-           ORDER BY date ASC, id ASC`,
-          [cid]
-        );
-        openSales = rows;
-      } catch (qErr) {
-        if (qErr.message && qErr.message.includes('paid_amount')) {
-          await posDb.query('ALTER TABLE sales ADD COLUMN IF NOT EXISTS paid_amount NUMERIC DEFAULT 0').catch(() => {});
-          const { rows } = await posDb.query(
-            `SELECT id, total_amount, amount_received, payment_method, payment_split, 0 as paid_amount
-             FROM sales 
-             WHERE customer_id=$1 AND payment_method IN ('credit','split') AND (credit_paid::text NOT IN ('true', '1') OR credit_paid IS NULL)
-             ORDER BY date ASC, id ASC`,
-            [cid]
-          );
-          openSales = rows;
-        } else {
-          throw qErr;
-        }
-      }
-
-      let remToAllocate = totalSettled;
-      for (const sale of openSales) {
-        if (remToAllocate <= 0) break;
-        let origDebt = 0;
-        if (sale.payment_method === 'split') {
-          try { origDebt = parseFloat(JSON.parse(sale.payment_split || '{}').credit || 0); } catch (_) {}
-        } else {
-          origDebt = Math.max(0, parseFloat(sale.total_amount || 0) - parseFloat(sale.amount_received || 0));
-        }
-        const currentPaid = parseFloat(sale.paid_amount || 0);
-        const invRem = Math.max(0, origDebt - currentPaid);
-        if (invRem > 0) {
-          const payThis = Math.min(invRem, remToAllocate);
-          const newPaid = currentPaid + payThis;
-          const isFullyPaid = (newPaid >= origDebt - 0.001);
-          await safeUpdateSaleCreditStatus(posDb, sale.id, newPaid, isFullyPaid);
-          const ratio = await computeSaleProfitRatio(posDb, sale.id);
-          totalRealizedProfit += payThis * ratio;
-          remToAllocate -= payThis;
-        }
-      }
+      // Automatic FIFO Allocation across truly open credit invoices (capped at customer's debt before payment)
+      totalRealizedProfit = await allocateFifoOpenSales(posDb, {
+        customerId: cid,
+        settledAmount: totalSettled,
+        prevTotalDebt: parseFloat(custRow?.total_debt || 0),
+        computeSaleProfitRatio,
+        safeUpdateSaleCreditStatus,
+      });
     }
 
     // 3. Insert payment record with exact realized profit, Vodafone details, & manager discount
@@ -5094,7 +5067,8 @@ app.post(`${BASE}/api/customers/:cid/pay`, async (req, res) => {
 
     res.json({
       ok: true,
-      realized_profit: r2(totalRealizedProfit),
+      realized_profit: r2(totalRealizedProfit - discAmt),
+      gross_realized_profit: r2(totalRealizedProfit),
       discount_amount: discAmt,
       total_settled: totalSettled,
       paid_amount: paidAmount,

@@ -227,12 +227,12 @@ async function computeDeferredProfitSummary(db, customerId = null) {
       const unpaidOnThisInv = Math.min(invNetDebt, remCapByCust[cid]);
       remCapByCust[cid] = r2(remCapByCust[cid] - unpaidOnThisInv);
 
-      const netTotal = Math.max(0, parseFloat(s.total_amount || 0) - parseFloat(s.delivery_amount || 0) - parseFloat(s.refunded || 0));
-      const netProfit = Math.max(0, parseFloat(s.items_profit || 0) - parseFloat(s.discount_amount || 0));
-      const ratio = netTotal > 0 ? Math.max(0, Math.min(1, netProfit / netTotal)) : 0;
+      const netTotal = Math.max(0, parseFloat(s.total_amount || 0) - parseFloat(s.refunded || 0));
+      const netProfit = parseFloat(s.items_profit || 0) - parseFloat(s.discount_amount || 0);
+      const ratio = netTotal > 0 ? Math.max(-1, Math.min(1, netProfit / netTotal)) : 0;
       const deferred = unpaidOnThisInv * ratio;
 
-      if (deferred > 0) {
+      if (Math.abs(deferred) > 0.001) {
         byCustomer[cid] = r2((byCustomer[cid] || 0) + deferred);
         totalDeferredProfit += deferred;
       }
@@ -296,47 +296,88 @@ async function computeScheduledDebtSummary(db, customerId = null) {
 async function allocateFifoOpenSales(dbClient, {
   customerId,
   settledAmount,
+  prevTotalDebt = null,
   computeSaleProfitRatio,
   safeUpdateSaleCreditStatus,
 }) {
   let remToAllocate = r2(settledAmount);
   if (remToAllocate <= 0 || !customerId) return 0;
 
-  const { rows: openSales } = await dbClient.query(
-    `SELECT id, total_amount, amount_received, payment_method, payment_split, COALESCE(paid_amount, 0) AS paid_amount
-     FROM sales
-     WHERE customer_id = $1
-       AND payment_method IN ('credit', 'split', 'installment')
-       AND (credit_paid::text NOT IN ('true', '1') OR credit_paid IS NULL)
-     ORDER BY date ASC, id ASC`,
+  const { rows: allCreditSales } = await dbClient.query(
+    `SELECT
+       s.id,
+       s.total_amount,
+       s.amount_received,
+       s.payment_method,
+       s.payment_split,
+       COALESCE(s.paid_amount, 0) AS paid_amount,
+       s.credit_paid,
+       COALESCE(ret.total_refund, 0) AS refunded
+     FROM sales s
+     LEFT JOIN (
+       SELECT sale_id, SUM(total_refund) AS total_refund FROM returns GROUP BY sale_id
+     ) ret ON ret.sale_id = s.id
+     WHERE s.customer_id = $1
+       AND s.payment_method IN ('credit', 'split', 'installment')
+     ORDER BY s.date DESC, s.id DESC`,
     [customerId]
   );
 
+  // Identify only the truly open invoices that make up the customer's current total_debt
+  // (walking newest-first prevents legacy already-paid invoices with credit_paid=0 from hijacking FIFO)
+  const trulyOpen = [];
+  const cap = prevTotalDebt != null ? Math.max(0, parseFloat(prevTotalDebt || 0)) : null;
+
+  if (cap !== null && cap > 0.01) {
+    let remCap = cap;
+    for (const sale of allCreditSales) {
+      if (remCap <= 0.01) break;
+      let origDebt = 0;
+      if (sale.payment_method === 'split') {
+        try { origDebt = parseFloat(JSON.parse(sale.payment_split || '{}').credit || 0); } catch (_) {}
+      } else {
+        origDebt = Math.max(0, parseFloat(sale.total_amount || 0) - parseFloat(sale.amount_received || 0));
+      }
+      const netOrigDebt = Math.max(0, origDebt - parseFloat(sale.refunded || 0));
+      if (netOrigDebt <= 0.01) continue;
+      const unpaidOnThisInv = Math.min(netOrigDebt, remCap);
+      remCap = r2(remCap - unpaidOnThisInv);
+      trulyOpen.push({ ...sale, netOrigDebt, unpaidOnThisInv });
+    }
+    // Reverse to allocate oldest-first (FIFO) among the truly open invoices
+    trulyOpen.reverse();
+  } else if (cap === null) {
+    // Fallback when prevTotalDebt is not supplied: filter unpaid flag oldest-first
+    const ascending = [...allCreditSales].reverse();
+    for (const sale of ascending) {
+      const cpStr = String(sale.credit_paid || '');
+      if (cpStr === 'true' || cpStr === '1') continue;
+      let origDebt = 0;
+      if (sale.payment_method === 'split') {
+        try { origDebt = parseFloat(JSON.parse(sale.payment_split || '{}').credit || 0); } catch (_) {}
+      } else {
+        origDebt = Math.max(0, parseFloat(sale.total_amount || 0) - parseFloat(sale.amount_received || 0));
+      }
+      const netOrigDebt = Math.max(0, origDebt - parseFloat(sale.refunded || 0));
+      const currentPaid = parseFloat(sale.paid_amount || 0);
+      const unpaidOnThisInv = Math.max(0, netOrigDebt - currentPaid);
+      if (unpaidOnThisInv > 0.01) {
+        trulyOpen.push({ ...sale, netOrigDebt, unpaidOnThisInv });
+      }
+    }
+  }
+
   let totalRealizedProfit = 0;
-  for (const sale of openSales) {
+  for (const sale of trulyOpen) {
     if (remToAllocate <= 0.001) break;
-    let origDebt = 0;
-    if (sale.payment_method === 'split') {
-      try { origDebt = parseFloat(JSON.parse(sale.payment_split || '{}').credit || 0); } catch (_) {}
-    } else {
-      origDebt = Math.max(0, parseFloat(sale.total_amount || 0) - parseFloat(sale.amount_received || 0));
-    }
-    const { rows: [retR] } = await dbClient.query(
-      'SELECT COALESCE(SUM(total_refund), 0) AS t FROM returns WHERE sale_id = $1',
-      [sale.id]
-    ).catch(() => ({ rows: [{ t: 0 }] }));
-    const netOrigDebt = Math.max(0, origDebt - parseFloat(retR?.t || 0));
-    const currentPaid = parseFloat(sale.paid_amount || 0);
-    const invRem = Math.max(0, netOrigDebt - currentPaid);
-    if (invRem > 0.001) {
-      const payThis = Math.min(invRem, remToAllocate);
-      const newPaid = r2(currentPaid + payThis);
-      const isFullyPaid = newPaid >= netOrigDebt - 0.01;
-      await safeUpdateSaleCreditStatus(dbClient, sale.id, newPaid, isFullyPaid);
-      const ratio = await computeSaleProfitRatio(dbClient, sale.id);
-      totalRealizedProfit += payThis * ratio;
-      remToAllocate = r2(remToAllocate - payThis);
-    }
+    const payThis = Math.min(sale.unpaidOnThisInv, remToAllocate);
+    const alreadyPaidBefore = r2(Math.max(0, sale.netOrigDebt - sale.unpaidOnThisInv));
+    const newPaid = r2(alreadyPaidBefore + payThis);
+    const isFullyPaid = newPaid >= sale.netOrigDebt - 0.01;
+    await safeUpdateSaleCreditStatus(dbClient, sale.id, newPaid, isFullyPaid);
+    const ratio = await computeSaleProfitRatio(dbClient, sale.id);
+    totalRealizedProfit += payThis * ratio;
+    remToAllocate = r2(remToAllocate - payThis);
   }
   return r2(totalRealizedProfit);
 }
@@ -744,6 +785,7 @@ function registerInstallmentRoutes(app, {
         downRealizedProfit = await allocateFifoOpenSales(client, {
           customerId: cid,
           settledAmount: downPayment,
+          prevTotalDebt: parseFloat(cust.total_debt || 0),
           computeSaleProfitRatio,
           safeUpdateSaleCreditStatus,
         });
@@ -878,6 +920,7 @@ function registerInstallmentRoutes(app, {
       const realizedProfit = await allocateFifoOpenSales(client, {
         customerId: item.customer_id,
         settledAmount: payAmt,
+        prevTotalDebt: parseFloat(item.customer_debt || 0),
         computeSaleProfitRatio,
         safeUpdateSaleCreditStatus,
       });
@@ -1012,6 +1055,7 @@ function registerInstallmentRoutes(app, {
       const realizedProfit = await allocateFifoOpenSales(client, {
         customerId: cid,
         settledAmount: payTotal,
+        prevTotalDebt: parseFloat(cust.total_debt || 0),
         computeSaleProfitRatio,
         safeUpdateSaleCreditStatus,
       });
