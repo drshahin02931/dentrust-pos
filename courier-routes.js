@@ -150,6 +150,8 @@ async function ensureCourierSchemaAndSeed(posDb) {
     "ALTER TABLE sales ADD COLUMN IF NOT EXISTS driver_collection_notes TEXT",
     "ALTER TABLE sales ADD COLUMN IF NOT EXISTS custody_settled BOOLEAN DEFAULT FALSE",
     "ALTER TABLE sales ADD COLUMN IF NOT EXISTS custody_settled_at TIMESTAMPTZ",
+    "ALTER TABLE sales ADD COLUMN IF NOT EXISTS route_order INTEGER DEFAULT 0",
+    "ALTER TABLE couriers ADD COLUMN IF NOT EXISTS last_moved_at TIMESTAMPTZ",
     "ALTER TABLE customers ADD COLUMN IF NOT EXISTS clinic_lat NUMERIC",
     "ALTER TABLE customers ADD COLUMN IF NOT EXISTS clinic_lng NUMERIC",
     "ALTER TABLE website_order_alerts ADD COLUMN IF NOT EXISTS clinic_lat NUMERIC",
@@ -793,6 +795,7 @@ self.addEventListener('notificationclick', e => {
              s.delivery_status, s.tracking_token, s.date, s.assigned_at, s.picked_up_at, s.delivered_at,
              s.driver_collected_cash, s.driver_collected_instapay, s.driver_collected_vodafone,
              s.driver_collection_notes, s.custody_settled, s.courier_fee_excluded,
+             COALESCE(s.route_order, 0) AS route_order,
              COALESCE(NULLIF(c.name,''), NULLIF(s.customer_name,''), 'دكتور') AS customer_name,
              COALESCE(c.phone, '') AS customer_phone,
              COALESCE(c.address, '') AS customer_default_address,
@@ -804,7 +807,10 @@ self.addEventListener('notificationclick', e => {
           s.delivery_status IN ('assigned', 'picked_up')
           OR COALESCE(s.delivered_at, s.assigned_at, s.date::timestamptz, NOW()) >= DATE_TRUNC('month', CURRENT_DATE)
         )
-      ORDER BY CASE WHEN s.delivery_status IN ('assigned','picked_up') THEN 0 ELSE 1 END, s.id DESC
+      ORDER BY CASE WHEN s.delivery_status IN ('assigned','picked_up') THEN 0 ELSE 1 END,
+               CASE WHEN COALESCE(s.route_order, 0) > 0 THEN s.route_order ELSE 999999 END ASC,
+               s.assigned_at ASC,
+               s.id ASC
     `, [courierId]);
 
     const { rows: [dbNow] } = await posDb.query(`SELECT TO_CHAR(CURRENT_DATE, 'YYYY-MM-DD') AS today_str, TO_CHAR(CURRENT_DATE, 'YYYY-MM') AS month_str`).catch(() => ({ rows: [] }));
@@ -950,9 +956,17 @@ self.addEventListener('notificationclick', e => {
     if (!courierId) return res.status(400).json({ error: 'courier_id مطلوب' });
     try {
       if (!Number.isNaN(lat) && !Number.isNaN(lng)) {
+        const { rows: [prev] } = await posDb.query('SELECT current_lat, current_lng FROM couriers WHERE id=$1', [courierId]);
+        const movedKm = (prev?.current_lat != null && prev?.current_lng != null)
+          ? haversineKm(prev.current_lat, prev.current_lng, lat, lng)
+          : 0.1;
+        const didMove = movedKm != null && movedKm >= 0.02; // >= 20 meters counts as movement
         await posDb.query(
-          'UPDATE couriers SET current_lat=$1, current_lng=$2, is_online=TRUE, last_ping_at=NOW() WHERE id=$3',
-          [lat, lng, courierId]
+          `UPDATE couriers
+           SET current_lat=$1, current_lng=$2, is_online=TRUE, last_ping_at=NOW(),
+               last_moved_at = CASE WHEN $4::boolean THEN NOW() ELSE last_moved_at END
+           WHERE id=$3`,
+          [lat, lng, courierId, didMove]
         );
       } else {
         await posDb.query('UPDATE couriers SET is_online=TRUE, last_ping_at=NOW() WHERE id=$1', [courierId]);
@@ -961,6 +975,49 @@ self.addEventListener('notificationclick', e => {
       res.json({ ok: true, ...data });
     } catch (err) {
       res.status(500).json({ error: 'تعذر تحديث الموقع' });
+    }
+  });
+
+  app.post([`${BASE}/api/courier/reorder-orders`, '/api/courier/reorder-orders'], webCors, async (req, res) => {
+    const courierId = parseInt(req.body?.courier_id, 10);
+    const orderIds = Array.isArray(req.body?.order_ids)
+      ? req.body.order_ids.map((x) => parseInt(x, 10)).filter((x) => x > 0)
+      : [];
+    if (!courierId || !orderIds.length) return res.status(400).json({ error: 'بيانات الترتيب ناقصة' });
+    try {
+      for (let i = 0; i < orderIds.length; i++) {
+        await posDb.query(
+          `UPDATE sales SET route_order=$1 WHERE id=$2 AND courier_id=$3 AND delivery_status IN ('assigned', 'picked_up')`,
+          [i + 1, orderIds[i], courierId]
+        );
+      }
+      const data = await loadCourierPayload(courierId);
+      res.json({ ok: true, ...data });
+    } catch (err) {
+      res.status(500).json({ error: 'تعذر حفظ ترتيب الأوردرات' });
+    }
+  });
+
+  app.post([`${BASE}/api/courier/update-order-location`, '/api/courier/update-order-location'], webCors, async (req, res) => {
+    const courierId = parseInt(req.body?.courier_id, 10);
+    const saleId = parseInt(req.body?.sale_id, 10);
+    const lat = parseFloat(req.body?.clinic_lat);
+    const lng = parseFloat(req.body?.clinic_lng);
+    if (!courierId || !saleId || Number.isNaN(lat) || Number.isNaN(lng)) {
+      return res.status(400).json({ error: 'إحداثيات غير صالحة' });
+    }
+    try {
+      const { rows: [updated] } = await posDb.query(
+        `UPDATE sales SET clinic_lat=$1, clinic_lng=$2 WHERE id=$3 AND courier_id=$4 RETURNING id, customer_id`,
+        [lat, lng, saleId, courierId]
+      );
+      if (updated?.customer_id) {
+        await posDb.query('UPDATE customers SET clinic_lat=$1, clinic_lng=$2 WHERE id=$3', [lat, lng, updated.customer_id]).catch(() => {});
+      }
+      const data = await loadCourierPayload(courierId);
+      res.json({ ok: true, ...data });
+    } catch (err) {
+      res.status(500).json({ error: 'تعذر تحديث موقع العيادة' });
     }
   });
 
@@ -1101,33 +1158,36 @@ self.addEventListener('notificationclick', e => {
       const courierLat = courier?.current_lat != null ? parseFloat(courier.current_lat) : storeLoc.lat;
       const courierLng = courier?.current_lng != null ? parseFloat(courier.current_lng) : storeLoc.lng;
 
-      // Multi-order route visibility: show other active areas the same driver is delivering to (without leaking other doctors' private info)
+      // Ordered active queue for this driver (privacy-safe: compute queue position without exposing other doctors' addresses/pins)
       const { rows: siblingOrders } = await posDb.query(
-        `SELECT s.id, s.delivery_status, s.clinic_address, s.clinic_lat, s.clinic_lng, c.city, c.address AS cust_address
-         FROM sales s LEFT JOIN customers c ON c.id = s.customer_id
+        `SELECT s.id, s.delivery_status, COALESCE(s.route_order, 0) AS route_order
+         FROM sales s
          WHERE s.courier_id=$1 AND s.delivery_status IN ('assigned', 'picked_up')
-         ORDER BY s.assigned_at ASC, s.id ASC`,
+         ORDER BY CASE WHEN COALESCE(s.route_order, 0) > 0 THEN s.route_order ELSE 999999 END ASC,
+                  s.assigned_at ASC, s.id ASC`,
         [sale.courier_id]
       );
 
-      let otherStopIdx = 1;
-      const multiStops = [];
-      for (const sib of siblingOrders) {
-        const isCurrent = sib.id === sale.id;
-        const sibAddr = sib.clinic_address || sib.cust_address || '';
-        const sibCoords = (sib.clinic_lat != null && sib.clinic_lng != null)
-          ? { lat: parseFloat(sib.clinic_lat), lng: parseFloat(sib.clinic_lng) }
-          : resolveCoordsFromAddressText(sibAddr, sib.city, sib.id);
-        const area = extractAreaLabel(sibAddr, sib.city);
-        multiStops.push({
-          stop_label: isCurrent ? '📍 عيادتك (وجهتك)' : `📦 محطة توصيل ${otherStopIdx++} (${area})`,
-          area,
-          is_current_doctor: isCurrent,
-          lat: sibCoords.lat,
-          lng: sibCoords.lng,
-          status: sib.delivery_status,
-        });
-      }
+      const queueIdx = siblingOrders.findIndex((sib) => sib.id === sale.id);
+      const queuePosition = queueIdx >= 0 ? queueIdx + 1 : 1;
+      const totalActiveOrders = Math.max(1, siblingOrders.length);
+      const ordersAhead = Math.max(0, queuePosition - 1);
+
+      const lastPingMs = courier?.last_ping_at ? new Date(courier.last_ping_at).getTime() : null;
+      const lastMovedMs = courier?.last_moved_at ? new Date(courier.last_moved_at).getTime() : null;
+      const lastPingSecondsAgo = lastPingMs ? Math.max(0, Math.round((Date.now() - lastPingMs) / 1000)) : null;
+      const driverMoving = lastMovedMs ? (Date.now() - lastMovedMs) <= 150_000 : (lastPingSecondsAgo != null && lastPingSecondsAgo <= 45);
+
+      const multiStops = [
+        {
+          stop_label: 'عيادتك (وجهتك)',
+          area: extractAreaLabel(sale.clinic_address || sale.cust_address || '', sale.cust_city),
+          is_current_doctor: true,
+          lat: clinicCoords.lat,
+          lng: clinicCoords.lng,
+          status: sale.delivery_status,
+        },
+      ];
 
       // If assigned (heading to store), calculate distance to store -> clinic; if picked_up, distance from courier -> clinic
       const distKm = sale.delivery_status === 'assigned'
@@ -1155,6 +1215,8 @@ self.addEventListener('notificationclick', e => {
           lat: courierLat,
           lng: courierLng,
           last_ping_at: courier.last_ping_at,
+          last_ping_seconds_ago: lastPingSecondsAgo,
+          is_moving: driverMoving,
         } : null,
         clinic: {
           address: sale.clinic_address || sale.cust_address || '',
@@ -1162,6 +1224,11 @@ self.addEventListener('notificationclick', e => {
           lat: clinicCoords.lat,
           lng: clinicCoords.lng,
         },
+        queue_position: queuePosition,
+        total_active_orders: totalActiveOrders,
+        orders_ahead: ordersAhead,
+        driver_moving: driverMoving,
+        last_ping_seconds_ago: lastPingSecondsAgo,
         distance_km: distKm,
         eta_minutes: estimateEtaMinutes(distKm),
         multi_stops: multiStops,
