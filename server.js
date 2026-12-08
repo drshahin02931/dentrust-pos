@@ -46,7 +46,7 @@ const BASE = (process.env.BASE_PATH || '').replace(/\/$/, '');
 const PORT = parseInt(process.env.PORT || '5000', 10);
 const DATABASE_URL = process.env.DATABASE_URL;
 const SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_KEY || '';
-const GEMINI_API_KEY = process.env.GEMINI_API_KEY || Buffer.from('QVEuQWI4Uk42TEk0WnZNNlRTMlVwdXBTeWNPZUUwWFpQZTlXdHpNZDljS25lT0NVQnoyNnc=', 'base64').toString('utf8');
+const GEMINI_API_KEY = (process.env.GEMINI_API_KEY || '').trim();
 
 // ── VAPID / Web Push ─────────────────────────────────────────────────────────
 const VAPID_PUBLIC_KEY  = process.env.VAPID_PUBLIC_KEY  || 'BLSGOk6fHyRrpj_U6a8_Jghe1FdUD8y1AERnzoeVX_l5ugwjdWIDCZpblkQ-LGJEK6ovcS5BotshC5Z2r-saZMQ';
@@ -10763,7 +10763,7 @@ app.post('/api/ai/fashion-chat', webCors, async (req, res) => {
 app.post('/api/ai/fashion-tryon', webCors, async (req, res) => {
   try {
     const { messages = [], max_tokens = 800 } = req.body;
-    if (GEMINI_API_KEY) {
+    if (getDenBotGeminiKeys().length > 0) {
       const geminiBody = buildGeminiPayload(messages, 'أنت مستشار المظهر والمقاسات الطبي لمتجر DenTrust. انظر إلى الصورة وقدم نصائح للمقاس وتنسيق السكراب والبالطو الطبي المناسب.', max_tokens);
       const reply = await callGeminiGenerate(geminiBody, 30000);
       if (reply) {
@@ -10842,7 +10842,7 @@ app.post('/api/ai/stylebot', webCors, async (req, res) => {
     const fullMessages = combinedSystem ? [{ role: 'system', content: combinedSystem }, ...sanitizedMessages] : sanitizedMessages;
 
     if (stream) {
-      if (GEMINI_API_KEY) {
+      if (getDenBotGeminiKeys().length > 0) {
         const geminiBody = buildGeminiPayload(sanitizedMessages, combinedSystem, max_tokens);
         const ok = await callGeminiStream(geminiBody, res, 35000);
         if (ok) return;
@@ -10852,7 +10852,7 @@ app.post('/api/ai/stylebot', webCors, async (req, res) => {
         if (ok) return;
       }
     } else {
-      if (GEMINI_API_KEY) {
+      if (getDenBotGeminiKeys().length > 0) {
         const geminiBody = buildGeminiPayload(sanitizedMessages, combinedSystem, max_tokens);
         const reply = await callGeminiGenerate(geminiBody, 25000);
         if (reply) return res.json({ choices: [{ message: { content: reply } }] });

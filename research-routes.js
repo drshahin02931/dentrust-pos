@@ -5,6 +5,7 @@ const SPECIALTIES = [
     code: 'endodontics',
     name_ar: 'علاج الجذور',
     name_en: 'Endodontics',
+    openAlexIssns: ['0099-2399', '0143-2885'], // Journal of Endodontics, International Endodontic Journal
     epmcQuery: '(endodontic OR "root canal" OR "rotary file" OR "apex locator" OR "bioceramic sealer") AND (dental OR dentistry OR endodontic) AND HAS_ABSTRACT:Y',
     categoryTerms: ['endo', 'rotary', 'file', 'files', 'sealer', 'gutta', 'apex', 'edta', 'paper point', 'عصب', 'جذور', 'سيلر', 'فايل'],
   },
@@ -12,6 +13,7 @@ const SPECIALTIES = [
     code: 'restorative',
     name_ar: 'الحشو والترميم',
     name_en: 'Restorative',
+    openAlexIssns: ['0109-5641', '0361-7734', '0300-5712'], // Dental Materials, Operative Dentistry, Journal of Dentistry
     epmcQuery: '("dental composite" OR "universal adhesive" OR "bulk-fill" OR "dentin bonding" OR "curing light") AND (dental OR dentistry OR caries) AND HAS_ABSTRACT:Y',
     categoryTerms: ['composite', 'bond', 'bonding', 'adhesive', 'etch', 'flowable', 'bulk', 'liner', 'theracal', 'matrix', 'كومبوزيت', 'حشو', 'بوند'],
   },
@@ -19,6 +21,7 @@ const SPECIALTIES = [
     code: 'orthodontics',
     name_ar: 'التقويم',
     name_en: 'Orthodontics',
+    openAlexIssns: ['0889-5406', '0003-3219'], // AJODO, Angle Orthodontist
     epmcQuery: '(orthodontic OR "clear aligner" OR "orthodontic bracket" OR "archwire" OR "miniscrew") AND (orthodontic OR dentistry) AND HAS_ABSTRACT:Y',
     categoryTerms: ['ortho', 'bracket', 'archwire', 'wire', 'elastomeric', 'aligner', 'تقويم'],
   },
@@ -26,6 +29,7 @@ const SPECIALTIES = [
     code: 'implantology',
     name_ar: 'زراعة الأسنان',
     name_en: 'Implantology',
+    openAlexIssns: ['0905-7161', '0882-2786'], // Clinical Oral Implants Research, IJOMI
     epmcQuery: '("dental implant" OR osseointegration OR "sinus lift" OR "peri-implantitis" OR "zirconia implant") AND (dental OR implant) AND HAS_ABSTRACT:Y',
     categoryTerms: ['implant', 'bone', 'membrane', 'suture', 'surgical', 'زراعة', 'زرع'],
   },
@@ -33,6 +37,7 @@ const SPECIALTIES = [
     code: 'prosthodontics',
     name_ar: 'التركيبات',
     name_en: 'Prosthodontics',
+    openAlexIssns: ['0022-3913', '1059-941X'], // Journal of Prosthetic Dentistry, Journal of Prosthodontics
     epmcQuery: '(prosthodontic OR "dental zirconia" OR "lithium disilicate" OR "dental impression" OR "resin cement") AND (dental OR prosthodontic OR crown) AND HAS_ABSTRACT:Y',
     categoryTerms: ['impression', 'silicone', 'putty', 'alginate', 'cement', 'luting', 'zirconia', 'crown', 'tray', 'طبعة', 'مقاس', 'سيمنت', 'تركيبات'],
   },
@@ -40,6 +45,7 @@ const SPECIALTIES = [
     code: 'periodontics',
     name_ar: 'اللثة',
     name_en: 'Periodontics',
+    openAlexIssns: ['0303-6979', '0022-3492'], // Journal of Clinical Periodontology, Journal of Periodontology
     epmcQuery: '(periodontitis OR "gingival recession" OR "scaling and root planing" OR "periodontal regeneration") AND (periodontal OR dental OR gingival) AND HAS_ABSTRACT:Y',
     categoryTerms: ['scaler', 'periodontal', 'perio', 'curette', 'hemostatic', 'retraction', 'لثة'],
   },
@@ -47,6 +53,7 @@ const SPECIALTIES = [
     code: 'pediatric',
     name_ar: 'أسنان الأطفال',
     name_en: 'Pediatric Dentistry',
+    openAlexIssns: ['0164-1263', '0960-7439'], // Pediatric Dentistry, International Journal of Paediatric Dentistry
     epmcQuery: '("pediatric dentistry" OR pulpotomy OR "stainless steel crown" OR "silver diamine fluoride" OR "pit and fissure sealant") AND (dental OR teeth OR primary) AND HAS_ABSTRACT:Y',
     categoryTerms: ['pediatric', 'glass ionomer', 'gi', 'fuji', 'fluoride', 'sealant', 'أطفال'],
   },
@@ -54,6 +61,7 @@ const SPECIALTIES = [
     code: 'oral_surgery',
     name_ar: 'جراحة الفم',
     name_en: 'Oral Surgery',
+    openAlexIssns: ['0278-2391', '0901-5027'], // JOMS, IJOMS
     epmcQuery: '("third molar extraction" OR "alveolar osteitis" OR "inferior alveolar nerve block" OR "impacted molar") AND (dental OR oral OR tooth) AND HAS_ABSTRACT:Y',
     categoryTerms: ['anesthesia', 'articaine', 'mepivacaine', 'syringe', 'needle', 'suture', 'forceps', 'elevator', 'surgical', 'بنج', 'جراحة'],
   },
@@ -61,6 +69,7 @@ const SPECIALTIES = [
     code: 'cosmetic',
     name_ar: 'التجميل والتبييض',
     name_en: 'Cosmetic Dentistry',
+    openAlexIssns: ['0022-0345', '0002-8177', '0007-0610'], // Journal of Dental Research, JADA, BDJ
     epmcQuery: '("tooth bleaching" OR "dental veneer" OR "smile design" OR "resin infiltration") AND (dental OR tooth OR enamel) AND HAS_ABSTRACT:Y',
     categoryTerms: ['bleaching', 'whitening', 'polishing', 'disc', 'spiral', 'composite', 'تبييض', 'تلميع', 'تجميل'],
   },
@@ -205,6 +214,57 @@ function sleep(ms) {
 
 const NON_DENTAL_RE = /(colonoscop|colorectal|ptsd|post-traumatic|togo|gut microbiota|osteoporosis|nitrite|nitrate|drinking water|thyroid|dental student|undergraduate|burnout|stress survey|questionnaire)/i;
 
+function reconstructOpenAlexAbstract(invIdx) {
+  if (!invIdx || typeof invIdx !== 'object') return '';
+  const words = [];
+  for (const [word, positions] of Object.entries(invIdx)) {
+    if (!Array.isArray(positions)) continue;
+    for (const pos of positions) words[pos] = word;
+  }
+  return words.filter(Boolean).join(' ').trim();
+}
+
+// Pull top peer-reviewed papers directly from Top Dental Journals via OpenAlex API (100% pure dentistry!)
+async function fetchOpenAlexDentalPapers(issns = [], pageSize = 25) {
+  if (!issns || !issns.length) return [];
+  const realYear = Math.min(new Date().getFullYear(), 2026);
+  const todayStr = new Date().toISOString().slice(0, 10);
+  const issnFilter = issns.join('|');
+  const url = `https://api.openalex.org/works?filter=primary_location.source.issn:${encodeURIComponent(issnFilter)},from_publication_date:${realYear - 3}-01-01,to_publication_date:${todayStr},has_abstract:true&sort=publication_date:desc&per-page=${Math.min(50, pageSize)}&mailto=admin@dentrust.site`;
+  const resp = await fetch(url, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(15000) });
+  if (!resp.ok) throw new Error(`OpenAlex HTTP ${resp.status}`);
+  const data = await resp.json();
+  const list = data?.results || [];
+  const out = [];
+  for (const w of list) {
+    const abs = reconstructOpenAlexAbstract(w.abstract_inverted_index);
+    if (!w.title || !abs || abs.length <= 120) continue;
+    if (NON_DENTAL_RE.test(`${w.title} ${abs}`)) continue;
+    const pYear = parseInt(w.publication_year || '0', 10);
+    if (pYear > realYear) continue;
+    const pDate = String(w.publication_date || `${pYear}-01-01`).slice(0, 10);
+    if (pDate > todayStr) continue;
+    const doi = w.doi ? String(w.doi).replace(/^https?:\/\/doi\.org\//i, '').trim() : '';
+    const pmid = w.ids?.pmid ? String(w.ids.pmid).replace(/\D/g, '') : `oa_${String(w.id || '').split('/').pop()}`;
+    const journalTitle = w.primary_location?.source?.display_name || 'Dental Journal';
+    const authorString = Array.isArray(w.authorships)
+      ? w.authorships.slice(0, 5).map((a) => a.author?.display_name).filter(Boolean).join(', ')
+      : '';
+    out.push({
+      pmid,
+      doi,
+      title: w.title,
+      abstractText: abs,
+      journalTitle,
+      authorString,
+      pubYear: pYear,
+      firstPublicationDate: pDate,
+      isOpenAccess: w.open_access?.is_oa ? 'Y' : 'N',
+    });
+  }
+  return out;
+}
+
 async function fetchEuropePmcPapers(epmcQuery, pageSize = 25) {
   const realYear = Math.min(new Date().getFullYear(), 2026);
   const yearMin = realYear - 2;
@@ -306,7 +366,7 @@ async function runDailyResearchSync(posDb, { count = 12, geminiApiKey = '', spec
   _syncRunning = true;
   try {
     await ensureResearchTable(posDb);
-    const targetCount = Math.max(1, Math.min(45, parseInt(count || 12, 10)));
+    const targetCount = Math.max(1, Math.min(60, parseInt(count || 12, 10)));
     const daySeed = Math.floor(Date.now() / 86400000);
     const addedPapers = [];
     let consecutiveAiFailures = 0;
@@ -317,21 +377,30 @@ async function runDailyResearchSync(posDb, { count = 12, geminiApiKey = '', spec
     if (!specsToProcess.length) return { ok: true, added: 0, papers: [] };
 
     const perSpecCap = Math.max(1, Math.ceil(targetCount / specsToProcess.length));
-    const pageSize = Math.min(50, Math.max(15, perSpecCap * 4));
+    const pageSize = Math.min(50, Math.max(18, perSpecCap * 4));
     const keyCount = getGeminiKeyPool(geminiApiKey).length;
-    const delayMs = keyCount >= 5 ? 350 : 1200;
+    const delayMs = keyCount >= 5 ? 250 : 1200;
     const realYear = Math.min(new Date().getFullYear(), 2026);
     const todayStr = new Date().toISOString().slice(0, 10);
 
     for (let attempt = 0; attempt < specsToProcess.length && addedPapers.length < targetCount && consecutiveAiFailures < 4; attempt++) {
       const spec = specsToProcess[(daySeed + attempt) % specsToProcess.length];
       let candidates = [];
+      // 1. Primary source: OpenAlex Top Peer-Reviewed Dental Journals (100% pure dentistry!)
       try {
-        candidates = await fetchEuropePmcPapers(spec.epmcQuery, pageSize);
+        const oaPapers = await fetchOpenAlexDentalPapers(spec.openAlexIssns || [], pageSize);
+        candidates.push(...oaPapers);
+      } catch (oaErr) {
+        console.warn(`[Research OpenAlex ${spec.code} error]:`, oaErr.message);
+      }
+      // 2. Secondary source: Europe PMC (PubMed + Cochrane Oral Health)
+      try {
+        const epmcPapers = await fetchEuropePmcPapers(spec.epmcQuery, Math.min(25, pageSize));
+        candidates.push(...epmcPapers);
       } catch (fetchErr) {
         console.warn(`[Research Fetch ${spec.code} error]:`, fetchErr.message);
-        continue;
       }
+      if (!candidates.length) continue;
 
       let addedForSpec = 0;
       for (const paper of candidates) {
