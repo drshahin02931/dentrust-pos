@@ -9957,6 +9957,24 @@ function findRelevantStoreProducts(queryText, allProducts, limit = 10) {
   const dentalSynonyms = {
     'كومبوزيت': ['composite', 'حشو', 'فلوبل', 'flow', 'bulk', 'shade', 'etch', 'bond', 'ivoclar', 'te-econom', 'charisma', 'kulzer', 'escom', 'diafil', 'nexcomp', 'spident', 'hifil'],
     'حشو': ['composite', 'كومبوزيت', 'liner', 'theracal', 'fuji', 'amalgam', 'filling', 'ivoclar', 'te-econom', 'charisma'],
+    'سيلر': ['sealer', 'megaseal', 'mega seal', 'ceraseal', 'bioroot', 'ah plus', 'adseal', 'endo', 'root canal'],
+    'جاتا': ['gutta', 'gutta-percha', 'gp', 'points', 'endo'],
+    'بيبر': ['paper', 'paper point', 'absorbent', 'endo'],
+    'ايدتا': ['edta', 'md-chelcream', 'chelator', 'endo', 'irrigation'],
+    'اتش': ['etch', 'etchant', 'phosphoric', 'acid', 'bond'],
+    'تبطين': ['liner', 'theracal', 'dycal', 'calcium hydroxide', 'pulp capping', 'base', 'gi'],
+    'تبييض': ['bleaching', 'whitening', 'pola', 'opalescence', 'hp'],
+    'زركونيا': ['zirconia', 'cement', 'luting', 'primer', 'crown', 'prostho'],
+    'سيليكون': ['silicone', 'silicon', 'putty', 'light body', 'speedex', 'zetaplus', 'impression'],
+    'الجينيت': ['alginate', 'kromopan', 'cavex', 'impression'],
+    'فايل': ['file', 'files', 'rotary', 'k-file', 'h-file', 'fanta', 'imd', 'epic', 'protaper'],
+    'فايلات': ['file', 'files', 'rotary', 'k-file', 'h-file', 'fanta', 'imd', 'epic', 'protaper'],
+    'ماتريكس': ['matrix', 'band', 'wedge', 'sectional', 'ring'],
+    'كراون': ['crown', 'temporary', 'protemp', 'cement', 'stainless'],
+    'زراعه': ['implant', 'bone', 'membrane', 'suture', 'surgical'],
+    'لثه': ['perio', 'scaler', 'curette', 'hemostatic', 'retraction', 'cord'],
+    'خيط': ['suture', 'silk', 'vicryl', 'nylon', 'retraction'],
+    'سكراب': ['scrub', 'medical wear', 'coat', 'labcoat', 'uniform'],
     'econom': ['econom', 'te-econom', 'ivoclar', 'composite', 'te econom'],
     'te-econom': ['econom', 'te-econom', 'ivoclar', 'composite', 'te econom'],
     'تيكونوم': ['econom', 'te-econom', 'ivoclar', 'composite', 'te econom'],
@@ -9964,7 +9982,7 @@ function findRelevantStoreProducts(queryText, allProducts, limit = 10) {
     'تيكنوم': ['econom', 'te-econom', 'ivoclar', 'composite', 'te econom'],
     'كاريزما': ['charisma', 'kulzer', 'composite', 'كاريزما'],
     'كولزر': ['charisma', 'kulzer', 'composite'],
-    'عصب': ['endo', 'روتاري', 'file', 'files', 'gutta', 'paper', 'sealer', 'apex', 'epic', 'protaper', 'fanta', 'imd'],
+    'عصب': ['endo', 'روتاري', 'file', 'files', 'gutta', 'paper', 'sealer', 'megaseal', 'apex', 'epic', 'protaper', 'fanta', 'imd'],
     'مبارد': ['file', 'files', 'rotary', 'epic', 'protaper', 'endo', 'k-file', 'fanta', 'imd'],
     'مقاس': ['impression', 'alginate', 'silicone', 'putty', 'light', 'tray', 'zetaplus', 'cavex', 'kromopan', 'speedex', 'coltene'],
     'بوند': ['bond', 'bonding', 'adhesive', 'universal', 'etch', 'primer', 'one coat', 'bisco', 'nova bond'],
@@ -10049,7 +10067,11 @@ You converse with licensed dentists, specialists, clinic owners, and dental inte
      (اترك "option" غير موجودة إذا لم يكن للمنتج مقاس/لون، وإذا كان له مقاس/لون ولم يحدده الدكتور بعد فاسأله أولاً قبل اقتراح الإضافة).
    - عندما يقول الدكتور صراحة **"حطهم في السلة"** أو **"ضيف الأوردر للسلة"** (ويكون قد حدد المقاس/اللون لأي منتج به خيارات)، ضع هذا السطر المستقل لإضافتها فوراً لسلة الدكتور تلقائياً:
      [[CART_ADD:[{"id":12,"qty":2,"option":"A2"}]]]
-   - بعد الإضافة للسلة، أكّد للدكتور الأصناف المضافة والإجمالي، واسأله هل يريد إتمام الطلب أو إضافة أصناف أخرى.
+   - عندما يطلب الدكتور **حذف منتج من السلة** (مثلاً "شيل الكاريزما من السلة")، ضع هذا السطر المستقل:
+     [[CART_REMOVE:[{"id":12,"option":"A2"}]]]
+   - عندما يطلب الدكتور **تعديل مقاس/شيد أو كمية منتج موجود في السلة** (مثلاً "خلي الكاريزما A1 بدل A2" أو "خلي العدد 3")، ضع هذا السطر المستقل:
+     [[CART_UPDATE:[{"id":12,"oldOption":"A2","newOption":"A1","qty":1}]]]
+   - بعد الإضافة أو التعديل أو الحذف، أكّد للدكتور ما تم تنفيذه على السلة بوضوح.
 
 5. **مساعدة شاملة في الطلب والعنوان والتسجيل وإدارة العيادة:**
    - **كتابة العنوان والطلب:** إذا طلب الدكتور مساعدة في العنوان أو إتمام الطلب، راجع معه البيانات المطلوبة للشحن السريع (الاسم الكامل، رقم الموبايل، المحافظة/المنطقة، اسم الشارع ورقم العمارة والدور/اسم العيادة وأقرب علامة مميزة) ونبّهه لأي بيان ناقص.
@@ -10178,8 +10200,10 @@ async function getBotKnowledgeText(messages = []) {
     researchText = `\n\n=== أبحاث علمية مرتبطة من موسوعة DenTrust (استشهد بها وضع [[R:ID]] في سطر منفصل) ===\n${rLines}\n===`;
   }
 
+  const compactKnowledgeText = `\n\n${CLINICAL_SALES_PERSONA}\n\n${policies}${researchText}${spotlightText}${outOfStockText}`;
   return {
-    knowledgeText: `\n\n${CLINICAL_SALES_PERSONA}\n\n${policies}${researchText}${spotlightText}${outOfStockText}${fullCatalogText}`,
+    knowledgeText: `${compactKnowledgeText}${fullCatalogText}`,
+    compactKnowledgeText,
     matching,
   };
 }
@@ -10568,56 +10592,89 @@ function buildGeminiPayload(messages = [], systemPrompt = '', maxTokens = 1000) 
   return payload;
 }
 
+const _denbotKeyCooldowns = new Map();
+let _denbotKeyCursor = 0;
+function getDenBotGeminiKeys() {
+  const fromList = String(process.env.GEMINI_API_KEYS || '')
+    .split(/[\s,;]+/)
+    .map((k) => k.trim())
+    .filter(Boolean);
+  const pool = Array.from(new Set([...fromList, ...(GEMINI_API_KEY ? [GEMINI_API_KEY] : [])]));
+  if (!pool.length) return [];
+  const now = Date.now();
+  const ordered = [];
+  for (let i = 0; i < pool.length; i++) {
+    const idx = (_denbotKeyCursor + i) % pool.length;
+    if ((_denbotKeyCooldowns.get(pool[idx]) || 0) <= now) ordered.push(pool[idx]);
+  }
+  _denbotKeyCursor = (_denbotKeyCursor + 1) % pool.length;
+  return ordered.length ? ordered : pool;
+}
+
 async function callGeminiGenerate(geminiBody, timeout = 25000) {
-  if (!GEMINI_API_KEY) return null;
+  const keys = getDenBotGeminiKeys();
+  if (!keys.length) return null;
   const models = getActiveGeminiModels();
-  for (const m of models) {
-    try {
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${GEMINI_API_KEY}`;
-      const resp = await fetch(url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(geminiBody),
-        signal: AbortSignal.timeout(timeout),
-      });
-      const data = await resp.json();
-      if (resp.ok && data.candidates?.[0]?.content?.parts?.[0]?.text) {
-        recordGeminiSuccess(m);
-        return data.candidates[0].content.parts[0].text;
+  for (const key of keys) {
+    for (const m of models) {
+      try {
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(key)}`;
+        const resp = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(geminiBody),
+          signal: AbortSignal.timeout(timeout),
+        });
+        if (resp.status === 429 || resp.status === 403) {
+          _denbotKeyCooldowns.set(key, Date.now() + 60_000);
+          break;
+        }
+        const data = await resp.json();
+        if (resp.ok && data.candidates?.[0]?.content?.parts?.[0]?.text) {
+          recordGeminiSuccess(m);
+          return data.candidates[0].content.parts[0].text;
+        }
+        recordGeminiFailure(m);
+        console.warn(`[Gemini] model ${m} returned:`, resp.status, data.error?.message || 'no text');
+      } catch (e) {
+        recordGeminiFailure(m);
+        console.warn(`[Gemini] model ${m} failed:`, e.message);
       }
-      recordGeminiFailure(m);
-      console.warn(`[Gemini] model ${m} returned:`, resp.status, data.error?.message || 'no text');
-    } catch (e) {
-      recordGeminiFailure(m);
-      console.warn(`[Gemini] model ${m} failed:`, e.message);
     }
   }
   return null;
 }
 
 async function callGeminiStream(geminiBody, res, timeout = 35000) {
-  if (!GEMINI_API_KEY) return false;
+  const keys = getDenBotGeminiKeys();
+  if (!keys.length) return false;
   const models = getActiveGeminiModels();
-  for (const m of models) {
-    try {
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/${m}:streamGenerateContent?alt=sse&key=${GEMINI_API_KEY}`;
-      const resp = await fetch(url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(geminiBody),
-        signal: AbortSignal.timeout(timeout),
-      });
-      if (resp.ok) {
-        recordGeminiSuccess(m);
-        await pipeGeminiStream(resp, res);
-        return true;
+  for (const key of keys) {
+    for (const m of models) {
+      try {
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${m}:streamGenerateContent?alt=sse&key=${encodeURIComponent(key)}`;
+        const resp = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(geminiBody),
+          signal: AbortSignal.timeout(timeout),
+        });
+        if (resp.status === 429 || resp.status === 403) {
+          _denbotKeyCooldowns.set(key, Date.now() + 60_000);
+          break;
+        }
+        if (resp.ok) {
+          recordGeminiSuccess(m);
+          await pipeGeminiStream(resp, res);
+          return true;
+        }
+        recordGeminiFailure(m);
+        const errText = await resp.text().catch(() => '');
+        console.warn(`[Gemini Stream] model ${m} status ${resp.status}:`, errText.slice(0, 150));
+      } catch (e) {
+        recordGeminiFailure(m);
+        console.warn(`[Gemini Stream] model ${m} failed:`, e.message);
       }
-      recordGeminiFailure(m);
-      const errText = await resp.text().catch(() => '');
-      console.warn(`[Gemini Stream] model ${m} status ${resp.status}:`, errText.slice(0, 150));
-    } catch (e) {
-      recordGeminiFailure(m);
-      console.warn(`[Gemini Stream] model ${m} failed:`, e.message);
     }
   }
   return false;
@@ -10749,19 +10806,20 @@ app.post('/api/ai/fashion-tryon', webCors, async (req, res) => {
 app.post('/api/ai/fashion-chat-stream', webCors, async (req, res) => {
   try {
     const { messages = [], system = '', max_tokens = 600 } = req.body;
-    const { knowledgeText, matching } = await getBotKnowledgeText(messages);
+    const { knowledgeText, compactKnowledgeText, matching } = await getBotKnowledgeText(messages);
     const sanitizedMessages = sanitizeSystemPromptAndMessages(messages, matching);
     const combinedSystem = capSystemContent(LANG_INSTRUCTION + system + knowledgeText);
-    const fullMessages = combinedSystem ? [{ role: 'system', content: combinedSystem }, ...sanitizedMessages] : sanitizedMessages;
+    const compactSystem = capSystemContent(LANG_INSTRUCTION + system + (compactKnowledgeText || knowledgeText)).slice(0, 16000);
+    const fullMessages = compactSystem ? [{ role: 'system', content: compactSystem }, ...sanitizedMessages] : sanitizedMessages;
 
-    // 1. Primary: Google Gemini 2.5 Flash SSE Stream
-    if (GEMINI_API_KEY) {
+    // 1. Primary: Google Gemini 2.5 Flash SSE Stream (10-key rotation)
+    if (getDenBotGeminiKeys().length > 0) {
       const geminiBody = buildGeminiPayload(sanitizedMessages, combinedSystem, max_tokens);
       const ok = await callGeminiStream(geminiBody, res, 35000);
       if (ok) return;
     }
 
-    // 2. Fallback: Groq Ultra-fast SSE stream (~300ms)
+    // 2. Fallback: Groq Ultra-fast SSE stream (~300ms, uses compactSystem so it NEVER hits 413/TPM!)
     if (GROQ_KEY) {
       const ok = await callGroqStream(fullMessages, res, max_tokens);
       if (ok) return;
