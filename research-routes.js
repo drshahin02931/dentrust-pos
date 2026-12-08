@@ -3,61 +3,70 @@
 const SPECIALTIES = [
   {
     code: 'endodontics',
-    name_ar: 'علاج الجذور (Endodontics)',
+    name_ar: 'علاج الجذور',
     name_en: 'Endodontics',
-    epmcQuery: '(endodontic OR "root canal" OR "rotary file" OR "apex locator" OR "bioceramic sealer") AND HAS_ABSTRACT:Y',
+    epmcQuery: '(endodontic OR "root canal" OR "rotary file" OR "apex locator" OR "bioceramic sealer") AND (dental OR dentistry OR endodontic) AND HAS_ABSTRACT:Y',
+    categoryTerms: ['endo', 'rotary', 'file', 'files', 'sealer', 'gutta', 'apex', 'edta', 'paper point', 'عصب', 'جذور', 'سيلر', 'فايل'],
   },
   {
     code: 'restorative',
-    name_ar: 'الحشو والترميم (Restorative)',
-    name_en: 'Restorative & Operative',
-    epmcQuery: '("dental composite" OR "universal adhesive" OR "bulk-fill" OR "dentin bonding" OR "curing light") AND HAS_ABSTRACT:Y',
+    name_ar: 'الحشو والترميم',
+    name_en: 'Restorative',
+    epmcQuery: '("dental composite" OR "universal adhesive" OR "bulk-fill" OR "dentin bonding" OR "curing light") AND (dental OR dentistry OR caries) AND HAS_ABSTRACT:Y',
+    categoryTerms: ['composite', 'bond', 'bonding', 'adhesive', 'etch', 'flowable', 'bulk', 'liner', 'theracal', 'matrix', 'كومبوزيت', 'حشو', 'بوند'],
   },
   {
     code: 'orthodontics',
-    name_ar: 'التقويم (Orthodontics)',
+    name_ar: 'التقويم',
     name_en: 'Orthodontics',
-    epmcQuery: '(orthodontic OR "clear aligner" OR "orthodontic bracket" OR "archwire" OR "miniscrew") AND HAS_ABSTRACT:Y',
+    epmcQuery: '(orthodontic OR "clear aligner" OR "orthodontic bracket" OR "archwire" OR "miniscrew") AND (orthodontic OR dentistry) AND HAS_ABSTRACT:Y',
+    categoryTerms: ['ortho', 'bracket', 'archwire', 'wire', 'elastomeric', 'aligner', 'تقويم'],
   },
   {
     code: 'implantology',
-    name_ar: 'زراعة الأسنان (Implantology)',
+    name_ar: 'زراعة الأسنان',
     name_en: 'Implantology',
-    epmcQuery: '("dental implant" OR osseointegration OR "sinus lift" OR "peri-implantitis" OR "bone graft" dental) AND HAS_ABSTRACT:Y',
+    epmcQuery: '("dental implant" OR osseointegration OR "sinus lift" OR "peri-implantitis" OR "zirconia implant") AND (dental OR implant) AND HAS_ABSTRACT:Y',
+    categoryTerms: ['implant', 'bone', 'membrane', 'suture', 'surgical', 'زراعة', 'زرع'],
   },
   {
     code: 'prosthodontics',
-    name_ar: 'التركيبات (Prosthodontics)',
+    name_ar: 'التركيبات',
     name_en: 'Prosthodontics',
-    epmcQuery: '(prosthodontic OR zirconia OR "lithium disilicate" OR "dental impression" OR "resin cement") AND HAS_ABSTRACT:Y',
+    epmcQuery: '(prosthodontic OR "dental zirconia" OR "lithium disilicate" OR "dental impression" OR "resin cement") AND (dental OR prosthodontic OR crown) AND HAS_ABSTRACT:Y',
+    categoryTerms: ['impression', 'silicone', 'putty', 'alginate', 'cement', 'luting', 'zirconia', 'crown', 'tray', 'طبعة', 'مقاس', 'سيمنت', 'تركيبات'],
   },
   {
     code: 'periodontics',
-    name_ar: 'اللثة (Periodontics)',
+    name_ar: 'اللثة',
     name_en: 'Periodontics',
-    epmcQuery: '(periodontitis OR "gingival recession" OR "scaling and root planing" OR "periodontal regeneration") AND HAS_ABSTRACT:Y',
+    epmcQuery: '(periodontitis OR "gingival recession" OR "scaling and root planing" OR "periodontal regeneration") AND (periodontal OR dental OR gingival) AND HAS_ABSTRACT:Y',
+    categoryTerms: ['scaler', 'periodontal', 'perio', 'curette', 'hemostatic', 'retraction', 'لثة'],
   },
   {
     code: 'pediatric',
-    name_ar: 'أسنان الأطفال (Pediatric)',
+    name_ar: 'أسنان الأطفال',
     name_en: 'Pediatric Dentistry',
-    epmcQuery: '("pediatric dentistry" OR pulpotomy OR "stainless steel crown" OR "silver diamine fluoride" OR "pit and fissure sealant") AND HAS_ABSTRACT:Y',
+    epmcQuery: '("pediatric dentistry" OR pulpotomy OR "stainless steel crown" OR "silver diamine fluoride" OR "pit and fissure sealant") AND (dental OR teeth OR primary) AND HAS_ABSTRACT:Y',
+    categoryTerms: ['pediatric', 'glass ionomer', 'gi', 'fuji', 'fluoride', 'sealant', 'أطفال'],
   },
   {
     code: 'oral_surgery',
-    name_ar: 'جراحة الفم (Oral Surgery)',
-    name_en: 'Oral & Maxillofacial Surgery',
-    epmcQuery: '("third molar extraction" OR "alveolar osteitis" OR "local anesthesia" dentistry OR "platelet-rich fibrin" dental) AND HAS_ABSTRACT:Y',
+    name_ar: 'جراحة الفم',
+    name_en: 'Oral Surgery',
+    epmcQuery: '("third molar extraction" OR "alveolar osteitis" OR "inferior alveolar nerve block" OR "impacted molar") AND (dental OR oral OR tooth) AND HAS_ABSTRACT:Y',
+    categoryTerms: ['anesthesia', 'articaine', 'mepivacaine', 'syringe', 'needle', 'suture', 'forceps', 'elevator', 'surgical', 'بنج', 'جراحة'],
   },
   {
     code: 'cosmetic',
-    name_ar: 'التجميل والتبييض (Cosmetic)',
-    name_en: 'Esthetic & Cosmetic',
-    epmcQuery: '("tooth bleaching" OR "dental veneer" OR "smile design" OR "resin infiltration" dental) AND HAS_ABSTRACT:Y',
+    name_ar: 'التجميل والتبييض',
+    name_en: 'Cosmetic Dentistry',
+    epmcQuery: '("tooth bleaching" OR "dental veneer" OR "smile design" OR "resin infiltration") AND (dental OR tooth OR enamel) AND HAS_ABSTRACT:Y',
+    categoryTerms: ['bleaching', 'whitening', 'polishing', 'disc', 'spiral', 'composite', 'تبييض', 'تلميع', 'تجميل'],
   },
 ];
 
-// ── Multi-Key Gemini Rotation Pool (supports GEMINI_API_KEYS comma-separated env) ──
+// ── Multi-Key Gemini Rotation Pool (reads ONLY from process.env / runtime) ──
 const _keyCooldowns = new Map();
 let _keyCursor = 0;
 
@@ -68,8 +77,7 @@ function getGeminiKeyPool(fallbackKey = '') {
     .filter(Boolean);
   const single = String(process.env.GEMINI_API_KEY || '').trim();
   const fb = String(fallbackKey || '').trim();
-  const all = Array.from(new Set([...fromList, ...(single ? [single] : []), ...(fb ? [fb] : [])]));
-  return all;
+  return Array.from(new Set([...fromList, ...(single ? [single] : []), ...(fb ? [fb] : [])]));
 }
 
 function pickNextGeminiKeys(fallbackKey = '') {
@@ -80,9 +88,7 @@ function pickNextGeminiKeys(fallbackKey = '') {
   for (let i = 0; i < pool.length; i++) {
     const idx = (_keyCursor + i) % pool.length;
     const key = pool[idx];
-    if ((_keyCooldowns.get(key) || 0) <= now) {
-      ordered.push(key);
-    }
+    if ((_keyCooldowns.get(key) || 0) <= now) ordered.push(key);
   }
   _keyCursor = (_keyCursor + 1) % pool.length;
   return ordered.length ? ordered : pool;
@@ -94,6 +100,49 @@ function normalizeDoctorKey(raw) {
   const digits = s.replace(/[^\d]/g, '');
   if (digits.length >= 9) return digits.slice(-11);
   return s.toLowerCase().slice(0, 80);
+}
+
+// Cleanup: removes non-dental papers, template-fallback papers, and fixes future dates (> current year)
+let _cleanupDone = false;
+async function cleanupBadResearchPapers(posDb) {
+  try {
+    // 1. Delete template-fallback papers (Point 3)
+    const r1 = await posDb.query(
+      `DELETE FROM dental_research
+       WHERE summary_ar LIKE 'دراسة حديثة منشورة في%'
+          OR clinical_application_ar LIKE '%مراجعة البروتوكول السريري الوارد في الدراسة الأصلية%'`
+    );
+
+    // 2. Delete non-dental / non-clinical papers (Point 2)
+    const r2 = await posDb.query(
+      `DELETE FROM dental_research
+       WHERE LOWER(title_en || ' ' || title_ar || ' ' || summary_en) ~ '(colonoscop|colorectal|ptsd|post-traumatic|posttraumatic|togo|gut microbiota|osteoporosis|nitrite|nitrate|drinking water|thyroid|diabetes mortality|dental student|undergraduate student|burnout|stress survey|health system in togo)'`
+    );
+
+    // 3. Fix any future pub_date or pub_year (Point 6 — never show 2027 or future dates)
+    const realYear = Math.min(new Date().getFullYear(), 2026);
+    const todayStr = new Date().toISOString().slice(0, 10);
+    const r3 = await posDb.query(
+      `UPDATE dental_research
+       SET pub_year = LEAST(COALESCE(pub_year, $1), $1),
+           pub_date = CASE WHEN pub_date > $2 THEN $2 ELSE pub_date END
+       WHERE pub_year > $1 OR pub_date > $2`,
+      [realYear, todayStr]
+    );
+
+    const totalCleaned = (r1.rowCount || 0) + (r2.rowCount || 0);
+    if (totalCleaned > 0 || (r3.rowCount || 0) > 0) {
+      console.log(`[Research Cleanup] Deleted ${r1.rowCount || 0} template papers, ${r2.rowCount || 0} non-dental papers, fixed ${r3.rowCount || 0} future dates.`);
+    }
+    return {
+      deleted_templates: r1.rowCount || 0,
+      deleted_non_dental: r2.rowCount || 0,
+      fixed_future_dates: r3.rowCount || 0,
+    };
+  } catch (err) {
+    console.warn('[Research Cleanup Warning]:', err.message);
+    return { deleted_templates: 0, deleted_non_dental: 0, fixed_future_dates: 0 };
+  }
 }
 
 let _researchTablePromise = null;
@@ -135,6 +184,10 @@ async function ensureResearchTable(posDb) {
     await posDb.query(`CREATE INDEX IF NOT EXISTS idx_dental_research_spec ON dental_research (specialty, created_at DESC)`).catch(() => {});
     await posDb.query(`CREATE INDEX IF NOT EXISTS idx_dental_research_pubdate ON dental_research (pub_date DESC, id DESC)`).catch(() => {});
     await posDb.query(`CREATE INDEX IF NOT EXISTS idx_dental_research_reads_doc ON dental_research_reads (doctor_key, research_id)`).catch(() => {});
+    if (!_cleanupDone) {
+      _cleanupDone = true;
+      await cleanupBadResearchPapers(posDb);
+    }
   })().catch((err) => {
     _researchTablePromise = null;
     console.error('[ensureResearchTable Error]:', err.message);
@@ -150,35 +203,49 @@ function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
+const NON_DENTAL_RE = /(colonoscop|colorectal|ptsd|post-traumatic|togo|gut microbiota|osteoporosis|nitrite|nitrate|drinking water|thyroid|dental student|undergraduate|burnout|stress survey|questionnaire)/i;
+
 async function fetchEuropePmcPapers(epmcQuery, pageSize = 25) {
-  const yearMin = new Date().getFullYear() - 2;
-  const fullQuery = `${epmcQuery} AND PUB_YEAR:[${yearMin} TO ${new Date().getFullYear() + 1}]`;
+  const realYear = Math.min(new Date().getFullYear(), 2026);
+  const yearMin = realYear - 2;
+  const fullQuery = `${epmcQuery} AND NOT (colonoscopy OR "gut microbiota" OR "dental students" OR PTSD OR thyroid OR osteoporosis) AND PUB_YEAR:[${yearMin} TO ${realYear}]`;
   const url = `https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=${encodeURIComponent(fullQuery)}&format=json&resultType=core&sort=P_PDATE_D%20desc&pageSize=${pageSize}`;
   const resp = await fetch(url, { headers: { Accept: 'application/json' } });
   if (!resp.ok) throw new Error(`EuropePMC HTTP ${resp.status}`);
   const data = await resp.json();
   const list = data?.resultList?.result || [];
-  return list.filter((r) => (r.pmid || r.id) && r.title && r.abstractText && String(r.abstractText).length > 120);
+  const todayStr = new Date().toISOString().slice(0, 10);
+  return list.filter((r) => {
+    if (!(r.pmid || r.id) || !r.title || !r.abstractText || String(r.abstractText).length <= 120) return false;
+    if (NON_DENTAL_RE.test(`${r.title} ${r.abstractText}`)) return false;
+    const pYear = parseInt(r.pubYear || '0', 10);
+    if (pYear > realYear) return false;
+    const pDate = String(r.firstPublicationDate || '').slice(0, 10);
+    if (pDate && pDate > todayStr) return false;
+    return true;
+  });
 }
 
+// Returns null if paper is NOT clinical dentistry OR if Gemini fails (NEVER saves generic templates!)
 async function summarizePaperWithGemini({ paper, specialtyObj, geminiApiKey }) {
   const cleanTitle = stripHtml(paper.title);
   const cleanAbstract = stripHtml(paper.abstractText).slice(0, 2800);
 
-  const prompt = `You are a clinical dental research editor summarizing a peer-reviewed dentistry paper for Egyptian dentists.
+  const prompt = `You are a senior clinical dental editor summarizing a peer-reviewed dentistry paper for practicing Egyptian dentists.
+First check: Is this paper directly about clinical dentistry, dental materials, or oral/maxillofacial dental treatment? (Reject general medicine, colonoscopy, PTSD, public health systems, student stress surveys, gut microbiota, water nitrites, thyroid/diabetes mortality).
 Return ONLY valid JSON with these exact keys (no markdown fences):
 {
-  "title_ar": "Concise Arabic title with key English term in parentheses",
-  "summary_en": "3-4 concise, accurate clinical sentences in English summarizing objective, key finding, and takeaway.",
-  "summary_ar": "3-4 clear sentences in natural Arabic keeping key dental terms in English parentheses like علاج العصب (Root Canal Treatment).",
-  "clinical_application_ar": "3-4 concise practical chairside steps starting with '- ' in Arabic explaining how the dentist applies this in the clinic.",
-  "evidence_level": "One of: Meta-Analysis, Systematic Review, RCT, Clinical Study, Cohort Study, Case Report",
-  "product_keywords": ["ONLY specific dental materials, consumables, or instruments EXPLICITLY mentioned or directly tested in this paper's title/abstract (e.g. 'bioceramic sealer', 'bulk-fill composite', 'universal adhesive', 'zirconia', 'gutta-percha', 'rotary file', 'sodium hypochlorite', 'silver diamine fluoride'). If NO purchasable dental material or instrument is specifically mentioned in the paper, return an EMPTY array []. Do NOT invent generic specialty words."]
+  "is_dental_clinical": true or false,
+  "title_ar": "Short punchy Arabic clinical headline (max 12 words) stating the PRACTICAL RESULT/TAKEAWAY for the dentist, NOT a literal academic title translation",
+  "summary_en": "3 concise clinical sentences in English summarizing objective, key finding, and clinical takeaway.",
+  "summary_ar": "2-3 crisp, natural Arabic clinical sentences summarizing the study findings clearly.",
+  "clinical_application_ar": "2-3 short practical chairside steps starting with '- ' in Arabic explaining exactly what the dentist should do in the clinic.",
+  "evidence_level": "One of: Meta-Analysis, Systematic Review, RCT, Clinical Study, Cohort Study, Case Report"
 }
 
 Specialty: ${specialtyObj.name_en}
 Paper Title: ${cleanTitle}
-Journal: ${paper.journalTitle || ''} (${paper.pubYear || ''})
+Journal: ${paper.journalTitle || paper.journalInfo?.journal?.title || ''} (${paper.pubYear || ''})
 Abstract: ${cleanAbstract}`;
 
   const keys = pickNextGeminiKeys(geminiApiKey);
@@ -196,7 +263,7 @@ Abstract: ${cleanAbstract}`;
               contents: [{ parts: [{ text: prompt }] }],
               generationConfig: {
                 temperature: 0.2,
-                maxOutputTokens: 1200,
+                maxOutputTokens: 1100,
                 responseMimeType: 'application/json',
               },
             }),
@@ -204,7 +271,7 @@ Abstract: ${cleanAbstract}`;
         );
         if (resp.status === 429 || resp.status === 403) {
           _keyCooldowns.set(key, Date.now() + 60_000);
-          break; // Try next key in pool
+          break;
         }
         if (!resp.ok) continue;
         const j = await resp.json();
@@ -212,19 +279,15 @@ Abstract: ${cleanAbstract}`;
         if (!rawText) continue;
         const cleaned = rawText.replace(/^```json\s*/i, '').replace(/```\s*$/i, '').trim();
         const parsed = JSON.parse(cleaned);
+        if (parsed.is_dental_clinical === false) return { rejected: true };
         if (parsed.title_ar && parsed.summary_en && parsed.summary_ar && parsed.clinical_application_ar) {
           return {
+            rejected: false,
             title_ar: String(parsed.title_ar).trim(),
             summary_en: String(parsed.summary_en).trim(),
             summary_ar: String(parsed.summary_ar).trim(),
             clinical_application_ar: String(parsed.clinical_application_ar).trim(),
             evidence_level: String(parsed.evidence_level || 'Clinical Study').trim(),
-            product_keywords: Array.isArray(parsed.product_keywords)
-              ? parsed.product_keywords
-                  .map((k) => String(k).toLowerCase().trim())
-                  .filter((k) => k.length >= 3)
-                  .slice(0, 6)
-              : [],
           };
         }
       } catch (e) {
@@ -233,16 +296,8 @@ Abstract: ${cleanAbstract}`;
     }
   }
 
-  // Fallback if AI quota is temporarily unavailable (never invent fake product keywords)
-  const shortEn = cleanAbstract.split(/(?<=[.!?])\s+/).slice(0, 3).join(' ');
-  return {
-    title_ar: `${specialtyObj.name_ar}: ${cleanTitle}`,
-    summary_en: shortEn || cleanAbstract.slice(0, 420),
-    summary_ar: `دراسة حديثة منشورة في ${paper.journalTitle || 'مجلة طبية محكمة'} حول ${cleanTitle}. يُنصح بمراجعة النص الأصلي للاطلاع على التفاصيل الكاملة والنتائج الإحصائية.`,
-    clinical_application_ar: `- مراجعة البروتوكول السريري الوارد في الدراسة الأصلية قبل التطبيق في العيادة.\n- مطابقة الخطوات الإكلينيكية المذكورة مع تشخيص الحالة.\n- متابعة التوصيات المبنية على الدليل العلمي في تخصص ${specialtyObj.name_ar}.`,
-    evidence_level: 'Clinical Study',
-    product_keywords: [],
-  };
+  // NEVER return a fake template — return null so the sync skips cleanly until quota is ready
+  return null;
 }
 
 let _syncRunning = false;
@@ -254,6 +309,7 @@ async function runDailyResearchSync(posDb, { count = 12, geminiApiKey = '', spec
     const targetCount = Math.max(1, Math.min(45, parseInt(count || 12, 10)));
     const daySeed = Math.floor(Date.now() / 86400000);
     const addedPapers = [];
+    let consecutiveAiFailures = 0;
 
     const specsToProcess = specialtyCode
       ? SPECIALTIES.filter((s) => s.code === specialtyCode)
@@ -263,9 +319,11 @@ async function runDailyResearchSync(posDb, { count = 12, geminiApiKey = '', spec
     const perSpecCap = Math.max(1, Math.ceil(targetCount / specsToProcess.length));
     const pageSize = Math.min(50, Math.max(15, perSpecCap * 4));
     const keyCount = getGeminiKeyPool(geminiApiKey).length;
-    const delayMs = keyCount >= 5 ? 400 : 1200;
+    const delayMs = keyCount >= 5 ? 350 : 1200;
+    const realYear = Math.min(new Date().getFullYear(), 2026);
+    const todayStr = new Date().toISOString().slice(0, 10);
 
-    for (let attempt = 0; attempt < specsToProcess.length && addedPapers.length < targetCount; attempt++) {
+    for (let attempt = 0; attempt < specsToProcess.length && addedPapers.length < targetCount && consecutiveAiFailures < 4; attempt++) {
       const spec = specsToProcess[(daySeed + attempt) % specsToProcess.length];
       let candidates = [];
       try {
@@ -277,19 +335,27 @@ async function runDailyResearchSync(posDb, { count = 12, geminiApiKey = '', spec
 
       let addedForSpec = 0;
       for (const paper of candidates) {
-        if (addedPapers.length >= targetCount || addedForSpec >= perSpecCap) break;
+        if (addedPapers.length >= targetCount || addedForSpec >= perSpecCap || consecutiveAiFailures >= 4) break;
         const pmid = String(paper.pmid || paper.id).trim();
         const { rows: exists } = await posDb.query('SELECT id FROM dental_research WHERE pmid = $1', [pmid]);
         if (exists.length > 0) continue;
 
         const ai = await summarizePaperWithGemini({ paper, specialtyObj: spec, geminiApiKey });
+        if (!ai) {
+          consecutiveAiFailures++;
+          continue;
+        }
+        consecutiveAiFailures = 0;
+        if (ai.rejected) continue;
+
         const doi = paper.doi ? String(paper.doi).trim() : '';
         const sourceUrl = doi ? `https://doi.org/${doi}` : `https://pubmed.ncbi.nlm.nih.gov/${pmid}/`;
         const isOpenAccess = String(paper.isOpenAccess || '').toUpperCase() === 'Y';
         const authors = String(paper.authorString || '').slice(0, 350);
-        const journal = String(paper.journalTitle || '').slice(0, 200);
-        const pubYear = parseInt(paper.pubYear || new Date().getFullYear(), 10);
-        const pubDate = String(paper.firstPublicationDate || `${pubYear}-01-01`).slice(0, 10);
+        const journal = String(paper.journalTitle || paper.journalInfo?.journal?.title || 'PubMed').slice(0, 200);
+        const pubYear = Math.min(realYear, parseInt(paper.pubYear || realYear, 10) || realYear);
+        const rawPubDate = String(paper.firstPublicationDate || `${pubYear}-01-01`).slice(0, 10);
+        const pubDate = rawPubDate > todayStr ? todayStr : rawPubDate;
 
         const { rows: [inserted] } = await posDb.query(
           `INSERT INTO dental_research
@@ -314,7 +380,7 @@ async function runDailyResearchSync(posDb, { count = 12, geminiApiKey = '', spec
             pubDate,
             isOpenAccess,
             sourceUrl,
-            ai.product_keywords,
+            [],
           ]
         );
         if (inserted) {
@@ -331,58 +397,34 @@ async function runDailyResearchSync(posDb, { count = 12, geminiApiKey = '', spec
   }
 }
 
-// Strict Clinical Material Matching: ONLY returns in-stock products genuinely matching
-// materials/instruments explicitly mentioned in the study. Never returns random fallback products.
-const GENERIC_STOP_KEYWORDS = new Set([
-  'dental', 'dentistry', 'tooth', 'teeth', 'oral', 'clinic', 'clinical', 'patient', 'patients',
-  'treatment', 'therapy', 'study', 'surgery', 'surgical', 'care', 'material', 'materials',
-  'product', 'products', 'device', 'tool', 'tools', 'system', 'kit', 'method',
-]);
-
-async function findRelatedProducts(dentrustDb, posDb, { keywords = [] }) {
-  const strictKw = Array.from(new Set(keywords || []))
-    .map((k) => String(k || '').toLowerCase().trim())
-    .filter((k) => k.length >= 3 && !GENERIC_STOP_KEYWORDS.has(k))
-    .slice(0, 6);
-
-  // If the study does not explicitly mention any purchasable dental material, return empty
-  if (strictKw.length === 0) return [];
+// Point 1: Honest Specialty-Matched "Related Products" — strictly matches product NAME or CATEGORY
+// (never loose details text, never random fallback products)
+async function findRelatedProductsBySpecialty(dentrustDb, posDb, { specialty = '' }) {
+  const specObj = SPECIALTIES.find((s) => s.code === specialty);
+  const terms = specObj?.categoryTerms || [];
+  if (!terms.length) return [];
 
   const db = dentrustDb || posDb;
   if (!db) return [];
   try {
-    // Require full phrase match OR all significant tokens of a keyword to appear in product name/details
-    const params = [];
-    const kwClauses = [];
-    for (const kw of strictKw) {
-      const tokens = kw.split(/[\s-]+/).filter((t) => t.length >= 3 && !GENERIC_STOP_KEYWORDS.has(t));
-      if (!tokens.length) continue;
-      if (tokens.length === 1) {
-        params.push(`%${tokens[0]}%`);
-        kwClauses.push(`(LOWER(COALESCE(name,'')) LIKE $${params.length} OR LOWER(COALESCE(details,'')) LIKE $${params.length})`);
-      } else {
-        const tokenParts = tokens.map((tok) => {
-          params.push(`%${tok}%`);
-          return `(LOWER(COALESCE(name,'')) LIKE $${params.length} OR LOWER(COALESCE(details,'')) LIKE $${params.length})`;
-        });
-        kwClauses.push(`(${tokenParts.join(' AND ')})`);
-      }
-    }
-    if (!kwClauses.length) return [];
+    const params = terms.map((t) => `%${t.toLowerCase()}%`);
+    const conds = params.map((_, i) =>
+      `(LOWER(COALESCE(p.name,'')) LIKE $${i + 1} OR LOWER(COALESCE(c.name,'')) LIKE $${i + 1})`
+    ).join(' OR ');
 
     const q = await db.query(
-      `SELECT id, name, price, original_price, is_offer, stock, is_sold_out, photos
-       FROM public.products
-       WHERE COALESCE(is_hidden, false) = false
-         AND COALESCE(is_sold_out, false) = false
-         AND COALESCE(stock, 0) > 0
-         AND (${kwClauses.join(' OR ')})
-       ORDER BY is_best_seller DESC NULLS LAST, is_offer DESC NULLS LAST, id DESC
+      `SELECT p.id, p.name, p.price, p.original_price, p.is_offer, p.stock, p.is_sold_out, p.photos
+       FROM public.products p
+       LEFT JOIN public.categories c ON c.id = p.category_id
+       WHERE COALESCE(p.is_hidden, false) = false
+         AND COALESCE(p.is_sold_out, false) = false
+         AND COALESCE(p.stock, 0) > 0
+         AND (${conds})
+       ORDER BY p.is_best_seller DESC NULLS LAST, p.is_offer DESC NULLS LAST, p.id DESC
        LIMIT 4`,
       params
     );
-    const rows = q.rows || [];
-    return rows.map((r) => {
+    return (q.rows || []).map((r) => {
       const ph = Array.isArray(r.photos) && r.photos.length ? r.photos[0] : `https://dentrust.site/products_opt/${r.id}.webp`;
       const photo = ph && String(ph).startsWith('http') ? ph : `https://dentrust.site/products_opt/${r.id}.webp`;
       return {
@@ -396,7 +438,7 @@ async function findRelatedProducts(dentrustDb, posDb, { keywords = [] }) {
       };
     });
   } catch (err) {
-    console.warn('[findRelatedProducts Warning]:', err.message);
+    console.warn('[findRelatedProductsBySpecialty Warning]:', err.message);
     return [];
   }
 }
@@ -425,7 +467,6 @@ async function computeDoctorProgress(posDb, doctorKey) {
   const readCount = readIds.length;
   const progressPct = totalPapers > 0 ? Math.min(100, Math.round((readCount / totalPapers) * 100)) : 0;
 
-  // Compute doctor's standing compared to all active readers in the DB
   const { rows: distRows } = await posDb.query(
     `SELECT doctor_key, COUNT(*) AS cnt FROM dental_research_reads GROUP BY doctor_key`
   );
@@ -433,7 +474,6 @@ async function computeDoctorProgress(posDb, doctorKey) {
   let percentileTop = null;
   if (readCount > 0) {
     if (activeDoctorsCount <= 1) {
-      // Single/early doctor: derive encouraging top % from read progress
       percentileTop = Math.max(5, Math.min(50, Math.round(50 - progressPct * 0.45)));
     } else {
       const strictlyHigher = distRows.filter((r) => parseInt(r.cnt || 0, 10) > readCount).length;
@@ -464,8 +504,7 @@ function startBackupDailyScheduler(posDb, { geminiApiKey }) {
       );
       const addedToday = parseInt(todayRow?.cnt || 0, 10);
       if (addedToday === 0 && !_syncRunning) {
-        console.log('[Research Backup Scheduler] No papers synced today yet — triggering background sync (12 papers)...');
-        const res = await runDailyResearchSync(posDb, { count: 12, geminiApiKey });
+        const res = await runDailyResearchSync(posDb, { count: 9, geminiApiKey });
         console.log(`[Research Backup Scheduler] Completed: added ${res.added || 0} papers.`);
       }
     } catch (err) {
@@ -473,7 +512,6 @@ function startBackupDailyScheduler(posDb, { geminiApiKey }) {
     }
   };
 
-  // Run first check 45s after server startup, then every 6 hours
   setTimeout(checkAndSync, 45_000).unref?.();
   setInterval(checkAndSync, 6 * 60 * 60 * 1000).unref?.();
 }
@@ -481,10 +519,9 @@ function startBackupDailyScheduler(posDb, { geminiApiKey }) {
 function registerResearchRoutes(app, { posDb, dentrustDb, BASE, webCors, isMgr, geminiApiKey }) {
   const CRON_SECRET = process.env.RESEARCH_CRON_SECRET || 'dentrust-research-cron-2026';
 
-  // Start internal backup scheduler so no day is missed if GitHub Actions is delayed
   startBackupDailyScheduler(posDb, { geminiApiKey });
 
-  // List Research Papers with Filters (Specialty, Date Range, Sort, Mood, Read Status, Pagination)
+  // List Research Papers (automatically excludes any template/non-dental rows)
   app.get([`${BASE}/api/research`, '/api/research'], webCors, async (req, res) => {
     try {
       await ensureResearchTable(posDb);
@@ -500,21 +537,14 @@ function registerResearchRoutes(app, { posDb, dentrustDb, BASE, webCors, isMgr, 
       const limit = Math.max(1, Math.min(60, parseInt(req.query.limit || '18', 10)));
       const offset = Math.max(0, parseInt(req.query.offset || '0', 10));
 
-      // Auto-seed initial batch if table is completely empty
-      const { rows: [cntAll] } = await posDb.query('SELECT COUNT(*) AS cnt FROM dental_research');
-      if (parseInt(cntAll?.cnt || 0, 10) === 0 && !_syncRunning) {
-        await runDailyResearchSync(posDb, { count: 9, geminiApiKey }).catch(() => {});
-      }
-
       const params = [];
-      let where = '1=1';
+      let where = `r.summary_ar NOT LIKE 'دراسة حديثة منشورة في%'`;
 
       if (specialty && specialty !== 'all') {
         params.push(specialty);
         where += ` AND (r.specialty = $${params.length} OR $${params.length} = ANY(r.tags))`;
       }
 
-      // Mood shortcuts
       if (mood === 'endo') {
         where += ` AND r.specialty = 'endodontics'`;
       } else if (mood === 'restorative_cosmetic') {
@@ -538,11 +568,9 @@ function registerResearchRoutes(app, { posDb, dentrustDb, BASE, webCors, isMgr, 
           OR LOWER(r.summary_ar) LIKE $${params.length}
           OR LOWER(r.journal) LIKE $${params.length}
           OR LOWER(r.authors) LIKE $${params.length}
-          OR LOWER(COALESCE(array_to_string(r.product_keywords, ' '), '')) LIKE $${params.length}
         )`;
       }
 
-      // Date filters (filter by pub_date or created_at)
       if (dateFrom && /^\d{4}-\d{2}-\d{2}$/.test(dateFrom)) {
         params.push(dateFrom);
         where += ` AND COALESCE(NULLIF(r.pub_date, ''), TO_CHAR(r.created_at, 'YYYY-MM-DD')) >= $${params.length}`;
@@ -586,7 +614,7 @@ function registerResearchRoutes(app, { posDb, dentrustDb, BASE, webCors, isMgr, 
       const { rows: items } = await posDb.query(
         `SELECT r.id, r.pmid, r.doi, r.specialty, r.tags, r.title_en, r.title_ar, r.summary_en, r.summary_ar,
                 r.clinical_application_ar, r.evidence_level, r.authors, r.journal, r.pub_year, r.pub_date,
-                r.is_open_access, r.source_url, r.product_keywords, r.created_at
+                r.is_open_access, r.source_url, r.created_at
          FROM dental_research r
          WHERE ${where}
          ORDER BY ${orderClause}
@@ -595,7 +623,7 @@ function registerResearchRoutes(app, { posDb, dentrustDb, BASE, webCors, isMgr, 
       );
 
       const { rows: specRows } = await posDb.query(
-        `SELECT specialty, COUNT(*) AS cnt FROM dental_research GROUP BY specialty`
+        `SELECT specialty, COUNT(*) AS cnt FROM dental_research WHERE summary_ar NOT LIKE 'دراسة حديثة منشورة في%' GROUP BY specialty`
       );
       const counts = {};
       let totalAll = 0;
@@ -624,49 +652,38 @@ function registerResearchRoutes(app, { posDb, dentrustDb, BASE, webCors, isMgr, 
     }
   });
 
-  // Doctor Reading Progress & Percentile
   app.get([`${BASE}/api/research/progress`, '/api/research/progress'], webCors, async (req, res) => {
     try {
       const doctorKey = normalizeDoctorKey(req.query.doctor_key || '');
       const progress = await computeDoctorProgress(posDb, doctorKey);
       res.json({ ok: true, ...progress });
     } catch (err) {
-      console.error('[GET /api/research/progress Error]:', err);
       res.status(500).json({ error: err.message || 'تعذر تحميل التقدم' });
     }
   });
 
-  // Toggle Read Status for a Paper
   app.post([`${BASE}/api/research/reads/toggle`, '/api/research/reads/toggle'], webCors, async (req, res) => {
     try {
       await ensureResearchTable(posDb);
       const doctorKey = normalizeDoctorKey(req.body?.doctor_key || '');
       const researchId = parseInt(req.body?.research_id, 10);
       const read = req.body?.read !== false;
-      if (!doctorKey || !researchId) {
-        return res.status(400).json({ error: 'بيانات غير مكتملة' });
-      }
+      if (!doctorKey || !researchId) return res.status(400).json({ error: 'بيانات غير مكتملة' });
       if (read) {
         await posDb.query(
-          `INSERT INTO dental_research_reads (doctor_key, research_id)
-           VALUES ($1, $2) ON CONFLICT (doctor_key, research_id) DO NOTHING`,
+          `INSERT INTO dental_research_reads (doctor_key, research_id) VALUES ($1, $2) ON CONFLICT (doctor_key, research_id) DO NOTHING`,
           [doctorKey, researchId]
         );
       } else {
-        await posDb.query(
-          `DELETE FROM dental_research_reads WHERE doctor_key = $1 AND research_id = $2`,
-          [doctorKey, researchId]
-        );
+        await posDb.query(`DELETE FROM dental_research_reads WHERE doctor_key = $1 AND research_id = $2`, [doctorKey, researchId]);
       }
       const progress = await computeDoctorProgress(posDb, doctorKey);
       res.json({ ok: true, ...progress });
     } catch (err) {
-      console.error('[POST /api/research/reads/toggle Error]:', err);
       res.status(500).json({ error: err.message || 'تعذر تحديث حالة القراءة' });
     }
   });
 
-  // Sync Local Guest Reads After Doctor Logs In
   app.post([`${BASE}/api/research/reads/sync`, '/api/research/reads/sync'], webCors, async (req, res) => {
     try {
       await ensureResearchTable(posDb);
@@ -675,7 +692,6 @@ function registerResearchRoutes(app, { posDb, dentrustDb, BASE, webCors, isMgr, 
         ? req.body.research_ids.map((x) => parseInt(x, 10)).filter((x) => x > 0).slice(0, 500)
         : [];
       if (!doctorKey) return res.status(400).json({ error: 'مطلوب معرف الطبيب' });
-
       for (const rid of ids) {
         await posDb.query(
           `INSERT INTO dental_research_reads (doctor_key, research_id)
@@ -687,12 +703,11 @@ function registerResearchRoutes(app, { posDb, dentrustDb, BASE, webCors, isMgr, 
       const progress = await computeDoctorProgress(posDb, doctorKey);
       res.json({ ok: true, ...progress });
     } catch (err) {
-      console.error('[POST /api/research/reads/sync Error]:', err);
       res.status(500).json({ error: err.message || 'تعذر مزامنة القراءات' });
     }
   });
 
-  // Single Research Paper + Strictly Matched Related DenTrust Products
+  // Single Research Paper + Specialty-Matched Related Products + Related Studies
   app.get([`${BASE}/api/research/:id`, '/api/research/:id'], webCors, async (req, res) => {
     try {
       await ensureResearchTable(posDb);
@@ -701,14 +716,24 @@ function registerResearchRoutes(app, { posDb, dentrustDb, BASE, webCors, isMgr, 
       const { rows: [paper] } = await posDb.query('SELECT * FROM dental_research WHERE id = $1', [id]);
       if (!paper) return res.status(404).json({ error: 'البحث غير موجود' });
 
-      const relatedProducts = await findRelatedProducts(dentrustDb, posDb, {
-        keywords: paper.product_keywords || [],
+      const relatedProducts = await findRelatedProductsBySpecialty(dentrustDb, posDb, {
+        specialty: paper.specialty,
       });
+
+      const { rows: relatedStudies } = await posDb.query(
+        `SELECT id, specialty, title_ar, journal, pub_date, pub_year
+         FROM dental_research
+         WHERE specialty = $1 AND id != $2 AND summary_ar NOT LIKE 'دراسة حديثة منشورة في%'
+         ORDER BY pub_date DESC, id DESC
+         LIMIT 3`,
+        [paper.specialty, id]
+      );
 
       res.json({
         ok: true,
         paper,
         related_products: relatedProducts,
+        related_studies: relatedStudies,
       });
     } catch (err) {
       console.error('[GET /api/research/:id Error]:', err);
@@ -716,12 +741,25 @@ function registerResearchRoutes(app, { posDb, dentrustDb, BASE, webCors, isMgr, 
     }
   });
 
-  // Trigger Daily Research Sync (Called by GitHub Actions Cron or Admin)
+  // Cleanup endpoint (Cron / Admin)
+  app.post([`${BASE}/api/research/cleanup`, '/api/research/cleanup'], webCors, async (req, res) => {
+    const providedSecret = String(req.headers['x-cron-secret'] || req.query.secret || req.body?.secret || '');
+    const authorized = isMgr(req) || (providedSecret && providedSecret === CRON_SECRET);
+    if (!authorized) return res.status(403).json({ error: 'غير مصرح' });
+    try {
+      await ensureResearchTable(posDb);
+      const stats = await cleanupBadResearchPapers(posDb);
+      res.json({ ok: true, ...stats });
+    } catch (err) {
+      res.status(500).json({ error: err.message });
+    }
+  });
+
+  // Trigger Daily Research Sync
   app.post([`${BASE}/api/research/sync`, '/api/research/sync'], webCors, async (req, res) => {
     const providedSecret = String(req.headers['x-cron-secret'] || req.query.secret || req.body?.secret || '');
     const authorized = isMgr(req) || (providedSecret && providedSecret === CRON_SECRET);
     if (!authorized) return res.status(403).json({ error: 'غير مصرح' });
-
     try {
       const count = parseInt(req.body?.count || req.query.count || '12', 10);
       const specialtyCode = String(req.body?.specialty || req.query.specialty || '').trim().toLowerCase();
@@ -737,6 +775,7 @@ function registerResearchRoutes(app, { posDb, dentrustDb, BASE, webCors, isMgr, 
 module.exports = {
   SPECIALTIES,
   ensureResearchTable,
+  cleanupBadResearchPapers,
   runDailyResearchSync,
   registerResearchRoutes,
 };
