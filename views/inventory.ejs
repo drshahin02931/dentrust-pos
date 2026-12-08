@@ -1986,8 +1986,16 @@ function cbToggleChecked(cat, label) {
 function cbToggleDisabled(cat, label) {
   const o = cbData[cat]?.[label];
   if (!o) return;
-  o.disabled = !o.disabled;
-  if (!o.disabled) o.reason = "";
+  const isCurrentlyDisabled = o.disabled || (o.stock !== null && o.stock <= 0);
+  if (isCurrentlyDisabled) {
+    o.disabled = false;
+    o.checked = true;
+    o.reason = "";
+    if (o.stock !== null && o.stock <= 0) o.stock = 1;
+  } else {
+    o.disabled = true;
+  }
+  cbUpdateTotalQty();
   cbRender();
 }
 
@@ -2000,7 +2008,13 @@ function cbSetStock(cat, label, val) {
   if (!o) return;
   const n = val === "" ? null : Math.max(0, parseInt(val) || 0);
   o.stock = n;
-  if (n !== null && n <= 0) o.disabled = true;
+  if (n !== null && n <= 0) {
+    o.disabled = true;
+  } else if (n === null || n > 0) {
+    o.disabled = false;
+    o.checked = true;
+    o.reason = "";
+  }
   // Recalculate total quantity from all option stocks
   cbUpdateTotalQty();
   cbRender();

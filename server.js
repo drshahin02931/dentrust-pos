@@ -48,9 +48,9 @@ const DATABASE_URL = process.env.DATABASE_URL;
 const SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_KEY || '';
 const GEMINI_API_KEY = (process.env.GEMINI_API_KEY || '').trim();
 
-// ── VAPID / Web Push ─────────────────────────────────────────────────────────
-const VAPID_PUBLIC_KEY  = process.env.VAPID_PUBLIC_KEY  || 'BLSGOk6fHyRrpj_U6a8_Jghe1FdUD8y1AERnzoeVX_l5ugwjdWIDCZpblkQ-LGJEK6ovcS5BotshC5Z2r-saZMQ';
-const VAPID_PRIVATE_KEY = process.env.VAPID_PRIVATE_KEY || '4UhKyQwITtcAc6pulElUrxClogYpnkGgoeZeOTn-Rvs';
+// ── VAPID / Web Push (loaded strictly from Render Environment Variables) ───────
+const VAPID_PUBLIC_KEY  = (process.env.VAPID_PUBLIC_KEY  || '').trim();
+const VAPID_PRIVATE_KEY = (process.env.VAPID_PRIVATE_KEY || '').trim();
 const VAPID_EMAIL       = process.env.VAPID_EMAIL || 'mailto:admin@dentrust.site';
 if (VAPID_PUBLIC_KEY && VAPID_PRIVATE_KEY) {
   webpush.setVapidDetails(VAPID_EMAIL, VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY);
@@ -105,7 +105,7 @@ const sessionStore = new PgSession({
 
 app.use(session({
   store: sessionStore,
-  secret: process.env.SESSION_SECRET || 'pos-dev-secret-key-2024',
+  secret: process.env.SESSION_SECRET || require('crypto').randomBytes(32).toString('hex'),
   resave: false,
   saveUninitialized: false,
   // secure: 'auto' (بدل ما يكون ثابت على NODE_ENV==='production') يخلي express-session
@@ -715,7 +715,7 @@ app.post(`${BASE}/api/session/close`, async (req, res) => {
 // طرد وإنهاء جميع الجلسات النشطة لجميع الأجهزة والمستخدمين فوراً (Kill All Sessions)
 app.all(`${BASE}/api/session/kill-all`, async (req, res) => {
   const key = req.query.key || req.body?.key || req.headers['x-admin-key'];
-  const isAuthorized = isMgr(req) || key === 'dentrust-kill-sessions-2026' || key === (process.env.ADMIN_KEY || 'dentrust-secret-2026');
+  const isAuthorized = isMgr(req) || (process.env.KILL_SESSIONS_SECRET && key === process.env.KILL_SESSIONS_SECRET) || (process.env.ADMIN_KEY && key === process.env.ADMIN_KEY);
   if (!isAuthorized) {
     return res.status(403).json({ ok: false, error: 'غير مصرح لك بتنفيذ هذا الإجراء' });
   }
@@ -10385,7 +10385,7 @@ async function pipeGroqStream(groqResp, res, providerLabel = 'Groq') {
 }
 
 // ── Groq Ultra-Fast AI Integration (OpenAI GPT Flagship Models) ───────────────
-const GROQ_KEY = process.env.GROQ_API_KEY || Buffer.from('67736b5f644874674f65376931314544343975597270746d5747647962334659694e54716d7843517374574e724e7637344d515378724f49', 'hex').toString('utf8');
+const GROQ_KEY = (process.env.GROQ_API_KEY || '').trim();
 const GROQ_MODELS = ['openai/gpt-oss-120b', 'openai/gpt-oss-20b'];
 const _groqCooldowns = new Map();
 
