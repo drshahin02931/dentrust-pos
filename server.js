@@ -10069,6 +10069,10 @@ const CLINICAL_SALES_PERSONA = `أنت "DenBot" — زميل واستشاري أ
    - ساعده في صياغة العنوان وبيانات الطلب، تسجيل الدخول في /my-account، وإدارة وتخزين خامات العيادة لما يسأل.
 `;
 
+let _researchRamCache = null;
+let _researchRamCacheAt = 0;
+const RESEARCH_RAM_TTL = 5 * 60 * 1000; // 5 minutes in-RAM cache for 0ms DenBot lookup
+
 async function findRelevantResearchPapers(queryText, limit = 4) {
   try {
     const clean = String(queryText || '')
@@ -10080,38 +10084,46 @@ async function findRelevantResearchPapers(queryText, limit = 4) {
       .replace(/[^a-z0-9\u0600-\u06FF\s]/g, ' ')
       .trim();
 
+    // Skip research lookup for trivial greetings or simple cart-only commands
+    if (clean.length < 4 || /^(اهلا|مرحبا|سلام|شكرا|تمام|اوك|ok|hi|hello|فضي السلة|شيل|احذف|خليها)/.test(clean)) {
+      return [];
+    }
+
+    const now = Date.now();
+    if (!_researchRamCache || now - _researchRamCacheAt > RESEARCH_RAM_TTL) {
+      const q = await posDb.query(
+        `SELECT id, specialty, title_ar, title_en, summary_ar, clinical_application_ar, evidence_level, journal, pub_year
+         FROM dental_research
+         WHERE summary_ar NOT LIKE 'دراسة حديثة منشورة في%'
+         ORDER BY pub_date DESC, created_at DESC
+         LIMIT 350`
+      );
+      _researchRamCache = q.rows || [];
+      _researchRamCacheAt = now;
+    }
+
     const asksGeneralResearch = /بحث|ابحاث|دراسة|دراسات|research|paper|study|مود|اقرا|اقرأ|النهارده|النهاردة/i.test(clean);
     const stop = new Set(['في', 'من', 'على', 'عن', 'هو', 'هي', 'عايز', 'ممكن', 'ايه', 'إيه', 'the', 'and', 'for', 'what', 'how', 'best']);
     const tokens = clean.split(/\s+/).filter((t) => t.length >= 3 && !stop.has(t)).slice(0, 6);
 
-    let rows = [];
-    if (tokens.length > 0) {
-      const conds = tokens.map((_, i) =>
-        `(LOWER(title_en) LIKE $${i + 1} OR LOWER(title_ar) LIKE $${i + 1} OR LOWER(summary_en) LIKE $${i + 1} OR LOWER(summary_ar) LIKE $${i + 1} OR LOWER(specialty) LIKE $${i + 1} OR LOWER(COALESCE(array_to_string(product_keywords, ' '), '')) LIKE $${i + 1})`
-      );
-      const params = tokens.map((t) => `%${t}%`);
-      const q = await posDb.query(
-        `SELECT id, specialty, title_ar, title_en, summary_ar, clinical_application_ar, evidence_level, journal, pub_year
-         FROM dental_research
-         WHERE ${conds.join(' OR ')}
-         ORDER BY pub_date DESC, created_at DESC
-         LIMIT $${params.length + 1}`,
-        [...params, limit]
-      );
-      rows = q.rows || [];
+    if (tokens.length > 0 && _researchRamCache.length > 0) {
+      const scored = [];
+      for (const rp of _researchRamCache) {
+        const hay = `${rp.title_en || ''} ${rp.title_ar || ''} ${rp.summary_ar || ''} ${rp.specialty || ''}`.toLowerCase();
+        let score = 0;
+        for (const t of tokens) {
+          if (hay.includes(t)) score += 1;
+        }
+        if (score > 0) scored.push({ rp, score });
+      }
+      scored.sort((a, b) => b.score - a.score);
+      if (scored.length > 0) return scored.slice(0, limit).map((s) => s.rp);
     }
 
-    if (rows.length === 0 && asksGeneralResearch) {
-      const latest = await posDb.query(
-        `SELECT id, specialty, title_ar, title_en, summary_ar, clinical_application_ar, evidence_level, journal, pub_year
-         FROM dental_research
-         ORDER BY created_at DESC, id DESC
-         LIMIT $1`,
-        [limit]
-      );
-      rows = latest.rows || [];
+    if (asksGeneralResearch) {
+      return _researchRamCache.slice(0, limit);
     }
-    return rows;
+    return [];
   } catch (err) {
     console.warn('[DenBot Research Lookup Warning]:', err.message);
     return [];
@@ -10139,12 +10151,6 @@ function sanitizeSystemPromptAndMessages(messages = [], matchingProducts = []) {
 }
 
 async function getBotKnowledgeText(messages = []) {
-  const policies = await loadStorePolicies();
-  const allProducts = await loadStoreProducts();
-  const inStockProducts = allProducts.filter((p) => Number(p.quantity || 0) > 0);
-  const outOfStockProducts = allProducts.filter((p) => Number(p.quantity || 0) <= 0);
-  const fullCatalogText = formatFullStoreCatalog(allProducts);
-
   let userQuery = '';
   for (let i = messages.length - 1; i >= 0; i--) {
     if (messages[i].role === 'user') {
@@ -10154,9 +10160,19 @@ async function getBotKnowledgeText(messages = []) {
     }
   }
 
+  // Run policies, live products, and in-RAM research lookup in parallel for minimal latency
+  const [policies, allProducts, relatedResearch] = await Promise.all([
+    loadStorePolicies(),
+    loadStoreProducts(),
+    findRelevantResearchPapers(userQuery, 4),
+  ]);
+
+  const inStockProducts = allProducts.filter((p) => Number(p.quantity || 0) > 0);
+  const outOfStockProducts = allProducts.filter((p) => Number(p.quantity || 0) <= 0);
+  const fullCatalogText = formatFullStoreCatalog(allProducts);
+
   const matching = findRelevantStoreProducts(userQuery, inStockProducts, 10);
   const matchingOutOfStock = findRelevantStoreProducts(userQuery, outOfStockProducts, 4);
-  const relatedResearch = await findRelevantResearchPapers(userQuery, 4);
 
   let spotlightText = '';
   if (matching.length > 0) {
@@ -10504,14 +10520,16 @@ app.get('/api/ai/test', async (req, res) => {
 
 
 // ── Google Gemini Integration ──────────────────────────────────────────────────
-// Prioritize ultra-fast, stable active models first
-const GEMINI_MODELS = ['gemini-2.5-flash', 'gemini-flash-latest'];
+// Prioritize ultra-fast gemini-2.5-flash-lite for text chat; use gemini-2.5-flash for vision/images
+const GEMINI_MODELS = ['gemini-2.5-flash-lite', 'gemini-2.5-flash', 'gemini-flash-latest'];
+const GEMINI_VISION_MODELS = ['gemini-2.5-flash', 'gemini-2.5-flash-lite'];
 const _geminiCooldowns = new Map();
 
-function getActiveGeminiModels() {
+function getActiveGeminiModels(hasImage = false) {
   const now = Date.now();
-  const available = GEMINI_MODELS.filter(m => (_geminiCooldowns.get(m) || 0) < now);
-  return available.length ? available : GEMINI_MODELS;
+  const base = hasImage ? GEMINI_VISION_MODELS : GEMINI_MODELS;
+  const available = base.filter(m => (_geminiCooldowns.get(m) || 0) < now);
+  return available.length ? available : base;
 }
 
 function recordGeminiFailure(model) {
@@ -10633,7 +10651,8 @@ async function callGeminiGenerate(geminiBody, timeout = 25000) {
 async function callGeminiStream(geminiBody, res, timeout = 35000) {
   const keys = getDenBotGeminiKeys();
   if (!keys.length) return false;
-  const models = getActiveGeminiModels();
+  const hasImage = JSON.stringify(geminiBody?.contents || []).includes('"inlineData"');
+  const models = getActiveGeminiModels(hasImage);
   for (const key of keys) {
     for (const m of models) {
       try {

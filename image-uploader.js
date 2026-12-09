@@ -7,7 +7,7 @@ const { Readable } = require('stream');
 const FTP_CONFIG = {
   host: process.env.FTP_HOST || '147.93.88.36',
   user: process.env.FTP_USER || 'u997051991',
-  password: process.env.FTP_PASSWORD || 'Is255205@ok#',
+  password: (process.env.FTP_PASSWORD || '').trim(),
   port: parseInt(process.env.FTP_PORT || '21', 10),
   secure: false
 };
