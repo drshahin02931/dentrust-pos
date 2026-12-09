@@ -10524,9 +10524,9 @@ app.get('/api/ai/test', async (req, res) => {
 
 
 // ── Google Gemini Integration ──────────────────────────────────────────────────
-// Prioritize ultra-fast gemini-2.5-flash-lite for text chat; use gemini-2.5-flash for vision/images
-const GEMINI_MODELS = ['gemini-2.5-flash-lite', 'gemini-2.5-flash', 'gemini-flash-latest'];
-const GEMINI_VISION_MODELS = ['gemini-2.5-flash', 'gemini-2.5-flash-lite'];
+// Use active Gemini alias models supported by Google AI keys (avoids 404 on deprecated versioned IDs)
+const GEMINI_MODELS = ['gemini-flash-lite-latest', 'gemini-flash-latest'];
+const GEMINI_VISION_MODELS = ['gemini-flash-latest', 'gemini-flash-lite-latest'];
 const _geminiCooldowns = new Map();
 
 function getActiveGeminiModels(hasImage = false) {

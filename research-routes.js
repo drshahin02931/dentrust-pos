@@ -314,7 +314,7 @@ Journal: ${paper.journalTitle || paper.journalInfo?.journal?.title || ''} (${pap
 Abstract: ${cleanAbstract}`;
 
   const keys = pickNextGeminiKeys(geminiApiKey);
-  const models = ['gemini-2.5-flash', 'gemini-2.0-flash'];
+  const models = ['gemini-flash-lite-latest', 'gemini-flash-latest'];
 
   for (const key of keys) {
     for (const model of models) {
