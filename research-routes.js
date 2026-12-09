@@ -122,10 +122,10 @@ async function cleanupBadResearchPapers(posDb) {
           OR clinical_application_ar LIKE '%مراجعة البروتوكول السريري الوارد في الدراسة الأصلية%'`
     );
 
-    // 2. Delete non-dental / non-clinical papers (Point 2)
+    // 2. Delete non-dental, lab/in-vitro, animal, or non-chairside papers
     const r2 = await posDb.query(
       `DELETE FROM dental_research
-       WHERE LOWER(title_en || ' ' || title_ar || ' ' || summary_en) ~ '(colonoscop|colorectal|ptsd|post-traumatic|posttraumatic|togo|gut microbiota|osteoporosis|nitrite|nitrate|drinking water|thyroid|diabetes mortality|dental student|undergraduate student|burnout|stress survey|health system in togo)'`
+       WHERE LOWER(title_en || ' ' || title_ar || ' ' || summary_en) ~ '(colonoscop|colorectal|ptsd|post-traumatic|posttraumatic|togo|gut microbiota|osteoporosis|nitrite|nitrate|drinking water|thyroid|diabetes mortality|dental student|undergraduate student|burnout|stress survey|health system in togo|pain catastrophis|in vitro|animal model|rat |rats |mice |murine|rabbit|hydrogel|nanoassembl|scaffold|cell culture|finite element|3d gingival model|zebrafish|porcine|bovine)'`
     );
 
     // 3. Fix any future pub_date or pub_year (Point 6 — never show 2027 or future dates)
@@ -212,7 +212,7 @@ function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-const NON_DENTAL_RE = /(colonoscop|colorectal|ptsd|post-traumatic|togo|gut microbiota|osteoporosis|nitrite|nitrate|drinking water|thyroid|dental student|undergraduate|burnout|stress survey|questionnaire)/i;
+const NON_DENTAL_RE = /(colonoscop|colorectal|ptsd|post-traumatic|togo|gut microbiota|osteoporosis|nitrite|nitrate|drinking water|thyroid|dental student|undergraduate|burnout|stress survey|questionnaire|pain catastrophis|in vitro|animal model|\brat\b|\brats\b|\bmice\b|murine|rabbit|hydrogel|nanoassembl|scaffold|cell culture|finite element|3d gingival model|zebrafish|porcine|bovine|ex vivo|micro-ct of extracted)/i;
 
 function reconstructOpenAlexAbstract(invIdx) {
   if (!invIdx || typeof invIdx !== 'object') return '';
@@ -224,13 +224,14 @@ function reconstructOpenAlexAbstract(invIdx) {
   return words.filter(Boolean).join(' ').trim();
 }
 
-// Pull top peer-reviewed papers directly from Top Dental Journals via OpenAlex API (100% pure dentistry!)
-async function fetchOpenAlexDentalPapers(issns = [], pageSize = 25) {
+// Pull HIGH-IMPACT, CHAIRSIDE CLINICAL papers (Most Cited RCTs, Systematic Reviews, Meta-Analyses)
+// directly from Top Peer-Reviewed Dental Journals via OpenAlex API
+async function fetchOpenAlexDentalPapers(issns = [], pageSize = 35) {
   if (!issns || !issns.length) return [];
   const realYear = Math.min(new Date().getFullYear(), 2026);
   const todayStr = new Date().toISOString().slice(0, 10);
   const issnFilter = issns.join('|');
-  const url = `https://api.openalex.org/works?filter=primary_location.source.issn:${encodeURIComponent(issnFilter)},from_publication_date:${realYear - 3}-01-01,to_publication_date:${todayStr},has_abstract:true&sort=publication_date:desc&per-page=${Math.min(50, pageSize)}&mailto=admin@dentrust.site`;
+  const url = `https://api.openalex.org/works?filter=primary_location.source.issn:${encodeURIComponent(issnFilter)},from_publication_date:${realYear - 5}-01-01,to_publication_date:${todayStr},has_abstract:true&search=${encodeURIComponent('clinical trial OR randomized OR systematic review OR meta-analysis OR patients')}&sort=cited_by_count:desc&per-page=${Math.min(50, pageSize)}&mailto=admin@dentrust.site`;
   const resp = await fetch(url, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(15000) });
   if (!resp.ok) throw new Error(`OpenAlex HTTP ${resp.status}`);
   const data = await resp.json();
@@ -238,7 +239,7 @@ async function fetchOpenAlexDentalPapers(issns = [], pageSize = 25) {
   const out = [];
   for (const w of list) {
     const abs = reconstructOpenAlexAbstract(w.abstract_inverted_index);
-    if (!w.title || !abs || abs.length <= 120) continue;
+    if (!w.title || !abs || abs.length <= 140) continue;
     if (NON_DENTAL_RE.test(`${w.title} ${abs}`)) continue;
     const pYear = parseInt(w.publication_year || '0', 10);
     if (pYear > realYear) continue;
@@ -267,9 +268,9 @@ async function fetchOpenAlexDentalPapers(issns = [], pageSize = 25) {
 
 async function fetchEuropePmcPapers(epmcQuery, pageSize = 25) {
   const realYear = Math.min(new Date().getFullYear(), 2026);
-  const yearMin = realYear - 2;
-  const fullQuery = `${epmcQuery} AND NOT (colonoscopy OR "gut microbiota" OR "dental students" OR PTSD OR thyroid OR osteoporosis) AND PUB_YEAR:[${yearMin} TO ${realYear}]`;
-  const url = `https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=${encodeURIComponent(fullQuery)}&format=json&resultType=core&sort=P_PDATE_D%20desc&pageSize=${pageSize}`;
+  const yearMin = realYear - 4;
+  const fullQuery = `${epmcQuery} AND (randomized OR "clinical trial" OR "systematic review" OR "meta-analysis") AND NOT ("in vitro" OR animal OR rat OR mice OR hydrogel OR scaffold OR colonoscopy OR "dental students" OR PTSD) AND PUB_YEAR:[${yearMin} TO ${realYear}]`;
+  const url = `https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=${encodeURIComponent(fullQuery)}&format=json&resultType=core&sort=CITED%20desc&pageSize=${pageSize}`;
   const resp = await fetch(url, { headers: { Accept: 'application/json' } });
   if (!resp.ok) throw new Error(`EuropePMC HTTP ${resp.status}`);
   const data = await resp.json();
@@ -291,16 +292,20 @@ async function summarizePaperWithGemini({ paper, specialtyObj, geminiApiKey }) {
   const cleanTitle = stripHtml(paper.title);
   const cleanAbstract = stripHtml(paper.abstractText).slice(0, 2800);
 
-  const prompt = `You are a senior clinical dental editor summarizing a peer-reviewed dentistry paper for practicing Egyptian dentists.
-First check: Is this paper directly about clinical dentistry, dental materials, or oral/maxillofacial dental treatment? (Reject general medicine, colonoscopy, PTSD, public health systems, student stress surveys, gut microbiota, water nitrites, thyroid/diabetes mortality).
+  const prompt = `You are a senior clinical dental editor curating ONLY high-impact, practical chairside studies for practicing Egyptian dentists.
+STRICT REJECTION CHECK: Set "is_dental_clinical": false if this paper is:
+- An in-vitro lab study, animal study (rats/mice/rabbits), cell culture, hydrogel/nano/scaffold basic science, finite element modeling, or questionnaire/psychology study.
+- Anything that a practicing dentist CANNOT directly apply to real patients in the dental clinic tomorrow morning.
+Only set "is_dental_clinical": true if this is a real clinical trial (RCT), systematic review, meta-analysis, cohort study, or guideline with direct chairside clinical impact on human dental patients.
+
 Return ONLY valid JSON with these exact keys (no markdown fences):
 {
   "is_dental_clinical": true or false,
-  "title_ar": "Short punchy Arabic clinical headline (max 12 words) stating the PRACTICAL RESULT/TAKEAWAY for the dentist, NOT a literal academic title translation",
+  "title_ar": "Short punchy Arabic clinical headline (max 12 words) stating the PRACTICAL RESULT/TAKEAWAY for the dentist on the chair, NOT a literal academic title",
   "summary_en": "3 concise clinical sentences in English summarizing objective, key finding, and clinical takeaway.",
-  "summary_ar": "2-3 crisp, natural Arabic clinical sentences summarizing the study findings clearly.",
-  "clinical_application_ar": "2-3 short practical chairside steps starting with '- ' in Arabic explaining exactly what the dentist should do in the clinic.",
-  "evidence_level": "One of: Meta-Analysis, Systematic Review, RCT, Clinical Study, Cohort Study, Case Report"
+  "summary_ar": "2-3 crisp, natural Arabic clinical sentences summarizing the real patient outcome clearly.",
+  "clinical_application_ar": "3 concrete chairside action steps starting with '- ' in Arabic with specific clinical guidance (materials, protocol, patient selection, or precautions).",
+  "evidence_level": "One of: Meta-Analysis, Systematic Review, RCT, Clinical Study, Cohort Study"
 }
 
 Specialty: ${specialtyObj.name_en}
