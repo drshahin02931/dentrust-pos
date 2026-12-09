@@ -10582,7 +10582,6 @@ function buildGeminiPayload(messages = [], systemPrompt = '', maxTokens = 1000) 
     generationConfig: {
       temperature: 0.7,
       maxOutputTokens: Math.max(Number(maxTokens) || 2048, 2048),
-      thinkingConfig: { thinkingBudget: 0 }
     }
   };
 
@@ -10648,19 +10647,23 @@ async function callGeminiGenerate(geminiBody, timeout = 25000) {
   return null;
 }
 
-async function callGeminiStream(geminiBody, res, timeout = 35000) {
+async function callGeminiStream(geminiBody, res, timeout = 15000) {
   const keys = getDenBotGeminiKeys();
   if (!keys.length) return false;
   const hasImage = JSON.stringify(geminiBody?.contents || []).includes('"inlineData"');
   const models = getActiveGeminiModels(hasImage);
-  for (const key of keys) {
+  // Try up to 3 keys fast so a stalled key never causes a 55s hang
+  for (const key of keys.slice(0, 3)) {
     for (const m of models) {
       try {
+        const bodyForModel = m === 'gemini-2.5-flash'
+          ? { ...geminiBody, generationConfig: { ...geminiBody.generationConfig, thinkingConfig: { thinkingBudget: 0 } } }
+          : geminiBody;
         const url = `https://generativelanguage.googleapis.com/v1beta/models/${m}:streamGenerateContent?alt=sse&key=${encodeURIComponent(key)}`;
         const resp = await fetch(url, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(geminiBody),
+          body: JSON.stringify(bodyForModel),
           signal: AbortSignal.timeout(timeout),
         });
         if (resp.status === 429 || resp.status === 403) {
