@@ -1023,6 +1023,112 @@ app.delete(`${BASE}/api/products/categories/:name`, async (req, res) => {
   } catch (err) { res.status(500).json({ error: 'خطأ داخلي' }); }
 });
 
+// ── Brands per Category + Automatic Category Deduplication & Typo Cleanup ──
+async function ensureBrandsAndCleanCategories() {
+  try {
+    await posDb.query(`
+      CREATE TABLE IF NOT EXISTS product_brands (
+        id SERIAL PRIMARY KEY,
+        name TEXT NOT NULL,
+        category TEXT NOT NULL DEFAULT '',
+        created_at TIMESTAMP DEFAULT NOW(),
+        UNIQUE(name, category)
+      )
+    `);
+    await posDb.query(`ALTER TABLE products ADD COLUMN IF NOT EXISTS brand_name TEXT`).catch(() => {});
+    await dentrustDb.query(`ALTER TABLE products ADD COLUMN IF NOT EXISTS brand_name TEXT`).catch(() => {});
+
+    // 1. Fix known category typos & trim whitespace in POS products
+    const typoFixes = [
+      ['Scurbs', 'Scrubs'],
+      ['scurbs', 'Scrubs'],
+      ['Dentist coat', 'Lab Coat'],
+      ['dentist coat', 'Lab Coat'],
+      ['over head', 'Overhead'],
+      ['Over head', 'Overhead'],
+      ['Over Head', 'Overhead'],
+      ['overhead', 'Overhead'],
+      ['general', 'General'],
+    ];
+    for (const [bad, good] of typoFixes) {
+      await posDb.query(`UPDATE products SET category=$1 WHERE LOWER(TRIM(category))=LOWER($2)`, [good, bad]).catch(() => {});
+      await posDb.query(`UPDATE warehouse_items SET category=$1 WHERE LOWER(TRIM(category))=LOWER($2)`, [good, bad]).catch(() => {});
+    }
+    await posDb.query(`UPDATE products SET category=TRIM(category) WHERE category IS NOT NULL AND category != TRIM(category)`).catch(() => {});
+
+    // 2. Fix typos & merge duplicate categories in Website Supabase DB (dentrustDb)
+    try {
+      for (const [bad, good] of typoFixes) {
+        await dentrustDb.query(`UPDATE categories SET name=$1 WHERE LOWER(TRIM(name))=LOWER($2)`, [good, bad]).catch(() => {});
+      }
+      await dentrustDb.query(`UPDATE categories SET name=TRIM(name) WHERE name IS NOT NULL AND name != TRIM(name)`).catch(() => {});
+
+      const { rows: cats } = await dentrustDb.query(`SELECT id, name FROM categories ORDER BY id ASC`);
+      const canonicalByLower = new Map();
+      for (const c of cats) {
+        const key = String(c.name || '').trim().toLowerCase();
+        if (!key) continue;
+        if (!canonicalByLower.has(key)) {
+          canonicalByLower.set(key, c.id);
+        } else {
+          const keepId = canonicalByLower.get(key);
+          await dentrustDb.query(`UPDATE products SET category_id=$1 WHERE category_id=$2`, [keepId, c.id]).catch(() => {});
+          await dentrustDb.query(`DELETE FROM categories WHERE id=$1`, [c.id]).catch(() => {});
+        }
+      }
+    } catch (e) {
+      console.warn('[Category Cleanup webDb warning]:', e.message);
+    }
+  } catch (err) {
+    console.warn('[ensureBrandsAndCleanCategories warning]:', err.message);
+  }
+}
+setTimeout(() => { void ensureBrandsAndCleanCategories(); }, 5000);
+
+app.get([`${BASE}/api/brands`, '/api/brands'], async (req, res) => {
+  try {
+    const category = String(req.query.category || '').trim();
+    const { rows } = category
+      ? await posDb.query(
+          `SELECT id, name, category FROM product_brands WHERE LOWER(TRIM(category))=LOWER($1) OR category='' ORDER BY name ASC`,
+          [category]
+        )
+      : await posDb.query(`SELECT id, name, category FROM product_brands ORDER BY category ASC, name ASC`);
+    res.json({ ok: true, brands: rows });
+  } catch (err) {
+    res.status(500).json({ ok: false, error: 'تعذر تحميل الماركات' });
+  }
+});
+
+app.post(`${BASE}/api/brands`, async (req, res) => {
+  if (!isMgr(req) && !hasPerm(req, 'inventory')) return res.status(403).json({ error: 'غير مصرح' });
+  try {
+    const name = String(req.body?.name || '').trim();
+    const category = String(req.body?.category || '').trim();
+    if (!name) return res.status(400).json({ error: 'اسم الماركة مطلوب' });
+    const { rows } = await posDb.query(
+      `INSERT INTO product_brands (name, category) VALUES ($1, $2)
+       ON CONFLICT (name, category) DO UPDATE SET name=EXCLUDED.name
+       RETURNING id, name, category`,
+      [name, category]
+    );
+    res.json({ ok: true, brand: rows[0] });
+  } catch (err) {
+    res.status(500).json({ error: 'تعذر حفظ الماركة' });
+  }
+});
+
+app.delete(`${BASE}/api/brands/:id`, async (req, res) => {
+  if (!isMgr(req) && !hasPerm(req, 'inventory')) return res.status(403).json({ error: 'غير مصرح' });
+  try {
+    const id = parseInt(req.params.id, 10);
+    await posDb.query(`DELETE FROM product_brands WHERE id=$1`, [id]);
+    res.json({ ok: true });
+  } catch (err) {
+    res.status(500).json({ error: 'تعذر حذف الماركة' });
+  }
+});
+
 function parseCbvSafe(cbv) {
   if (!cbv) return null;
   try {
