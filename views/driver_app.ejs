@@ -795,7 +795,7 @@ function isAndroidWebView() {
 }
 
 async function openExternalMapsUrl(url, fallbackLat, fallbackLng) {
-  // 1. Prefer native AppLauncher (launches Google Maps app directly with turn-by-turn navigation!)
+  // 1. Prefer native Capacitor AppLauncher / Browser if registered
   try {
     if (window.Capacitor?.Plugins?.AppLauncher?.openUrl) {
       await window.Capacitor.Plugins.AppLauncher.openUrl({ url });
@@ -807,25 +807,14 @@ async function openExternalMapsUrl(url, fallbackLat, fallbackLng) {
     }
   } catch (_) {}
 
-  // 2. Bare Android WebView cannot handle Google's intent:// redirect (causes ERR_UNKNOWN_URL_SCHEME)
-  //    So open the built-in live Google Maps route inside the app + copy the link to clipboard!
+  // 2. Inside Android APK WebView: trigger MainActivity.shouldOverrideUrlLoading
+  //    which intercepts google.com/maps & intent:// and launches the native Google Maps app directly!
   if (isAndroidWebView()) {
-    if (Number.isFinite(fallbackLat) && Number.isFinite(fallbackLng)) {
-      openInAppRoute(fallbackLat, fallbackLng);
-    } else {
-      switchTab('map');
-      setTimeout(() => initOrUpdateMap(), 120);
-    }
-    try {
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        await navigator.clipboard.writeText(url);
-      }
-    } catch (_) {}
-    alert('تم فتح المسار المباشر على خريطة التطبيق (وتم نسخ رابط Google Maps للحافظة لو حابب تفتحه من المتصفح)');
+    window.location.href = url;
     return;
   }
 
-  // 3. Regular mobile/desktop browser (Chrome / Safari) — handles Google Maps natively
+  // 3. Regular mobile/desktop browser (Chrome / Safari)
   window.open(url, '_blank', 'noopener,noreferrer');
 }
 
