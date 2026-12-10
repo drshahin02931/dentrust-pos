@@ -710,7 +710,7 @@ function renderDriverState() {
 
           <div class="grid grid-cols-3 gap-2">
             ${o.customer_phone ? `<a href="tel:${o.customer_phone}" class="bg-white/[0.05] hover:bg-white/[0.10] border border-white/[0.08] text-white py-2 rounded-xl text-[11px] font-bold text-center transition">اتصال</a>` : '<span></span>'}
-            <a href="${gmapsUrl}" target="_blank" rel="noopener noreferrer" class="bg-emerald-600/20 hover:bg-emerald-600/35 border border-emerald-400/35 text-emerald-200 py-2 rounded-xl text-[11px] font-bold text-center transition">Google Maps</a>
+            <button type="button" onclick="openGoogleMapsSafe('${gmapsDest.replace(/'/g, "\\'")}', ${navLat}, ${navLng})" class="bg-emerald-600/20 hover:bg-emerald-600/35 border border-emerald-400/35 text-emerald-200 py-2 rounded-xl text-[11px] font-bold text-center transition">Google Maps</button>
             <button type="button" onclick="editOrderCoords(${o.id}, ${hasClinicCoords ? safeClinicLat : 'null'}, ${hasClinicCoords ? safeClinicLng : 'null'})" class="bg-blue-600/20 hover:bg-blue-600/30 border border-blue-400/30 text-sky-200 py-2 rounded-xl text-[11px] font-bold text-center transition">تعديل الموقع</button>
           </div>
           <button type="button" onclick="openInAppRoute(${navLat}, ${navLng})" class="w-full bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] text-slate-300 py-1.5 rounded-xl text-[11px] font-bold text-center transition">${navLabel}</button>
@@ -789,6 +789,54 @@ async function moveOrderSeq(idx, delta) {
   } catch (_) {}
 }
 
+function isAndroidWebView() {
+  const ua = navigator.userAgent || '';
+  return /;\s*wv\)/i.test(ua) || Boolean(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+}
+
+async function openExternalMapsUrl(url, fallbackLat, fallbackLng) {
+  // 1. Native Capacitor Browser / AppLauncher plugins (launches Google Maps app cleanly)
+  try {
+    if (window.Capacitor?.Plugins?.Browser?.open) {
+      await window.Capacitor.Plugins.Browser.open({ url });
+      return;
+    }
+    if (window.Capacitor?.Plugins?.AppLauncher?.openUrl) {
+      await window.Capacitor.Plugins.AppLauncher.openUrl({ url });
+      return;
+    }
+  } catch (_) {}
+
+  // 2. Bare Android WebView cannot handle Google's intent:// redirect (causes ERR_UNKNOWN_URL_SCHEME)
+  //    So open the built-in live Google Maps route inside the app + copy the link to clipboard!
+  if (isAndroidWebView()) {
+    if (Number.isFinite(fallbackLat) && Number.isFinite(fallbackLng)) {
+      openInAppRoute(fallbackLat, fallbackLng);
+    } else {
+      switchTab('map');
+      setTimeout(() => initOrUpdateMap(), 120);
+    }
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(url);
+      }
+    } catch (_) {}
+    alert('تم فتح المسار المباشر على خريطة التطبيق (وتم نسخ رابط Google Maps للحافظة لو حابب تفتحه من المتصفح)');
+    return;
+  }
+
+  // 3. Regular mobile/desktop browser (Chrome / Safari) — handles Google Maps natively
+  window.open(url, '_blank', 'noopener,noreferrer');
+}
+
+function openGoogleMapsSafe(destStr, lat, lng) {
+  const c = driverState?.courier || {};
+  const cLat = parseFloat(c.current_lat), cLng = parseFloat(c.current_lng);
+  const origin = (Number.isFinite(cLat) && Number.isFinite(cLng)) ? `&origin=${encodeURIComponent(cLat + ',' + cLng)}` : '';
+  const url = `https://www.google.com/maps/dir/?api=1${origin}&destination=${encodeURIComponent(destStr)}&travelmode=driving`;
+  void openExternalMapsUrl(url, parseFloat(lat), parseFloat(lng));
+}
+
 function openGoogleMapsFullRoute() {
   const orders = (driverState && driverState.active_orders) || [];
   if (!orders.length) return;
@@ -809,7 +857,9 @@ function openGoogleMapsFullRoute() {
   const origin = (Number.isFinite(cLat) && Number.isFinite(cLng)) ? `&origin=${encodeURIComponent(cLat + ',' + cLng)}` : '';
   const wpParam = waypoints ? `&waypoints=${encodeURIComponent(waypoints)}` : '';
   const url = `https://www.google.com/maps/dir/?api=1${origin}&destination=${encodeURIComponent(dest)}${wpParam}&travelmode=driving`;
-  window.open(url, '_blank', 'noopener,noreferrer');
+  const firstLat = parseFloat(orders[0]?.clinic_lat);
+  const firstLng = parseFloat(orders[0]?.clinic_lng);
+  void openExternalMapsUrl(url, firstLat, firstLng);
 }
 
 async function editOrderCoords(saleId, curLat, curLng) {
