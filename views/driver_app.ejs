@@ -662,10 +662,16 @@ function renderDriverState() {
           : '<span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-300 border border-amber-400/25">بانتظار الاستلام</span>';
         const hasCollected = (parseFloat(o.driver_collected_cash || 0) + parseFloat(o.driver_collected_instapay || 0) + parseFloat(o.driver_collected_vodafone || 0)) > 0;
         const storeLoc = driverState?.store_location || { lat: 31.111417, lng: 29.787056 };
-        const navLat = isPicked ? o.clinic_lat : storeLoc.lat;
-        const navLng = isPicked ? o.clinic_lng : storeLoc.lng;
+        const hasClinicCoords = o.clinic_lat != null && o.clinic_lng != null && !isNaN(parseFloat(o.clinic_lat)) && !isNaN(parseFloat(o.clinic_lng));
+        const safeClinicLat = hasClinicCoords ? parseFloat(o.clinic_lat) : storeLoc.lat;
+        const safeClinicLng = hasClinicCoords ? parseFloat(o.clinic_lng) : storeLoc.lng;
+        const navLat = isPicked ? safeClinicLat : storeLoc.lat;
+        const navLng = isPicked ? safeClinicLng : storeLoc.lng;
         const navLabel = isPicked ? 'خريطة التطبيق' : 'المسار للمحل';
-        const gmapsUrl = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(navLat + ',' + navLng)}&travelmode=driving`;
+        const gmapsDest = isPicked
+          ? (hasClinicCoords ? `${safeClinicLat},${safeClinicLng}` : (o.clinic_address || o.area_label || `${storeLoc.lat},${storeLoc.lng}`))
+          : `${storeLoc.lat},${storeLoc.lng}`;
+        const gmapsUrl = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(gmapsDest)}&travelmode=driving`;
         const totalDue = parseFloat(o.total_amount || 0);
         const fee = o.driver_fee != null ? o.driver_fee : (o.delivery_amount || 0);
         const safeCustName = (o.customer_name || 'دكتور').replace(/'/g, "\\'");
@@ -705,7 +711,7 @@ function renderDriverState() {
           <div class="grid grid-cols-3 gap-2">
             ${o.customer_phone ? `<a href="tel:${o.customer_phone}" class="bg-white/[0.05] hover:bg-white/[0.10] border border-white/[0.08] text-white py-2 rounded-xl text-[11px] font-bold text-center transition">اتصال</a>` : '<span></span>'}
             <a href="${gmapsUrl}" target="_blank" rel="noopener noreferrer" class="bg-emerald-600/20 hover:bg-emerald-600/35 border border-emerald-400/35 text-emerald-200 py-2 rounded-xl text-[11px] font-bold text-center transition">Google Maps</a>
-            <button type="button" onclick="editOrderCoords(${o.id}, ${o.clinic_lat}, ${o.clinic_lng})" class="bg-blue-600/20 hover:bg-blue-600/30 border border-blue-400/30 text-sky-200 py-2 rounded-xl text-[11px] font-bold text-center transition">تعديل الموقع</button>
+            <button type="button" onclick="editOrderCoords(${o.id}, ${hasClinicCoords ? safeClinicLat : 'null'}, ${hasClinicCoords ? safeClinicLng : 'null'})" class="bg-blue-600/20 hover:bg-blue-600/30 border border-blue-400/30 text-sky-200 py-2 rounded-xl text-[11px] font-bold text-center transition">تعديل الموقع</button>
           </div>
           <button type="button" onclick="openInAppRoute(${navLat}, ${navLng})" class="w-full bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] text-slate-300 py-1.5 rounded-xl text-[11px] font-bold text-center transition">${navLabel}</button>
 
@@ -787,11 +793,20 @@ function openGoogleMapsFullRoute() {
   const orders = (driverState && driverState.active_orders) || [];
   if (!orders.length) return;
   const c = driverState.courier || {};
-  const stops = orders.map(o => `${o.clinic_lat},${o.clinic_lng}`).filter(Boolean);
-  if (!stops.length) return;
+  const stops = orders.map(o => {
+    const la = parseFloat(o.clinic_lat), ln = parseFloat(o.clinic_lng);
+    if (Number.isFinite(la) && Number.isFinite(ln)) return `${la},${ln}`;
+    if (o.clinic_address || o.area_label) return String(o.clinic_address || o.area_label).trim();
+    return null;
+  }).filter(Boolean);
+  if (!stops.length) {
+    alert('لا توجد عناوين أو إحداثيات صالحة للأوردرات الحالية');
+    return;
+  }
   const dest = stops[stops.length - 1];
   const waypoints = stops.slice(0, -1).join('|');
-  const origin = (c.current_lat != null && c.current_lng != null) ? `&origin=${encodeURIComponent(c.current_lat + ',' + c.current_lng)}` : '';
+  const cLat = parseFloat(c.current_lat), cLng = parseFloat(c.current_lng);
+  const origin = (Number.isFinite(cLat) && Number.isFinite(cLng)) ? `&origin=${encodeURIComponent(cLat + ',' + cLng)}` : '';
   const wpParam = waypoints ? `&waypoints=${encodeURIComponent(waypoints)}` : '';
   const url = `https://www.google.com/maps/dir/?api=1${origin}&destination=${encodeURIComponent(dest)}${wpParam}&travelmode=driving`;
   window.open(url, '_blank', 'noopener,noreferrer');
@@ -800,11 +815,18 @@ function openGoogleMapsFullRoute() {
 async function editOrderCoords(saleId, curLat, curLng) {
   const cid = localStorage.getItem(STORAGE_KEY);
   if (!cid) return;
-  const input = prompt('الصق رابط Google Maps أو اكتب الإحداثيات (lat, lng) لتعديل موقع العيادة:', `${curLat}, ${curLng}`);
+  const defVal = (Number.isFinite(parseFloat(curLat)) && Number.isFinite(parseFloat(curLng))) ? `${curLat}, ${curLng}` : '';
+  const input = prompt('الصق رابط Google Maps أو اكتب الإحداثيات (lat, lng) لتعديل موقع العيادة:', defVal);
   if (!input) return;
-  const m = String(input).match(/(-?\d+\.\d+)\s*[,/@]\s*(-?\d+\.\d+)/);
-  if (!m) { alert('صيغة الإحداثيات غير مفهومة — مثال: 31.2015, 29.9010'); return; }
-  const lat = parseFloat(m[1]), lng = parseFloat(m[2]);
+  let lat = NaN, lng = NaN;
+  const m3d = String(input).match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/);
+  const mPlain = String(input).match(/(-?\d{1,2}\.\d{3,})\s*[,/@\s]+\s*(-?\d{1,3}\.\d{3,})/);
+  if (m3d) { lat = parseFloat(m3d[1]); lng = parseFloat(m3d[2]); }
+  else if (mPlain) { lat = parseFloat(mPlain[1]); lng = parseFloat(mPlain[2]); }
+  if (!Number.isFinite(lat) || !Number.isFinite(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) {
+    alert('صيغة الإحداثيات غير مفهومة — مثال: 31.2015, 29.9010');
+    return;
+  }
   try {
     const res = await fetch(`${BASE}/api/courier/update-order-location`, {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -815,8 +837,12 @@ async function editOrderCoords(saleId, curLat, curLng) {
       driverState = data;
       DriverAudio.playSuccess();
       renderDriverState();
+    } else {
+      alert(data.error || 'تعذر حفظ الموقع');
     }
-  } catch (_) {}
+  } catch (_) {
+    alert('تعذر الاتصال بالسيرفر');
+  }
 }
 
 function openCollectModal(saleId, custName, expectedTotal, cash, insta, voda, notes, payMethod) {
@@ -982,54 +1008,58 @@ function glideMarkerTo(marker, toLat, toLng, duration = 700) {
 }
 
 function initOrUpdateMap() {
-  if (!driverState || !driverState.courier) return;
+  if (!driverState || !driverState.courier || typeof L === 'undefined') return;
+  try {
   const c = driverState.courier;
   const store = driverState.store_location || { lat: 31.111417, lng: 29.787056, label: 'العجمي - شارع فضة / مول عجمي ستار' };
-  const startLat = (c.current_lat != null && !isNaN(parseFloat(c.current_lat))) ? parseFloat(c.current_lat) : store.lat;
-  const startLng = (c.current_lng != null && !isNaN(parseFloat(c.current_lng))) ? parseFloat(c.current_lng) : store.lng;
+  const sLat = Number.isFinite(parseFloat(store.lat)) ? parseFloat(store.lat) : 31.111417;
+  const sLng = Number.isFinite(parseFloat(store.lng)) ? parseFloat(store.lng) : 29.787056;
+  const startLat = (c.current_lat != null && Number.isFinite(parseFloat(c.current_lat))) ? parseFloat(c.current_lat) : sLat;
+  const startLng = (c.current_lng != null && Number.isFinite(parseFloat(c.current_lng))) ? parseFloat(c.current_lng) : sLng;
   if (!driverMap) {
     driverMap = L.map('driverMiniMap').setView([startLat, startLng], 14);
     const gmTraffic = L.tileLayer('https://mt{s}.google.com/vt/lyrs=m,traffic&hl=ar&x={x}&y={y}&z={z}', { attribution: '&copy; Google Maps', subdomains: ['0','1','2','3'], maxZoom: 20 }).addTo(driverMap);
     const gmSat = L.tileLayer('https://mt{s}.google.com/vt/lyrs=y&hl=ar&x={x}&y={y}&z={z}', { attribution: '&copy; Google Maps', subdomains: ['0','1','2','3'], maxZoom: 20 });
-    L.control.layers({ 'زحمة لايف': gmTraffic, 'قمر صناعي': gmSat }, null, { position: 'topleft' }).addTo(driverMap);
+    const osmFallback = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '&copy; OpenStreetMap', maxZoom: 19 });
+    L.control.layers({ 'خريطة Google': gmTraffic, 'قمر صناعي': gmSat, 'خريطة بديلة (OSM)': osmFallback }, null, { position: 'topleft' }).addTo(driverMap);
     driverMarkersLayer = L.layerGroup().addTo(driverMap);
     _drvRouteLayer = L.layerGroup().addTo(driverMap);
   }
   setTimeout(() => { try { driverMap.invalidateSize(); } catch(_) {} }, 120);
   driverMarkersLayer.clearLayers();
-  L.marker([store.lat, store.lng], {
+  L.marker([sLat, sLng], {
     icon: L.divIcon({ html: '<div style="background:#020612;color:#fff;padding:3px 8px;border-radius:999px;border:1.5px solid #60a5fa;font-size:11px;font-weight:800;white-space:nowrap">DenTrust HQ</div>', className: '' })
-  }).addTo(driverMarkersLayer).bindPopup(`<b>مقر DenTrust</b><br>${store.label}`);
+  }).addTo(driverMarkersLayer).bindPopup(`<b>مقر DenTrust</b><br>${store.label || ''}`);
 
-  // Smooth gliding scooter marker (persists across GPS pings just like inDrive!)
+  // Smooth gliding courier marker (ALWAYS uses validated finite startLat/startLng!)
   if (!_drvScooterMarker) {
-    _drvScooterMarker = L.marker([c.current_lat, c.current_lng], {
+    _drvScooterMarker = L.marker([startLat, startLng], {
       zIndexOffset: 1000,
       icon: L.divIcon({ html: '<div style="background:#2563eb;border:2.5px solid #fff;border-radius:999px;width:30px;height:30px;display:flex;align-items:center;justify-content:center;font-size:15px;box-shadow:0 4px 12px rgba(37,99,235,.55)"></div>', className: '', iconSize: [30, 30] })
     }).addTo(driverMap).bindPopup(`<b>موقعك الحالي</b>`);
   } else {
-    glideMarkerTo(_drvScooterMarker, c.current_lat, c.current_lng, 750);
+    glideMarkerTo(_drvScooterMarker, startLat, startLng, 750);
   }
 
   const activeOrders = driverState.active_orders || [];
   const anyPicked = activeOrders.some(o => o.delivery_status === 'picked_up');
-  const routePts = [];
-  if (c.current_lat != null && c.current_lng != null) routePts.push([c.current_lat, c.current_lng]);
+  const routePts = [[startLat, startLng]];
   let destLabel = '';
-  if (!anyPicked && activeOrders.length > 0 && store.lat != null && store.lng != null) {
-    // Before pickup: route strictly from Driver -> Store HQ
-    routePts.push([store.lat, store.lng]);
+  if (!anyPicked && activeOrders.length > 0) {
+    routePts.push([sLat, sLng]);
     destLabel = 'في الطريق لمقر DenTrust لاستلام الأوردر';
   }
-  activeOrders.forEach(o => {
-    if (o.clinic_lat != null && o.clinic_lng != null) {
+  activeOrders.forEach((o, idx) => {
+    const oLat = parseFloat(o.clinic_lat);
+    const oLng = parseFloat(o.clinic_lng);
+    if (Number.isFinite(oLat) && Number.isFinite(oLng)) {
       if (anyPicked) {
-        routePts.push([o.clinic_lat, o.clinic_lng]);
+        routePts.push([oLat, oLng]);
         if (!destLabel) destLabel = `في الطريق إلى عيادة د. ${o.customer_name}`;
       }
-      L.marker([o.clinic_lat, o.clinic_lng], {
-        icon: L.divIcon({ html: '<div style="background:#0ea5e9;color:#fff;padding:2px 7px;border-radius:999px;font-size:11px;font-weight:800;white-space:nowrap">د. ' + o.customer_name + '</div>', className: '' })
-      }).addTo(driverMarkersLayer).bindPopup(`<b>د. ${o.customer_name}</b><br>${o.clinic_address}`);
+      L.marker([oLat, oLng], {
+        icon: L.divIcon({ html: `<div style="background:#0ea5e9;color:#fff;padding:2px 7px;border-radius:999px;font-size:11px;font-weight:800;white-space:nowrap">${idx + 1}. د. ${o.customer_name || ''}</div>`, className: '' })
+      }).addTo(driverMarkersLayer).bindPopup(`<b>${idx + 1}. د. ${o.customer_name || ''}</b><br>${o.clinic_address || ''}`);
     }
   });
 
@@ -1038,6 +1068,9 @@ function initOrUpdateMap() {
   } else {
     if (_drvRouteLayer) _drvRouteLayer.clearLayers();
     document.getElementById('driverEtaBanner')?.classList.add('hidden');
+  }
+  } catch (mapErr) {
+    console.error('[DriverMap Error]:', mapErr);
   }
 }
 
