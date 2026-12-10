@@ -795,14 +795,14 @@ function isAndroidWebView() {
 }
 
 async function openExternalMapsUrl(url, fallbackLat, fallbackLng) {
-  // 1. Native Capacitor Browser / AppLauncher plugins (launches Google Maps app cleanly)
+  // 1. Prefer native AppLauncher (launches Google Maps app directly with turn-by-turn navigation!)
   try {
-    if (window.Capacitor?.Plugins?.Browser?.open) {
-      await window.Capacitor.Plugins.Browser.open({ url });
-      return;
-    }
     if (window.Capacitor?.Plugins?.AppLauncher?.openUrl) {
       await window.Capacitor.Plugins.AppLauncher.openUrl({ url });
+      return;
+    }
+    if (window.Capacitor?.Plugins?.Browser?.open) {
+      await window.Capacitor.Plugins.Browser.open({ url });
       return;
     }
   } catch (_) {}
