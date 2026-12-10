@@ -998,13 +998,62 @@ self.addEventListener('notificationclick', e => {
     }
   });
 
+  function extractLatLngFromString(str) {
+    const s = String(str || '').trim();
+    if (!s) return null;
+    const patterns = [
+      /!3d(-?\d{1,2}\.\d{3,})!4d(-?\d{1,3}\.\d{3,})/,
+      /@(-?\d{1,2}\.\d{3,}),(-?\d{1,3}\.\d{3,})/,
+      /[?&](?:q|ll|destination|daddr|query)=(-?\d{1,2}\.\d{3,})(?:%2C|,|\s+)(-?\d{1,3}\.\d{3,})/i,
+      /(-?\d{1,2}\.\d{3,})\s*[,\s/@]+\s*(-?\d{1,3}\.\d{3,})/,
+    ];
+    for (const rx of patterns) {
+      const m = s.match(rx);
+      if (m) {
+        const lat = parseFloat(m[1]), lng = parseFloat(m[2]);
+        if (Number.isFinite(lat) && Number.isFinite(lng) && lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180) {
+          return { lat, lng };
+        }
+      }
+    }
+    return null;
+  }
+
+  async function resolveGoogleMapsInput(raw) {
+    const direct = extractLatLngFromString(raw);
+    if (direct) return direct;
+    const urlMatch = String(raw || '').match(/https?:\/\/[^\s"'<>]+/i);
+    if (!urlMatch) return null;
+    try {
+      const ctrl = new AbortController();
+      const t = setTimeout(() => ctrl.abort(), 8000);
+      const r = await fetch(urlMatch[0], {
+        method: 'GET',
+        redirect: 'follow',
+        signal: ctrl.signal,
+        headers: { 'User-Agent': 'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/120.0.0.0 Mobile Safari/537.36' },
+      });
+      clearTimeout(t);
+      const fromFinalUrl = extractLatLngFromString(r.url || '');
+      if (fromFinalUrl) return fromFinalUrl;
+      const html = await r.text().catch(() => '');
+      return extractLatLngFromString(html.slice(0, 60000));
+    } catch (_) {
+      return null;
+    }
+  }
+
   app.post([`${BASE}/api/courier/update-order-location`, '/api/courier/update-order-location'], webCors, async (req, res) => {
     const courierId = parseInt(req.body?.courier_id, 10);
     const saleId = parseInt(req.body?.sale_id, 10);
-    const lat = parseFloat(req.body?.clinic_lat);
-    const lng = parseFloat(req.body?.clinic_lng);
-    if (!courierId || !saleId || Number.isNaN(lat) || Number.isNaN(lng)) {
-      return res.status(400).json({ error: 'إحداثيات غير صالحة' });
+    let lat = parseFloat(req.body?.clinic_lat);
+    let lng = parseFloat(req.body?.clinic_lng);
+    if ((!Number.isFinite(lat) || !Number.isFinite(lng)) && req.body?.maps_link) {
+      const resolved = await resolveGoogleMapsInput(req.body.maps_link);
+      if (resolved) { lat = resolved.lat; lng = resolved.lng; }
+    }
+    if (!courierId || !saleId || !Number.isFinite(lat) || !Number.isFinite(lng)) {
+      return res.status(400).json({ error: 'لم يتم التعرف على الموقع من الرابط — تأكد من نسخ رابط Google Maps كامل' });
     }
     try {
       const { rows: [updated] } = await posDb.query(
@@ -1015,9 +1064,35 @@ self.addEventListener('notificationclick', e => {
         await posDb.query('UPDATE customers SET clinic_lat=$1, clinic_lng=$2 WHERE id=$3', [lat, lng, updated.customer_id]).catch(() => {});
       }
       const data = await loadCourierPayload(courierId);
-      res.json({ ok: true, ...data });
+      res.json({ ok: true, lat, lng, ...data });
     } catch (err) {
       res.status(500).json({ error: 'تعذر تحديث موقع العيادة' });
+    }
+  });
+
+  // POS Admin endpoint: paste ANY Google Maps link (including short maps.app.goo.gl links) on an order
+  app.post([`${BASE}/api/drivers/update-order-location`, '/api/drivers/update-order-location'], async (req, res) => {
+    const saleId = parseInt(req.body?.sale_id, 10);
+    let lat = parseFloat(req.body?.clinic_lat);
+    let lng = parseFloat(req.body?.clinic_lng);
+    if ((!Number.isFinite(lat) || !Number.isFinite(lng)) && req.body?.maps_link) {
+      const resolved = await resolveGoogleMapsInput(req.body.maps_link);
+      if (resolved) { lat = resolved.lat; lng = resolved.lng; }
+    }
+    if (!saleId || !Number.isFinite(lat) || !Number.isFinite(lng)) {
+      return res.status(400).json({ error: 'تعذر استخراج الإحداثيات من الرابط — تأكد إنه رابط Google Maps صحيح' });
+    }
+    try {
+      const { rows: [updated] } = await posDb.query(
+        `UPDATE sales SET clinic_lat=$1, clinic_lng=$2 WHERE id=$3 RETURNING id, customer_id`,
+        [lat, lng, saleId]
+      );
+      if (updated?.customer_id) {
+        await posDb.query('UPDATE customers SET clinic_lat=$1, clinic_lng=$2 WHERE id=$3', [lat, lng, updated.customer_id]).catch(() => {});
+      }
+      res.json({ ok: true, sale_id: saleId, lat, lng });
+    } catch (err) {
+      res.status(500).json({ error: 'تعذر حفظ موقع العيادة' });
     }
   });
 

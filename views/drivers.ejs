@@ -533,6 +533,7 @@ function renderDashboard() {
         <div class="text-[11px] text-slate-400 line-clamp-1">${u.clinic_address || 'بدون عنوان'}</div>
         <div class="flex gap-1.5">
           <select id="assign-drv-${u.id}" class="flex-1 rounded-lg px-2 py-1 text-xs">${opts}</select>
+          <button onclick="editOrderMapLink(${u.id})" class="bg-emerald-600/25 hover:bg-emerald-600/40 border border-emerald-400/30 text-emerald-200 px-2 py-1 rounded-lg font-bold text-[11px]" title="لصق رابط Google Maps">رابط Maps</button>
           <button onclick="assignOrder(${u.id})" class="bg-blue-600 hover:bg-blue-500 text-white px-2.5 py-1 rounded-lg font-bold">تعيين</button>
         </div>
       </div>`),
@@ -543,8 +544,9 @@ function renderDashboard() {
           <span class="text-amber-300 font-bold">${o.courier_name}</span>
         </div>
         <div class="text-[11px] text-slate-300">${o.clinic_address || o.area_label}</div>
-        <div class="flex justify-between items-center pt-1">
+        <div class="flex justify-between items-center pt-1 gap-2">
           <a href="${BASE}/track-order?token=${encodeURIComponent(o.tracking_token || '')}" target="_blank" class="text-[11px] text-sky-300 underline">تتبع الدكتور</a>
+          <button onclick="editOrderMapLink(${o.id})" class="text-[11px] text-emerald-300 hover:underline font-bold">تعديل رابط Maps</button>
           ${IS_MGR ? `<button onclick="emergencyComplete(${o.id})" class="text-[10px] text-rose-300 hover:underline">إنهاء طوارئ</button>` : ''}
         </div>
       </div>`)
@@ -558,6 +560,9 @@ function renderDashboard() {
         <span class="text-sky-300">${fmt(o.total_amount)} ج</span>
       </div>
       <div class="text-[11px] text-slate-300">${o.courier_name} • ${o.clinic_address || o.area_label}</div>
+      <div class="flex justify-between items-center pt-1">
+        <button onclick="editOrderMapLink(${o.id})" class="text-[11px] text-emerald-300 hover:underline font-bold">تعديل رابط Maps</button>
+      </div>
       <div class="flex justify-between items-center pt-1">
         <a href="${BASE}/track-order?token=${encodeURIComponent(o.tracking_token || '')}" target="_blank" class="text-[11px] text-sky-300 underline">تتبع مباشر</a>
         ${IS_MGR ? `<button onclick="emergencyComplete(${o.id})" class="text-[10px] text-rose-300 hover:underline">إنهاء طوارئ</button>` : ''}
@@ -767,6 +772,27 @@ async function emergencyComplete(saleId) {
     body: JSON.stringify({ sale_id: saleId })
   });
   if (res.ok) await loadCouriers();
+}
+
+async function editOrderMapLink(saleId) {
+  const input = prompt(`الصق رابط Google Maps من الواتساب للفاتورة #${saleId} (حتى لو رابط مختصر maps.app.goo.gl) أو الإحداثيات:`);
+  if (!input || !input.trim()) return;
+  try {
+    const res = await fetch(`${BASE}/api/drivers/update-order-location`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ sale_id: saleId, maps_link: input.trim() })
+    });
+    const data = await res.json();
+    if (res.ok && data.ok) {
+      alert(`تم حفظ موقع العيادة بنجاح (${Number(data.lat).toFixed(5)}, ${Number(data.lng).toFixed(5)})`);
+      await loadCouriers();
+    } else {
+      alert(data.error || 'تعذر استخراج الموقع من الرابط');
+    }
+  } catch (_) {
+    alert('تعذر الاتصال بالسيرفر');
+  }
 }
 
 function togglePinReveal(id, pin) {

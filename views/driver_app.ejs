@@ -855,29 +855,21 @@ async function editOrderCoords(saleId, curLat, curLng) {
   const cid = localStorage.getItem(STORAGE_KEY);
   if (!cid) return;
   const defVal = (Number.isFinite(parseFloat(curLat)) && Number.isFinite(parseFloat(curLng))) ? `${curLat}, ${curLng}` : '';
-  const input = prompt('الصق رابط Google Maps أو اكتب الإحداثيات (lat, lng) لتعديل موقع العيادة:', defVal);
-  if (!input) return;
-  let lat = NaN, lng = NaN;
-  const m3d = String(input).match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/);
-  const mPlain = String(input).match(/(-?\d{1,2}\.\d{3,})\s*[,/@\s]+\s*(-?\d{1,3}\.\d{3,})/);
-  if (m3d) { lat = parseFloat(m3d[1]); lng = parseFloat(m3d[2]); }
-  else if (mPlain) { lat = parseFloat(mPlain[1]); lng = parseFloat(mPlain[2]); }
-  if (!Number.isFinite(lat) || !Number.isFinite(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) {
-    alert('صيغة الإحداثيات غير مفهومة — مثال: 31.2015, 29.9010');
-    return;
-  }
+  const input = prompt('الصق أي رابط Google Maps من الواتساب (حتى لو مختصر) أو الإحداثيات:', defVal);
+  if (!input || !input.trim()) return;
   try {
     const res = await fetch(`${BASE}/api/courier/update-order-location`, {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ courier_id: parseInt(cid, 10), sale_id: saleId, clinic_lat: lat, clinic_lng: lng })
+      body: JSON.stringify({ courier_id: parseInt(cid, 10), sale_id: saleId, maps_link: input.trim() })
     });
     const data = await res.json();
     if (res.ok && data.ok) {
       driverState = data;
       DriverAudio.playSuccess();
       renderDriverState();
+      alert('تم تحديث موقع العيادة بنجاح ✓');
     } else {
-      alert(data.error || 'تعذر حفظ الموقع');
+      alert(data.error || 'تعذر استخراج الموقع من الرابط');
     }
   } catch (_) {
     alert('تعذر الاتصال بالسيرفر');
