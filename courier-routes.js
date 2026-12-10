@@ -302,10 +302,10 @@ async function resolveSaleClinicCoords(posDb, saleRow) {
           || addrs.find(a => a.lat && a.lng);
         if (matchedAddr) return { lat: parseFloat(matchedAddr.lat), lng: parseFloat(matchedAddr.lng) };
       } catch (_) {}
-      return resolveCoordsFromAddressText(saleRow.clinic_address || cust.address, cust.city || cust.region, saleRow.id || 1);
+      return { lat: null, lng: null };
     }
   }
-  return resolveCoordsFromAddressText(saleRow.clinic_address || '', '', saleRow.id || 1);
+  return { lat: null, lng: null };
 }
 
 function registerCourierRoutes(app, deps) {
@@ -438,7 +438,7 @@ self.addEventListener('notificationclick', e => {
         const addr = s.clinic_address || s.customer_default_address || '';
         const coords = (s.clinic_lat != null && s.clinic_lng != null)
           ? { lat: parseFloat(s.clinic_lat), lng: parseFloat(s.clinic_lng) }
-          : resolveCoordsFromAddressText(addr, s.customer_city, s.id);
+          : { lat: null, lng: null };
         byCourier[cid].push({
           ...s,
           clinic_address: addr,
@@ -832,11 +832,13 @@ self.addEventListener('notificationclick', e => {
       const addr = o.clinic_address || o.customer_default_address || '';
       const coords = (o.clinic_lat != null && o.clinic_lng != null)
         ? { lat: parseFloat(o.clinic_lat), lng: parseFloat(o.clinic_lng) }
-        : resolveCoordsFromAddressText(addr, o.customer_city, o.id);
+        : { lat: null, lng: null };
       const areaLabel = extractAreaLabel(addr, o.customer_city);
-      const distFromDriver = (courier.current_lat != null && courier.current_lng != null)
-        ? haversineKm(courier.current_lat, courier.current_lng, coords.lat, coords.lng)
-        : haversineKm(storeLoc.lat, storeLoc.lng, coords.lat, coords.lng);
+      const distFromDriver = (coords.lat != null && coords.lng != null)
+        ? ((courier.current_lat != null && courier.current_lng != null)
+            ? haversineKm(courier.current_lat, courier.current_lng, coords.lat, coords.lng)
+            : haversineKm(storeLoc.lat, storeLoc.lng, coords.lat, coords.lng))
+        : null;
 
       const enrichedOrder = {
         ...o,
@@ -846,7 +848,7 @@ self.addEventListener('notificationclick', e => {
         clinic_lng: coords.lng,
         area_label: areaLabel,
         distance_km: distFromDriver,
-        eta_min: estimateEtaMinutes(distFromDriver),
+        eta_min: distFromDriver != null ? estimateEtaMinutes(distFromDriver) : null,
       };
 
       if (o.delivery_status === 'assigned' || o.delivery_status === 'picked_up') {

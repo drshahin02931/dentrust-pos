@@ -2495,6 +2495,30 @@ async function saveEditCustomer(e) {
   errEl.classList.add('hidden');
   btn.disabled = true; btn.textContent = 'جارٍ الحفظ...';
 
+  // Resolve any pasted Google Maps link immediately before saving so exact pin coords are guaranteed
+  for (const card of Array.from(document.querySelectorAll('#ecClinicsContainer .ec-clinic-card'))) {
+    const pasteVal = (card.querySelector('.ec-card-coords-paste')?.value || '').trim();
+    const detailsVal = (card.querySelector('.ec-card-details')?.value || '').trim();
+    const candidate = /https?:\/\//i.test(pasteVal) ? pasteVal : (/https?:\/\/.*(?:maps\.app\.goo\.gl|goo\.gl\/maps|google\.com\/maps)/i.test(detailsVal) ? detailsVal : '');
+    const curLat = (card.querySelector('.ec-card-lat')?.value || '').trim();
+    const curLng = (card.querySelector('.ec-card-lng')?.value || '').trim();
+    if (candidate && (!curLat || !curLng || /https?:\/\//i.test(pasteVal))) {
+      try {
+        const r = await fetch(`${BASE}/api/maps/resolve`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ url: candidate })
+        });
+        const j = await r.json().catch(() => ({}));
+        if (r.ok && j.ok && Number.isFinite(Number(j.lat)) && Number.isFinite(Number(j.lng))) {
+          card.querySelector('.ec-card-lat').value = Number(j.lat).toFixed(6);
+          card.querySelector('.ec-card-lng').value = Number(j.lng).toFixed(6);
+          refreshBranchCoordsBadge(card);
+        }
+      } catch (_) {}
+    }
+  }
+
   const name = document.getElementById('ec-name').value.trim();
   const phone = document.getElementById('ec-phone').value.trim();
   const debtVal = parseFloat(document.getElementById('ec-debt').value);
