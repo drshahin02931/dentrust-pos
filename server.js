@@ -5390,6 +5390,13 @@ app.patch([`${BASE}/api/customers/:cid`, '/api/customers/:cid'], async (req, res
         await posDb.query('ALTER TABLE customers ADD COLUMN IF NOT EXISTS clinic_lat NUMERIC').catch(() => {});
         await posDb.query('ALTER TABLE customers ADD COLUMN IF NOT EXISTS clinic_lng NUMERIC').catch(() => {});
         await posDb.query('UPDATE customers SET clinic_lat=$1, clinic_lng=$2 WHERE id=$3', [latVal, lngVal, cid]);
+        if (latVal !== null && lngVal !== null) {
+          await posDb.query(
+            `UPDATE sales SET clinic_lat=$1, clinic_lng=$2
+             WHERE customer_id=$3 AND COALESCE(delivery_status, '') NOT IN ('delivered', 'completed', 'cancelled')`,
+            [latVal, lngVal, cid]
+          ).catch(() => {});
+        }
       }
     }
 

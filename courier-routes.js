@@ -998,19 +998,40 @@ self.addEventListener('notificationclick', e => {
     }
   });
 
-  function extractLatLngFromString(str) {
-    const s = String(str || '').trim();
+  function extractLatLngFromString(str, allowBarePair = false) {
+    let s = String(str || '').trim();
     if (!s) return null;
-    const patterns = [
+    try { s = decodeURIComponent(s); } catch (_) {}
+    try { s = decodeURIComponent(s); } catch (_) {}
+    // Priority 1: Exact Google Maps place/pin coordinates (!3dLAT!4dLNG)
+    const exactPinPatterns = [
       /!3d(-?\d{1,2}\.\d{3,})!4d(-?\d{1,3}\.\d{3,})/,
-      /@(-?\d{1,2}\.\d{3,}),(-?\d{1,3}\.\d{3,})/,
-      /[?&](?:q|ll|destination|daddr|query)=(-?\d{1,2}\.\d{3,})(?:%2C|,|\s+)(-?\d{1,3}\.\d{3,})/i,
-      /(-?\d{1,2}\.\d{3,})\s*[,\s/@]+\s*(-?\d{1,3}\.\d{3,})/,
+      /\/search\/(-?\d{1,2}\.\d{3,}),\s*\+?(-?\d{1,3}\.\d{3,})/i,
+      /[?&](?:q|ll|destination|daddr|query)=(-?\d{1,2}\.\d{3,})(?:%2C|,|\s+)\+?(-?\d{1,3}\.\d{3,})/i,
+      /\/place\/(-?\d{1,2}\.\d{3,}),\s*\+?(-?\d{1,3}\.\d{3,})/i,
     ];
-    for (const rx of patterns) {
+    for (const rx of exactPinPatterns) {
       const m = s.match(rx);
       if (m) {
         const lat = parseFloat(m[1]), lng = parseFloat(m[2]);
+        if (Number.isFinite(lat) && Number.isFinite(lng) && lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180) {
+          return { lat, lng };
+        }
+      }
+    }
+    // Priority 2: Viewport @lat,lng (only if no exact !3d!4d pin was present)
+    const mAt = s.match(/@(-?\d{1,2}\.\d{3,}),(-?\d{1,3}\.\d{3,})/);
+    if (mAt) {
+      const lat = parseFloat(mAt[1]), lng = parseFloat(mAt[2]);
+      if (Number.isFinite(lat) && Number.isFinite(lng) && lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180) {
+        return { lat, lng };
+      }
+    }
+    // Priority 3: Bare "lat, lng" ONLY when parsing direct user input (never on raw HTML!)
+    if (allowBarePair) {
+      const mBare = s.match(/^\s*(-?\d{1,2}\.\d{3,})\s*[,\s]+\s*(-?\d{1,3}\.\d{3,})\s*$/);
+      if (mBare) {
+        const lat = parseFloat(mBare[1]), lng = parseFloat(mBare[2]);
         if (Number.isFinite(lat) && Number.isFinite(lng) && lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180) {
           return { lat, lng };
         }
@@ -1020,26 +1041,51 @@ self.addEventListener('notificationclick', e => {
   }
 
   async function resolveGoogleMapsInput(raw) {
-    const direct = extractLatLngFromString(raw);
+    const direct = extractLatLngFromString(raw, true);
     if (direct) return direct;
     const urlMatch = String(raw || '').match(/https?:\/\/[^\s"'<>]+/i);
     if (!urlMatch) return null;
+    let currentUrl = urlMatch[0];
+    let bestViewport = null;
     try {
-      const ctrl = new AbortController();
-      const t = setTimeout(() => ctrl.abort(), 8000);
-      const r = await fetch(urlMatch[0], {
-        method: 'GET',
-        redirect: 'follow',
-        signal: ctrl.signal,
-        headers: { 'User-Agent': 'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/120.0.0.0 Mobile Safari/537.36' },
-      });
-      clearTimeout(t);
-      const fromFinalUrl = extractLatLngFromString(r.url || '');
-      if (fromFinalUrl) return fromFinalUrl;
-      const html = await r.text().catch(() => '');
-      return extractLatLngFromString(html.slice(0, 60000));
+      for (let hop = 0; hop < 6; hop++) {
+        const ctrl = new AbortController();
+        const t = setTimeout(() => ctrl.abort(), 7000);
+        const r = await fetch(currentUrl, {
+          method: 'GET',
+          redirect: 'manual',
+          signal: ctrl.signal,
+          headers: {
+            'User-Agent': 'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/120.0.0.0 Mobile Safari/537.36',
+            'Accept-Language': 'en-US,en;q=0.9',
+          },
+        });
+        clearTimeout(t);
+        const loc = r.headers.get('location');
+        if (loc) {
+          const nextUrl = loc.startsWith('http') ? loc : new URL(loc, currentUrl).toString();
+          // Decode & check exact pin first before consent.google.com can interfere
+          const exactPin = extractLatLngFromString(nextUrl, false);
+          if (exactPin) {
+            if (/!3d|\/search\/|[?&](?:q|ll|destination|query)=/i.test(decodeURIComponent(nextUrl))) {
+              return exactPin;
+            }
+            bestViewport = exactPin;
+          }
+          currentUrl = nextUrl;
+          continue;
+        }
+        // Final non-redirect response: check final URL and strict pin patterns in HTML (never bare numbers!)
+        const fromFinal = extractLatLngFromString(currentUrl, false);
+        if (fromFinal) return fromFinal;
+        const html = await r.text().catch(() => '');
+        const fromHtml = extractLatLngFromString(html.slice(0, 100000), false);
+        if (fromHtml) return fromHtml;
+        break;
+      }
+      return bestViewport;
     } catch (_) {
-      return null;
+      return bestViewport;
     }
   }
 
