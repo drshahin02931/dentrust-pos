@@ -1043,6 +1043,17 @@ self.addEventListener('notificationclick', e => {
     }
   }
 
+  // Universal Google Maps link resolver (expands maps.app.goo.gl / goo.gl/maps short links to exact lat,lng)
+  app.post([`${BASE}/api/maps/resolve`, '/api/maps/resolve'], webCors, async (req, res) => {
+    const raw = String(req.body?.url || req.body?.maps_link || '').trim();
+    if (!raw) return res.status(400).json({ ok: false, error: 'الرابط فارغ' });
+    const resolved = await resolveGoogleMapsInput(raw);
+    if (!resolved) {
+      return res.status(400).json({ ok: false, error: 'تعذر استخراج الإحداثيات من الرابط' });
+    }
+    res.json({ ok: true, lat: resolved.lat, lng: resolved.lng });
+  });
+
   app.post([`${BASE}/api/courier/update-order-location`, '/api/courier/update-order-location'], webCors, async (req, res) => {
     const courierId = parseInt(req.body?.courier_id, 10);
     const saleId = parseInt(req.body?.sale_id, 10);

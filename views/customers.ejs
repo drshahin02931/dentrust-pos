@@ -2330,17 +2330,51 @@ function refreshBranchCoordsBadge(card) {
   }
 }
 
+let _branchPasteTimers = new WeakMap();
 function parseBranchCoordsPaste(inp) {
   const card = inp.closest('.ec-clinic-card');
   if (!card) return;
-  const m = String(inp.value || '').trim().match(/(-?\d{1,2}\.\d{3,})\s*[,\s\/@]+\s*(-?\d{1,3}\.\d{3,})/);
+  const val = String(inp.value || '').trim();
+  if (!val) return;
+  const m3d = val.match(/!3d(-?\d{1,2}\.\d{3,})!4d(-?\d{1,3}\.\d{3,})/);
+  const mAt = val.match(/@(-?\d{1,2}\.\d{3,}),(-?\d{1,3}\.\d{3,})/);
+  const mPlain = val.match(/(-?\d{1,2}\.\d{3,})\s*[,\s\/@]+\s*(-?\d{1,3}\.\d{3,})/);
+  const m = m3d || mAt || mPlain;
   if (m) {
     const lat = parseFloat(m[1]), lng = parseFloat(m[2]);
     if (lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180) {
       card.querySelector('.ec-card-lat').value = lat.toFixed(6);
       card.querySelector('.ec-card-lng').value = lng.toFixed(6);
       refreshBranchCoordsBadge(card);
+      return;
     }
+  }
+  // If user pasted a short Google Maps link (e.g. https://maps.app.goo.gl/...), resolve via server!
+  if (/https?:\/\//i.test(val)) {
+    const prevTimer = _branchPasteTimers.get(inp);
+    if (prevTimer) clearTimeout(prevTimer);
+    const badge = card.querySelector('.ec-card-coords-badge');
+    if (badge) badge.textContent = 'جاري فك الرابط...';
+    const timer = setTimeout(async () => {
+      try {
+        const res = await fetch(`${BASE}/api/maps/resolve`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ url: val })
+        });
+        const data = await res.json();
+        if (res.ok && data.ok && Number.isFinite(Number(data.lat)) && Number.isFinite(Number(data.lng))) {
+          card.querySelector('.ec-card-lat').value = Number(data.lat).toFixed(6);
+          card.querySelector('.ec-card-lng').value = Number(data.lng).toFixed(6);
+          refreshBranchCoordsBadge(card);
+        } else if (badge) {
+          badge.textContent = 'تعذر قراءة الرابط';
+        }
+      } catch (_) {
+        if (badge) badge.textContent = 'خطأ في فك الرابط';
+      }
+    }, 250);
+    _branchPasteTimers.set(inp, timer);
   }
 }
 
