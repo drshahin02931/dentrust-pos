@@ -1442,7 +1442,8 @@ function registerResearchRoutes(app, { posDb, dentrustDb, BASE, webCors, isMgr, 
       );
       const prevSeen = Array.isArray(existingProg?.seen_question_ids_json) ? existingProg.seen_question_ids_json : [];
       const mergedSeen = Array.from(new Set([...prevSeen, ...answeredIds])).slice(-200);
-      const bestPercent = Math.max(parseInt(existingProg?.best_percent || 0, 10), scorePercent);
+      const passedPercent = passed ? scorePercent : 0;
+      const bestPercent = Math.max(parseInt(existingProg?.best_percent || 0, 10), passedPercent);
       const bestScore = Number(Math.max(Number(existingProg?.best_score || 0), earnedScore).toFixed(2));
       const everPassed = Boolean(existingProg?.passed) || passed;
 
@@ -1783,62 +1784,64 @@ function registerResearchRoutes(app, { posDb, dentrustDb, BASE, webCors, isMgr, 
     }
   });
 
-  // Update Clinical Hub item
+  // Update Clinical Hub item (strictly partial: only updates fields provided in req.body)
   app.put([`${BASE}/api/admin/clinical-hub/items/:id`, '/api/admin/clinical-hub/items/:id'], async (req, res) => {
     if (!isMgr(req)) return res.status(403).json({ error: 'غير مصرح' });
     try {
       await ensureResearchTable(posDb);
       const id = parseInt(req.params.id, 10);
       const b = req.body || {};
-      const productKeywords = Array.isArray(b.product_keywords)
-        ? b.product_keywords.map((x) => String(x).trim()).filter(Boolean)
-        : String(b.product_keywords || '').split(',').map((x) => x.trim()).filter(Boolean);
+      const sets = [];
+      const vals = [id];
+      const pushField = (col, val) => {
+        vals.push(val);
+        sets.push(`${col} = $${vals.length}`);
+      };
+
+      if (b.specialty !== undefined && String(b.specialty).trim()) pushField('specialty', String(b.specialty).trim().toLowerCase());
+      if (b.title_en !== undefined && String(b.title_en).trim()) pushField('title_en', String(b.title_en).trim());
+      if (b.title_ar !== undefined && String(b.title_ar).trim()) pushField('title_ar', String(b.title_ar).trim());
+      if (b.summary_en !== undefined) pushField('summary_en', String(b.summary_en).trim());
+      if (b.summary_ar !== undefined) pushField('summary_ar', String(b.summary_ar).trim());
+      if (b.clinical_application_ar !== undefined) pushField('clinical_application_ar', String(b.clinical_application_ar).trim());
+      if (b.evidence_level !== undefined && String(b.evidence_level).trim()) pushField('evidence_level', String(b.evidence_level).trim());
+      if (b.authors !== undefined) pushField('authors', String(b.authors).trim());
+      if (b.journal !== undefined) pushField('journal', String(b.journal).trim());
+      if (b.pub_year !== undefined && b.pub_year !== null && b.pub_year !== '') pushField('pub_year', parseInt(b.pub_year, 10));
+      if (b.pub_date !== undefined && String(b.pub_date).trim()) pushField('pub_date', String(b.pub_date).trim());
+      if (b.source_url !== undefined) pushField('source_url', String(b.source_url).trim());
+      if (b.product_keywords !== undefined) {
+        const kw = Array.isArray(b.product_keywords)
+          ? b.product_keywords.map((x) => String(x).trim()).filter(Boolean)
+          : String(b.product_keywords || '').split(',').map((x) => x.trim()).filter(Boolean);
+        pushField('product_keywords', kw);
+      }
+      if (b.content_type !== undefined) {
+        const ct = String(b.content_type).trim().toLowerCase();
+        if (ct === 'research' || ct === 'lecture') pushField('content_type', ct);
+      }
+      if (b.status !== undefined) {
+        const st = String(b.status).trim().toLowerCase();
+        if (st === 'published' || st === 'draft') pushField('status', st);
+      }
+      if (b.pdf_url !== undefined) pushField('pdf_url', String(b.pdf_url).trim());
+      if (b.exam_question_count !== undefined && b.exam_question_count !== null && b.exam_question_count !== '') {
+        pushField('exam_question_count', Math.max(1, Math.min(100, parseInt(b.exam_question_count, 10))));
+      }
+      if (b.pass_threshold !== undefined && b.pass_threshold !== null && b.pass_threshold !== '') {
+        pushField('pass_threshold', Math.max(10, Math.min(100, parseInt(b.pass_threshold, 10))));
+      }
+      if (b.pinned_prompt !== undefined) pushField('pinned_prompt', String(b.pinned_prompt).trim());
+
+      if (sets.length === 0) {
+        const { rows: [existing] } = await posDb.query('SELECT * FROM dental_research WHERE id = $1', [id]);
+        if (!existing) return res.status(404).json({ error: 'العنصر غير موجود' });
+        return res.json({ ok: true, item: existing });
+      }
 
       const { rows: [updated] } = await posDb.query(
-        `UPDATE dental_research SET
-           specialty = COALESCE(NULLIF($2, ''), specialty),
-           title_en = COALESCE(NULLIF($3, ''), title_en),
-           title_ar = COALESCE(NULLIF($4, ''), title_ar),
-           summary_en = $5,
-           summary_ar = $6,
-           clinical_application_ar = $7,
-           evidence_level = COALESCE(NULLIF($8, ''), evidence_level),
-           authors = $9,
-           journal = $10,
-           pub_year = COALESCE($11, pub_year),
-           pub_date = COALESCE(NULLIF($12, ''), pub_date),
-           source_url = $13,
-           product_keywords = $14,
-           content_type = CASE WHEN $15 IN ('research','lecture') THEN $15 ELSE content_type END,
-           status = CASE WHEN $16 IN ('published','draft') THEN $16 ELSE status END,
-           pdf_url = $17,
-           exam_question_count = GREATEST(1, LEAST(100, COALESCE($18, exam_question_count))),
-           pass_threshold = GREATEST(10, LEAST(100, COALESCE($19, pass_threshold))),
-           pinned_prompt = $20
-         WHERE id = $1
-         RETURNING *`,
-        [
-          id,
-          String(b.specialty || '').trim().toLowerCase(),
-          String(b.title_en || '').trim(),
-          String(b.title_ar || '').trim(),
-          String(b.summary_en || '').trim(),
-          String(b.summary_ar || '').trim(),
-          String(b.clinical_application_ar || '').trim(),
-          String(b.evidence_level || '').trim(),
-          String(b.authors || '').trim(),
-          String(b.journal || '').trim(),
-          b.pub_year ? parseInt(b.pub_year, 10) : null,
-          String(b.pub_date || '').trim(),
-          String(b.source_url || '').trim(),
-          productKeywords,
-          String(b.content_type || '').trim().toLowerCase(),
-          String(b.status || '').trim().toLowerCase(),
-          String(b.pdf_url || '').trim(),
-          b.exam_question_count ? parseInt(b.exam_question_count, 10) : null,
-          b.pass_threshold ? parseInt(b.pass_threshold, 10) : null,
-          String(b.pinned_prompt || '').trim(),
-        ]
+        `UPDATE dental_research SET ${sets.join(', ')} WHERE id = $1 RETURNING *`,
+        vals
       );
       if (!updated) return res.status(404).json({ error: 'العنصر غير موجود' });
       res.json({ ok: true, item: updated });
