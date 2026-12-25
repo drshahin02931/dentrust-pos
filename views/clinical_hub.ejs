@@ -1,0 +1,842 @@
+<%- include('partials/header', Object.assign({pageTitle: 'Clinical Hub - المركز العلمي'}, locals)) %>
+
+<div class="max-w-7xl mx-auto space-y-5 pb-10">
+  <!-- Header -->
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <div class="flex items-center gap-3">
+      <div class="w-11 h-11 rounded-2xl bg-[#252D73] text-white flex items-center justify-center shadow-sm shrink-0">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+      </div>
+      <div>
+        <h1 class="text-2xl font-black text-slate-900">Clinical Hub — المركز العلمي</h1>
+        <p class="text-xs text-slate-500 mt-0.5">إدارة الأبحاث والمحاضرات وملفات الـ PDF وبنك الأسئلة الذكي ونتائج وتعليقات الأطباء</p>
+      </div>
+    </div>
+    <button onclick="openItemModal(null)" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#252D73] hover:bg-[#1c235c] text-white text-sm font-bold shadow-sm transition-colors">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      <span>إضافة بحث / محاضرة</span>
+    </button>
+  </div>
+
+  <!-- KPI Strip -->
+  <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+    <div class="bg-white border border-slate-200 rounded-2xl p-4">
+      <div class="text-xs font-bold text-slate-500">المنشور على الموقع</div>
+      <div id="kpi-published" class="text-2xl font-black text-[#252D73] mt-1">0</div>
+    </div>
+    <div class="bg-white border border-slate-200 rounded-2xl p-4">
+      <div class="text-xs font-bold text-slate-500">مسودات</div>
+      <div id="kpi-drafts" class="text-2xl font-black text-amber-600 mt-1">0</div>
+    </div>
+    <div class="bg-white border border-slate-200 rounded-2xl p-4">
+      <div class="text-xs font-bold text-slate-500">ملفات PDF مرفقة</div>
+      <div id="kpi-pdfs" class="text-2xl font-black text-emerald-700 mt-1">0</div>
+    </div>
+    <div class="bg-white border border-slate-200 rounded-2xl p-4">
+      <div class="text-xs font-bold text-slate-500">إجمالي الأسئلة في البنك</div>
+      <div id="kpi-questions" class="text-2xl font-black text-slate-900 mt-1">0</div>
+    </div>
+    <div class="bg-white border border-slate-200 rounded-2xl p-4 col-span-2 sm:col-span-1">
+      <div class="text-xs font-bold text-slate-500">محاولات الاختبار</div>
+      <div id="kpi-attempts" class="text-2xl font-black text-rose-700 mt-1">0</div>
+    </div>
+  </div>
+
+  <!-- Filters Bar -->
+  <div class="bg-white border border-slate-200 rounded-2xl p-3.5 flex flex-wrap items-center gap-2.5">
+    <div class="relative flex-1 min-w-[200px]">
+      <svg class="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input id="ch-search" type="text" placeholder="ابحث بالعنوان أو المجلة..." oninput="debounceLoad()" class="w-full pr-9 pl-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:border-[#252D73]" />
+    </div>
+    <select id="ch-spec" onchange="loadItems()" class="border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold text-slate-700 bg-white">
+      <option value="all">كل التخصصات</option>
+    </select>
+    <select id="ch-type" onchange="loadItems()" class="border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold text-slate-700 bg-white">
+      <option value="all">كل الأنواع</option>
+      <option value="research">بحث علمي</option>
+      <option value="lecture">محاضرة</option>
+    </select>
+    <select id="ch-status" onchange="loadItems()" class="border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold text-slate-700 bg-white">
+      <option value="all">كل الحالات</option>
+      <option value="published">منشور</option>
+      <option value="draft">مسودة</option>
+    </select>
+    <select id="ch-flag" onchange="loadItems()" class="border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold text-slate-700 bg-white">
+      <option value="all">الكل (PDF والأسئلة)</option>
+      <option value="has_pdf">عليه PDF</option>
+      <option value="no_pdf">بدون PDF</option>
+      <option value="no_questions">بدون أسئلة</option>
+    </select>
+  </div>
+
+  <!-- Items Table -->
+  <div class="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-xs">
+    <div class="overflow-x-auto">
+      <table class="w-full text-right border-collapse">
+        <thead>
+          <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-extrabold text-slate-500 uppercase">
+            <th class="py-3 px-4">العنوان والنوع</th>
+            <th class="py-3 px-3">التخصص</th>
+            <th class="py-3 px-3">PDF</th>
+            <th class="py-3 px-3">بنك الأسئلة</th>
+            <th class="py-3 px-3">اجتياز (&ge;70%)</th>
+            <th class="py-3 px-3">الحالة</th>
+            <th class="py-3 px-4 text-center">إجراءات</th>
+          </tr>
+        </thead>
+        <tbody id="ch-table-body" class="divide-y divide-slate-100 text-sm"></tbody>
+      </table>
+    </div>
+    <div id="ch-empty" class="hidden py-14 text-center text-slate-400 text-sm font-semibold">لا توجد أبحاث أو محاضرات مطابقة للبحث</div>
+  </div>
+</div>
+
+<!-- Main Editor Modal (3 Tabs) -->
+<div id="itemModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-2 sm:p-4">
+  <div class="bg-white rounded-2xl w-full max-w-4xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden">
+    <!-- Modal Header -->
+    <div class="px-5 py-4 bg-[#252D73] text-white flex items-center justify-between gap-3 shrink-0">
+      <div>
+        <h3 id="modal-title" class="font-black text-base">إضافة بحث / محاضرة جديدة</h3>
+        <p id="modal-subtitle" class="text-[11px] text-white/75 mt-0.5">املأ البيانات وارفع الـ PDF وأضف أسئلة الاختبار</p>
+      </div>
+      <button onclick="closeItemModal()" class="p-1.5 rounded-lg hover:bg-white/15 transition-colors" aria-label="إغلاق">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+
+    <!-- Modal Tabs -->
+    <div class="flex border-b border-slate-200 bg-slate-50 px-4 gap-1 shrink-0 overflow-x-auto">
+      <button type="button" onclick="switchModalTab('content')" id="mtab-content" class="px-4 py-3 text-xs font-extrabold border-b-2 border-[#252D73] text-[#252D73] whitespace-nowrap">1. المحتوى والـ PDF</button>
+      <button type="button" onclick="switchModalTab('questions')" id="mtab-questions" class="px-4 py-3 text-xs font-extrabold border-b-2 border-transparent text-slate-500 hover:text-slate-800 whitespace-nowrap">2. بنك الأسئلة الذكي (<span id="mtab-qcount">0</span>)</button>
+      <button type="button" onclick="switchModalTab('activity')" id="mtab-activity" class="px-4 py-3 text-xs font-extrabold border-b-2 border-transparent text-slate-500 hover:text-slate-800 whitespace-nowrap">3. نتائج الدكاترة والكومنتات</button>
+    </div>
+
+    <!-- Modal Body -->
+    <div class="flex-1 overflow-y-auto p-5 space-y-5">
+      <input type="hidden" id="f-id" />
+
+      <!-- TAB 1: Content & PDF -->
+      <div id="pane-content" class="space-y-4">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-extrabold text-slate-700 mb-1">العنوان بالإنجليزية *</label>
+            <input id="f-title-en" type="text" dir="ltr" placeholder="Clinical Evaluation of Bioceramic Sealers..." class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-extrabold text-slate-700 mb-1">العنوان بالعربية *</label>
+            <input id="f-title-ar" type="text" placeholder="تقييم سريري لسيلر البايوسيراميك..." class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+          <div>
+            <label class="block text-xs font-extrabold text-slate-700 mb-1">النوع</label>
+            <select id="f-type" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm bg-white">
+              <option value="research">بحث علمي (Research)</option>
+              <option value="lecture">محاضرة (Lecture)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-extrabold text-slate-700 mb-1">التخصص</label>
+            <select id="f-spec" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm bg-white"></select>
+          </div>
+          <div>
+            <label class="block text-xs font-extrabold text-slate-700 mb-1">الحالة</label>
+            <select id="f-status" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm bg-white">
+              <option value="published">منشور (Published)</option>
+              <option value="draft">مسودة (Draft)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-extrabold text-slate-700 mb-1">مستوى الدليل</label>
+            <input id="f-evidence" type="text" dir="ltr" placeholder="RCT / Meta-Analysis / Lecture" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-extrabold text-slate-700 mb-1">الملخص بالإنجليزية (تكتبه بنفسك)</label>
+            <textarea id="f-summary-en" rows="4" dir="ltr" placeholder="Concise clinical summary in English..." class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm"></textarea>
+          </div>
+          <div>
+            <label class="block text-xs font-extrabold text-slate-700 mb-1">الملخص والشرح بالعربية</label>
+            <textarea id="f-summary-ar" rows="4" placeholder="اكتب الملخص والشرح المبسّط للدكتور هنا..." class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm"></textarea>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-extrabold text-slate-700 mb-1">التطبيق العيادي العملي (اختياري)</label>
+          <textarea id="f-clinical-app" rows="2" placeholder="الخلاصة العملية اللي الدكتور يطبقها في العيادة..." class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm"></textarea>
+        </div>
+
+        <!-- PDF Upload Box -->
+        <div class="border border-slate-200 rounded-2xl p-4 bg-slate-50/70 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <svg class="w-5 h-5 text-[#C81D25]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+              <span class="text-xs font-black text-slate-800">ملف الـ PDF المرفق (يفتح داخل الموقع وقابل للتحميل)</span>
+            </div>
+            <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#252D73] hover:bg-[#1c235c] text-white text-xs font-bold cursor-pointer">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+              <span id="pdf-upload-label">رفع ملف PDF</span>
+              <input id="f-pdf-file" type="file" accept="application/pdf,.pdf" class="hidden" onchange="handlePdfUpload(event)" />
+            </label>
+          </div>
+          <div class="flex gap-2">
+            <input id="f-pdf-url" type="text" dir="ltr" placeholder="https://... أو ارفع الملف من الزر بالأعلى" class="flex-1 border border-slate-200 rounded-xl px-3 py-2 text-xs bg-white" />
+            <button type="button" onclick="previewPdf(document.getElementById('f-pdf-url').value, document.getElementById('f-title-en').value)" class="px-3 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-xs font-bold text-slate-700 whitespace-nowrap">معاينة</button>
+          </div>
+          <div id="pdf-upload-status" class="hidden text-xs font-bold"></div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <div>
+            <label class="block text-xs font-extrabold text-slate-700 mb-1">المجلة / المصدر</label>
+            <input id="f-journal" type="text" dir="ltr" placeholder="Journal of Endodontics / PUA" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-extrabold text-slate-700 mb-1">المؤلفون</label>
+            <input id="f-authors" type="text" dir="ltr" placeholder="Smith et al." class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-extrabold text-slate-700 mb-1">تاريخ النشر</label>
+            <input id="f-pub-date" type="date" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <div>
+            <label class="block text-xs font-extrabold text-slate-700 mb-1">عدد أسئلة الامتحان الواحد</label>
+            <input id="f-exam-count" type="number" min="1" max="100" value="10" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm font-bold" />
+          </div>
+          <div>
+            <label class="block text-xs font-extrabold text-slate-700 mb-1">نسبة النجاح المطلوبة (%)</label>
+            <input id="f-pass-threshold" type="number" min="10" max="100" value="70" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm font-bold" />
+          </div>
+          <div>
+            <label class="block text-xs font-extrabold text-slate-700 mb-1">كلمات مفتاحية لمنتجات مرتبطة</label>
+            <input id="f-keywords" type="text" placeholder="composite, bond, sealer" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-extrabold text-slate-700 mb-1">سؤال نقاشي مثبّت من DenTrust (اختياري — يظهر كأول تعليق)</label>
+          <input id="f-pinned-prompt" type="text" placeholder="مثال: في عيادتك بتفضل أي بروتوكول في الحالات دي؟ شاركنا خبرتك" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm" />
+        </div>
+
+        <div id="f-err" class="hidden text-xs font-bold text-red-700 bg-red-50 border border-red-200 rounded-xl px-3 py-2"></div>
+
+        <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+          <button type="button" onclick="closeItemModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">إلغاء</button>
+          <button type="button" onclick="saveItem()" id="f-save-btn" class="px-6 py-2.5 rounded-xl bg-[#252D73] hover:bg-[#1c235c] text-white text-xs font-bold">حفظ البيانات</button>
+        </div>
+      </div>
+
+      <!-- TAB 2: Smart Question Pool -->
+      <div id="pane-questions" class="hidden space-y-4">
+        <div id="q-need-save" class="hidden bg-amber-50 border border-amber-200 text-amber-800 rounded-xl p-4 text-xs font-bold">
+          احفظ بيانات البحث في التبويب الأول أولاً حتى تتمكن من إضافة الأسئلة.
+        </div>
+
+        <div id="q-workspace" class="space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-50 border border-slate-200 rounded-xl p-3">
+            <div class="text-xs font-bold text-slate-700">
+              بنك الأسئلة الذكي يسحب تلقائياً <span id="q-exam-count-lbl" class="text-[#252D73] font-black">10</span> أسئلة مختلفة ويقلب ترتيب الاختيارات في كل محاولة.
+            </div>
+            <button type="button" onclick="toggleBulkBox()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+              <span>استيراد جماعي (Bulk JSON)</span>
+            </button>
+          </div>
+
+          <!-- Bulk JSON Import -->
+          <div id="bulk-box" class="hidden border border-slate-300 rounded-2xl p-4 bg-slate-50 space-y-3">
+            <div class="text-xs font-black text-slate-800">الصق مصفوفة أسئلة بصيغة JSON (تقدر تضيف 20–50 سؤال مرة واحدة):</div>
+            <pre dir="ltr" class="text-[11px] bg-slate-900 text-slate-200 p-3 rounded-xl overflow-x-auto">[
+  {
+    "question_en": "Which sealer shows highest bioactivity?",
+    "question_ar": "أي سيلر يحقق أعلى نشاط حيوي؟",
+    "options": ["Bioceramic", "Zinc Oxide Eugenol", "Epoxy Resin", "Calcium Hydroxide"],
+    "correct_index": 0,
+    "explanation_en": "Bioceramic sealers release calcium ions...",
+    "explanation_ar": "سيلر البايوسيراميك يفرز أيونات الكالسيوم..."
+  }
+]</pre>
+            <textarea id="bulk-json" rows="6" dir="ltr" placeholder="Paste JSON array here..." class="w-full border border-slate-300 rounded-xl p-3 text-xs font-mono bg-white"></textarea>
+            <div id="bulk-msg" class="hidden text-xs font-bold"></div>
+            <div class="flex justify-end gap-2">
+              <button type="button" onclick="toggleBulkBox()" class="px-3 py-1.5 rounded-lg bg-white border text-xs font-bold text-slate-600">إغلاق</button>
+              <button type="button" onclick="submitBulkQuestions()" class="px-4 py-1.5 rounded-lg bg-[#252D73] text-white text-xs font-bold">استيراد الأسئلة</button>
+            </div>
+          </div>
+
+          <!-- Add Single Question Form -->
+          <div class="border border-slate-200 rounded-2xl p-4 space-y-3">
+            <div class="text-xs font-black text-[#252D73]">إضافة سؤال جديد للبنك</div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+              <input id="q-en" type="text" dir="ltr" placeholder="Question (English) *" class="border border-slate-200 rounded-xl px-3 py-2 text-xs" />
+              <input id="q-ar" type="text" placeholder="السؤال (بالعربية)" class="border border-slate-200 rounded-xl px-3 py-2 text-xs" />
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <div class="flex items-center gap-2"><input type="radio" name="q-correct" value="0" checked /><input id="q-opt-0" type="text" placeholder="الاختيار 1 *" class="flex-1 border border-slate-200 rounded-xl px-3 py-1.5 text-xs" /></div>
+              <div class="flex items-center gap-2"><input type="radio" name="q-correct" value="1" /><input id="q-opt-1" type="text" placeholder="الاختيار 2 *" class="flex-1 border border-slate-200 rounded-xl px-3 py-1.5 text-xs" /></div>
+              <div class="flex items-center gap-2"><input type="radio" name="q-correct" value="2" /><input id="q-opt-2" type="text" placeholder="الاختيار 3" class="flex-1 border border-slate-200 rounded-xl px-3 py-1.5 text-xs" /></div>
+              <div class="flex items-center gap-2"><input type="radio" name="q-correct" value="3" /><input id="q-opt-3" type="text" placeholder="الاختيار 4" class="flex-1 border border-slate-200 rounded-xl px-3 py-1.5 text-xs" /></div>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+              <input id="q-exp-en" type="text" dir="ltr" placeholder="Explanation for review (English)" class="border border-slate-200 rounded-xl px-3 py-2 text-xs" />
+              <input id="q-exp-ar" type="text" placeholder="شرح الإجابة الصحيحة (يظهر للدكتور في التصحيح)" class="border border-slate-200 rounded-xl px-3 py-2 text-xs" />
+            </div>
+            <div class="flex justify-end">
+              <button type="button" onclick="addSingleQuestion()" class="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold">إضافة السؤال</button>
+            </div>
+          </div>
+
+          <!-- Questions List -->
+          <div id="q-list" class="space-y-2.5"></div>
+        </div>
+      </div>
+
+      <!-- TAB 3: Doctor Results & Comments Moderation -->
+      <div id="pane-activity" class="hidden space-y-6">
+        <div id="act-need-save" class="hidden bg-amber-50 border border-amber-200 text-amber-800 rounded-xl p-4 text-xs font-bold">
+          احفظ البحث أولاً لعرض نتائج الدكاترة والكومنتات.
+        </div>
+
+        <div id="act-workspace" class="space-y-6">
+          <!-- Doctor Results -->
+          <div>
+            <h4 class="text-sm font-black text-slate-800 mb-2">نتائج الأطباء في هذا البحث</h4>
+            <div class="border border-slate-200 rounded-xl overflow-hidden">
+              <table class="w-full text-right text-xs">
+                <thead class="bg-slate-50 border-b text-slate-500 font-extrabold">
+                  <tr>
+                    <th class="py-2.5 px-3">الطبيب</th>
+                    <th class="py-2.5 px-3">أعلى سكور</th>
+                    <th class="py-2.5 px-3">النسبة</th>
+                    <th class="py-2.5 px-3">المحاولات</th>
+                    <th class="py-2.5 px-3">الحالة</th>
+                  </tr>
+                </thead>
+                <tbody id="act-results-body" class="divide-y divide-slate-100"></tbody>
+              </table>
+              <div id="act-results-empty" class="hidden py-6 text-center text-xs text-slate-400">لم يمتحن أي طبيب هذا البحث بعد</div>
+            </div>
+          </div>
+
+          <!-- Comments Moderation -->
+          <div class="space-y-3">
+            <h4 class="text-sm font-black text-slate-800">التعليقات والنقاش الطبي</h4>
+            <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2">
+              <textarea id="adm-comment-body" rows="2" placeholder="اكتب رداً رسمياً باسم DenTrust أو سؤالاً نقاشياً..." class="w-full border border-slate-200 rounded-xl px-3 py-2 text-xs bg-white"></textarea>
+              <div class="flex items-center justify-between gap-2">
+                <label class="inline-flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer">
+                  <input id="adm-comment-pin" type="checkbox" />
+                  <span>تثبيت كأول تعليق (Pinned)</span>
+                </label>
+                <button type="button" onclick="postAdminComment()" class="px-4 py-1.5 rounded-lg bg-[#252D73] text-white text-xs font-bold">نشر باسم DenTrust</button>
+              </div>
+            </div>
+            <div id="act-comments-list" class="space-y-2"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- PDF Quick Preview Modal -->
+<div id="pdfPreviewModal" class="hidden fixed inset-0 bg-slate-950/85 z-[60] flex flex-col">
+  <div class="h-14 bg-slate-900 text-white px-4 flex items-center justify-between gap-3 shrink-0 border-b border-white/10">
+    <div class="flex items-center gap-3 min-w-0">
+      <button onclick="closePdfPreview()" class="p-1.5 rounded-lg hover:bg-white/10" aria-label="إغلاق">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+      <span id="pdf-preview-title" class="text-sm font-bold truncate">PDF Preview</span>
+    </div>
+    <div class="flex items-center gap-2 shrink-0">
+      <a id="pdf-preview-download" href="#" target="_blank" rel="noopener" download class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-bold">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        <span>تحميل</span>
+      </a>
+    </div>
+  </div>
+  <iframe id="pdf-preview-frame" src="" class="flex-1 w-full bg-slate-800 border-0"></iframe>
+</div>
+
+<script>
+const BASE = "<%- base %>";
+let _items = [];
+let _specialties = [];
+let _currentItemId = null;
+let _searchTimer = null;
+
+const VERIFIED_SVG = `<svg class="w-3.5 h-3.5 text-[#1877F2] inline-block shrink-0" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.39 1.67 2.9-.24 1.15 2.67 2.55 1.42-.24 2.9L22.4 12l-1.65 2.39.24 2.9-2.55 1.42-1.15 2.67-2.9-.24L12 22.8l-2.39-1.66-2.9.24-1.15-2.67-2.55-1.42.24-2.9L1.6 12l1.65-2.39-.24-2.9 2.55-1.42 1.15-2.67 2.9.24L12 2zm-1.1 13.7l5.2-5.2-1.4-1.4-3.8 3.8-1.8-1.8-1.4 1.4 3.2 3.2z"/></svg>`;
+
+function esc(s) {
+  return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function debounceLoad() {
+  clearTimeout(_searchTimer);
+  _searchTimer = setTimeout(loadItems, 280);
+}
+
+async function loadItems() {
+  const params = new URLSearchParams({
+    q: document.getElementById('ch-search').value.trim(),
+    specialty: document.getElementById('ch-spec').value,
+    content_type: document.getElementById('ch-type').value,
+    status: document.getElementById('ch-status').value,
+    flag: document.getElementById('ch-flag').value,
+  });
+  const res = await fetch(`${BASE}/api/admin/clinical-hub/items?${params}`);
+  const data = await res.json();
+  if (!data.ok) return;
+  _items = data.items || [];
+  _specialties = data.specialties || [];
+
+  const k = data.kpis || {};
+  document.getElementById('kpi-published').textContent = k.published_count || 0;
+  document.getElementById('kpi-drafts').textContent = k.draft_count || 0;
+  document.getElementById('kpi-pdfs').textContent = k.pdf_count || 0;
+  document.getElementById('kpi-questions').textContent = k.total_questions || 0;
+  document.getElementById('kpi-attempts').textContent = k.total_attempts || 0;
+
+  // Populate specialty dropdowns once
+  const specSel = document.getElementById('ch-spec');
+  const formSpecSel = document.getElementById('f-spec');
+  if (specSel.options.length <= 1 && _specialties.length) {
+    _specialties.forEach(s => {
+      specSel.add(new Option(`${s.name_ar} (${s.name_en})`, s.code));
+      formSpecSel.add(new Option(`${s.name_ar} (${s.name_en})`, s.code));
+    });
+  }
+
+  renderTable();
+}
+
+function specLabel(code) {
+  const s = _specialties.find(x => x.code === code);
+  return s ? s.name_ar : code;
+}
+
+function renderTable() {
+  const tbody = document.getElementById('ch-table-body');
+  const empty = document.getElementById('ch-empty');
+  if (!_items.length) {
+    tbody.innerHTML = '';
+    empty.classList.remove('hidden');
+    return;
+  }
+  empty.classList.add('hidden');
+  tbody.innerHTML = _items.map(it => {
+    const isLecture = it.content_type === 'lecture';
+    const isPub = it.status !== 'draft';
+    const hasPdf = Boolean(it.pdf_url && it.pdf_url.trim());
+    return `
+      <tr class="hover:bg-slate-50/80 transition-colors">
+        <td class="py-3 px-4 max-w-md">
+          <div class="flex items-center gap-1.5 mb-0.5">
+            <span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold ${isLecture ? 'bg-indigo-50 text-indigo-700 border border-indigo-200' : 'bg-slate-100 text-slate-700 border border-slate-200'}">${isLecture ? 'محاضرة' : 'بحث علمي'}</span>
+            <span class="text-[11px] text-slate-400 font-semibold">${esc(it.pub_date || it.pub_year || '')}</span>
+          </div>
+          <div class="font-bold text-slate-900 text-xs leading-snug line-clamp-1">${esc(it.title_ar || it.title_en)}</div>
+          <div class="text-[11px] text-slate-500 truncate mt-0.5" dir="ltr">${esc(it.title_en)}</div>
+        </td>
+        <td class="py-3 px-3 text-xs font-bold text-slate-700 whitespace-nowrap">${esc(specLabel(it.specialty))}</td>
+        <td class="py-3 px-3 whitespace-nowrap">
+          ${hasPdf
+            ? `<button onclick="previewPdf('${esc(it.pdf_url)}', '${esc(it.title_en)}')" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-bold hover:bg-emerald-100">
+                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                 <span>PDF مرفق</span>
+               </button>`
+            : `<span class="text-xs text-slate-400">—</span>`}
+        </td>
+        <td class="py-3 px-3 whitespace-nowrap">
+          <button onclick="openItemModal(${it.id}, 'questions')" class="text-xs font-extrabold ${it.question_count > 0 ? 'text-[#252D73]' : 'text-amber-600'} hover:underline">
+            ${it.question_count} سؤال <span class="text-slate-400 font-semibold">(${it.exam_question_count}/امتحان)</span>
+          </button>
+        </td>
+        <td class="py-3 px-3 whitespace-nowrap text-xs font-bold text-slate-700">
+          ${it.passed_count || 0} طبيب ${it.passed_count > 0 ? `<span class="text-emerald-700">(${it.avg_score})</span>` : ''}
+        </td>
+        <td class="py-3 px-3 whitespace-nowrap">
+          <button onclick="toggleStatus(${it.id}, '${isPub ? 'draft' : 'published'}')" class="px-2.5 py-1 rounded-full text-[11px] font-extrabold border transition-colors ${isPub ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100' : 'bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-100'}">
+            ${isPub ? 'منشور' : 'مسودة'}
+          </button>
+        </td>
+        <td class="py-3 px-4 whitespace-nowrap">
+          <div class="flex items-center justify-center gap-1">
+            <button onclick="openItemModal(${it.id}, 'content')" title="تعديل" class="p-1.5 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100 hover:text-[#252D73]">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+            </button>
+            <button onclick="openItemModal(${it.id}, 'questions')" title="بنك الأسئلة" class="p-1.5 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100 hover:text-[#252D73]">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+            </button>
+            <button onclick="openItemModal(${it.id}, 'activity')" title="النتائج والكومنتات" class="p-1.5 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100 hover:text-[#252D73]">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+            </button>
+            <button onclick="deleteItem(${it.id})" title="حذف" class="p-1.5 rounded-lg border border-rose-200 text-rose-600 hover:bg-rose-50">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>
+            </button>
+          </div>
+        </td>
+      </tr>
+    `;
+  }).join('');
+}
+
+function openItemModal(id, initialTab = 'content') {
+  _currentItemId = id || null;
+  const item = id ? _items.find(x => x.id === id) : null;
+  document.getElementById('f-id').value = item ? item.id : '';
+  document.getElementById('modal-title').textContent = item ? `تعديل: ${item.title_ar || item.title_en}` : 'إضافة بحث / محاضرة جديدة';
+  document.getElementById('f-title-en').value = item?.title_en || '';
+  document.getElementById('f-title-ar').value = item?.title_ar || '';
+  document.getElementById('f-type').value = item?.content_type || 'research';
+  if (item?.specialty) document.getElementById('f-spec').value = item.specialty;
+  document.getElementById('f-status').value = item?.status || 'published';
+  document.getElementById('f-evidence').value = item?.evidence_level || '';
+  document.getElementById('f-summary-en').value = item?.summary_en || '';
+  document.getElementById('f-summary-ar').value = item?.summary_ar || '';
+  document.getElementById('f-clinical-app').value = item?.clinical_application_ar || '';
+  document.getElementById('f-pdf-url').value = item?.pdf_url || '';
+  document.getElementById('f-journal').value = item?.journal || '';
+  document.getElementById('f-authors').value = item?.authors || '';
+  document.getElementById('f-pub-date').value = item?.pub_date || new Date().toISOString().slice(0, 10);
+  document.getElementById('f-exam-count').value = item?.exam_question_count || 10;
+  document.getElementById('f-pass-threshold').value = item?.pass_threshold || 70;
+  document.getElementById('f-keywords').value = Array.isArray(item?.product_keywords) ? item.product_keywords.join(', ') : '';
+  document.getElementById('f-pinned-prompt').value = item?.pinned_prompt || '';
+  document.getElementById('mtab-qcount').textContent = item?.question_count || 0;
+  document.getElementById('f-err').classList.add('hidden');
+  document.getElementById('pdf-upload-status').classList.add('hidden');
+
+  document.getElementById('itemModal').classList.remove('hidden');
+  switchModalTab(initialTab);
+}
+
+function closeItemModal() {
+  document.getElementById('itemModal').classList.add('hidden');
+}
+
+function switchModalTab(tab) {
+  ['content', 'questions', 'activity'].forEach(k => {
+    document.getElementById('pane-' + k).classList.toggle('hidden', k !== tab);
+    const btn = document.getElementById('mtab-' + k);
+    btn.className = k === tab
+      ? 'px-4 py-3 text-xs font-extrabold border-b-2 border-[#252D73] text-[#252D73] whitespace-nowrap'
+      : 'px-4 py-3 text-xs font-extrabold border-b-2 border-transparent text-slate-500 hover:text-slate-800 whitespace-nowrap';
+  });
+
+  if (tab === 'questions') {
+    const hasId = Boolean(_currentItemId);
+    document.getElementById('q-need-save').classList.toggle('hidden', hasId);
+    document.getElementById('q-workspace').classList.toggle('hidden', !hasId);
+    document.getElementById('q-exam-count-lbl').textContent = document.getElementById('f-exam-count').value || '10';
+    if (hasId) loadQuestions(_currentItemId);
+  } else if (tab === 'activity') {
+    const hasId = Boolean(_currentItemId);
+    document.getElementById('act-need-save').classList.toggle('hidden', hasId);
+    document.getElementById('act-workspace').classList.toggle('hidden', !hasId);
+    if (hasId) loadActivity(_currentItemId);
+  }
+}
+
+async function handlePdfUpload(evt) {
+  const file = evt.target.files?.[0];
+  if (!file) return;
+  const st = document.getElementById('pdf-upload-status');
+  const lbl = document.getElementById('pdf-upload-label');
+  st.className = 'text-xs font-bold text-[#252D73]';
+  st.textContent = 'جارٍ رفع ملف الـ PDF...';
+  st.classList.remove('hidden');
+  lbl.textContent = 'جارٍ الرفع...';
+
+  try {
+    const fd = new FormData();
+    fd.append('file', file);
+    const res = await fetch(`${BASE}/api/admin/clinical-hub/upload-pdf`, { method: 'POST', body: fd });
+    const data = await res.json();
+    if (data.ok && data.url) {
+      document.getElementById('f-pdf-url').value = data.url;
+      st.className = 'text-xs font-bold text-emerald-700';
+      st.textContent = `تم رفع الملف بنجاح (${file.name})`;
+    } else {
+      st.className = 'text-xs font-bold text-rose-700';
+      st.textContent = data.error || 'تعذر رفع الملف';
+    }
+  } catch (e) {
+    st.className = 'text-xs font-bold text-rose-700';
+    st.textContent = 'خطأ في الاتصال أثناء رفع الملف';
+  } finally {
+    lbl.textContent = 'رفع ملف PDF';
+    evt.target.value = '';
+  }
+}
+
+async function saveItem() {
+  const errEl = document.getElementById('f-err');
+  errEl.classList.add('hidden');
+  const payload = {
+    title_en: document.getElementById('f-title-en').value.trim(),
+    title_ar: document.getElementById('f-title-ar').value.trim(),
+    content_type: document.getElementById('f-type').value,
+    specialty: document.getElementById('f-spec').value,
+    status: document.getElementById('f-status').value,
+    evidence_level: document.getElementById('f-evidence').value.trim(),
+    summary_en: document.getElementById('f-summary-en').value.trim(),
+    summary_ar: document.getElementById('f-summary-ar').value.trim(),
+    clinical_application_ar: document.getElementById('f-clinical-app').value.trim(),
+    pdf_url: document.getElementById('f-pdf-url').value.trim(),
+    journal: document.getElementById('f-journal').value.trim(),
+    authors: document.getElementById('f-authors').value.trim(),
+    pub_date: document.getElementById('f-pub-date').value,
+    exam_question_count: parseInt(document.getElementById('f-exam-count').value || '10', 10),
+    pass_threshold: parseInt(document.getElementById('f-pass-threshold').value || '70', 10),
+    product_keywords: document.getElementById('f-keywords').value,
+    pinned_prompt: document.getElementById('f-pinned-prompt').value.trim(),
+  };
+  if (!payload.title_en && !payload.title_ar) {
+    errEl.textContent = 'يرجى إدخال العنوان أولاً';
+    errEl.classList.remove('hidden');
+    return;
+  }
+
+  const btn = document.getElementById('f-save-btn');
+  btn.disabled = true;
+  btn.textContent = 'جارٍ الحفظ...';
+  try {
+    const url = _currentItemId
+      ? `${BASE}/api/admin/clinical-hub/items/${_currentItemId}`
+      : `${BASE}/api/admin/clinical-hub/items`;
+    const res = await fetch(url, {
+      method: _currentItemId ? 'PUT' : 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json();
+    if (!data.ok) {
+      errEl.textContent = data.error || 'تعذر الحفظ';
+      errEl.classList.remove('hidden');
+      return;
+    }
+    _currentItemId = data.item.id;
+    document.getElementById('f-id').value = _currentItemId;
+    await loadItems();
+    closeItemModal();
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'حفظ البيانات';
+  }
+}
+
+async function toggleStatus(id, nextStatus) {
+  await fetch(`${BASE}/api/admin/clinical-hub/items/${id}/status`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ status: nextStatus }),
+  });
+  await loadItems();
+}
+
+async function deleteItem(id) {
+  if (!confirm('هل أنت متأكد من حذف هذا البحث/المحاضرة وجميع أسئلته؟')) return;
+  await fetch(`${BASE}/api/admin/clinical-hub/items/${id}`, { method: 'DELETE' });
+  await loadItems();
+}
+
+async function loadQuestions(id) {
+  const res = await fetch(`${BASE}/api/admin/clinical-hub/items/${id}/questions`);
+  const data = await res.json();
+  const list = data.questions || [];
+  document.getElementById('mtab-qcount').textContent = list.length;
+  const box = document.getElementById('q-list');
+  if (!list.length) {
+    box.innerHTML = '<div class="text-center text-xs text-slate-400 py-6 border border-dashed rounded-xl">لا توجد أسئلة مضافة بعد لهذا البحث</div>';
+    return;
+  }
+  box.innerHTML = list.map((q, idx) => {
+    const opts = Array.isArray(q.options_json) ? q.options_json : [];
+    return `
+      <div class="border border-slate-200 rounded-xl p-3 bg-white space-y-2">
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <span class="text-[11px] font-black text-[#252D73]">#${idx + 1}</span>
+            <span class="text-xs font-bold text-slate-900 mr-1">${esc(q.question_en)}</span>
+            ${q.question_ar && q.question_ar !== q.question_en ? `<div class="text-xs text-slate-600 mt-0.5">${esc(q.question_ar)}</div>` : ''}
+          </div>
+          <button onclick="deleteQuestion(${q.id})" class="p-1 text-rose-600 hover:bg-rose-50 rounded-lg shrink-0" title="حذف السؤال">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
+          </button>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-[11px]">
+          ${opts.map((o, i) => `
+            <div class="px-2.5 py-1 rounded-lg border ${i === q.correct_index ? 'bg-emerald-50 border-emerald-300 text-emerald-900 font-bold' : 'bg-slate-50 border-slate-200 text-slate-600'}">
+              ${esc(typeof o === 'string' ? o : (o.en || o.ar || ''))}
+            </div>
+          `).join('')}
+        </div>
+        ${(q.explanation_ar || q.explanation_en) ? `<div class="text-[11px] text-slate-500 bg-slate-50 rounded-lg px-2.5 py-1.5"><strong>الشرح:</strong> ${esc(q.explanation_ar || q.explanation_en)}</div>` : ''}
+      </div>
+    `;
+  }).join('');
+}
+
+async function addSingleQuestion() {
+  if (!_currentItemId) return;
+  const options = [0,1,2,3].map(i => document.getElementById('q-opt-' + i).value.trim()).filter(Boolean);
+  const correctIdx = parseInt(document.querySelector('input[name="q-correct"]:checked')?.value || '0', 10);
+  const res = await fetch(`${BASE}/api/admin/clinical-hub/items/${_currentItemId}/questions`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      question_en: document.getElementById('q-en').value.trim(),
+      question_ar: document.getElementById('q-ar').value.trim(),
+      options,
+      correct_index: correctIdx,
+      explanation_en: document.getElementById('q-exp-en').value.trim(),
+      explanation_ar: document.getElementById('q-exp-ar').value.trim(),
+    }),
+  });
+  const data = await res.json();
+  if (!data.ok) return alert(data.error || 'تأكد من بيانات السؤال');
+  ['q-en','q-ar','q-opt-0','q-opt-1','q-opt-2','q-opt-3','q-exp-en','q-exp-ar'].forEach(id => document.getElementById(id).value = '');
+  await loadQuestions(_currentItemId);
+  await loadItems();
+}
+
+function toggleBulkBox() {
+  document.getElementById('bulk-box').classList.toggle('hidden');
+}
+
+async function submitBulkQuestions() {
+  if (!_currentItemId) return;
+  const msg = document.getElementById('bulk-msg');
+  msg.classList.remove('hidden');
+  try {
+    const parsed = JSON.parse(document.getElementById('bulk-json').value.trim());
+    const questions = Array.isArray(parsed) ? parsed : parsed.questions;
+    const res = await fetch(`${BASE}/api/admin/clinical-hub/items/${_currentItemId}/questions/bulk`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ questions }),
+    });
+    const data = await res.json();
+    if (!data.ok) throw new Error(data.error || 'فشل الاستيراد');
+    msg.className = 'text-xs font-bold text-emerald-700';
+    msg.textContent = `تم استيراد ${data.added} سؤال بنجاح${data.skipped?.length ? ` (تم تخطي ${data.skipped.length})` : ''}`;
+    document.getElementById('bulk-json').value = '';
+    await loadQuestions(_currentItemId);
+    await loadItems();
+  } catch (e) {
+    msg.className = 'text-xs font-bold text-rose-700';
+    msg.textContent = 'صيغة JSON غير صحيحة: ' + e.message;
+  }
+}
+
+async function deleteQuestion(qid) {
+  if (!confirm('حذف هذا السؤال؟')) return;
+  await fetch(`${BASE}/api/admin/clinical-hub/questions/${qid}`, { method: 'DELETE' });
+  await loadQuestions(_currentItemId);
+  await loadItems();
+}
+
+async function loadActivity(id) {
+  const [resR, resC] = await Promise.all([
+    fetch(`${BASE}/api/admin/clinical-hub/items/${id}/results`).then(r => r.json()),
+    fetch(`${BASE}/api/admin/clinical-hub/items/${id}/comments`).then(r => r.json()),
+  ]);
+
+  const results = resR.results || [];
+  const tbody = document.getElementById('act-results-body');
+  document.getElementById('act-results-empty').classList.toggle('hidden', results.length > 0);
+  tbody.innerHTML = results.map(r => `
+    <tr>
+      <td class="py-2.5 px-3 font-bold text-slate-800">
+        ${esc(r.doctor_name || r.doctor_key)}
+        ${r.is_vip ? `<span class="inline-flex items-center gap-1 mr-1 px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 text-[10px] font-black">VIP</span> ${VERIFIED_SVG}` : ''}
+      </td>
+      <td class="py-2.5 px-3 font-black text-[#252D73]">${Number(r.best_score || 0).toFixed(2)} / 1.00</td>
+      <td class="py-2.5 px-3 font-bold">${r.best_percent}%</td>
+      <td class="py-2.5 px-3">${r.attempts_count}</td>
+      <td class="py-2.5 px-3">
+        <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${r.passed ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'}">${r.passed ? 'مجتاز' : 'أقل من 70%'}</span>
+      </td>
+    </tr>
+  `).join('');
+
+  const comments = resC.comments || [];
+  const cList = document.getElementById('act-comments-list');
+  if (!comments.length) {
+    cList.innerHTML = '<div class="text-center text-xs text-slate-400 py-5 border border-dashed rounded-xl">لا توجد تعليقات بعد</div>';
+    return;
+  }
+  cList.innerHTML = comments.map(c => `
+    <div class="border ${c.is_pinned ? 'border-[#252D73]/40 bg-indigo-50/30' : 'border-slate-200 bg-white'} rounded-xl p-3 space-y-1.5">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-1.5 text-xs font-extrabold text-slate-900">
+          <span>${esc(c.author_name)}</span>
+          ${c.is_admin ? `<span class="px-1.5 py-0.5 rounded bg-[#252D73] text-white text-[10px] font-black">DenTrust</span> ${VERIFIED_SVG}` : ''}
+          ${!c.is_admin && c.is_vip ? `<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 text-[10px] font-black">VIP</span> ${VERIFIED_SVG}` : ''}
+          ${c.is_pinned ? `<span class="px-1.5 py-0.5 rounded bg-slate-200 text-slate-700 text-[10px] font-bold">مثبّت</span>` : ''}
+        </div>
+        <div class="flex items-center gap-1">
+          <button onclick="togglePinComment(${c.id}, ${!c.is_pinned})" class="px-2 py-1 rounded-lg border border-slate-200 text-[11px] font-bold text-slate-600 hover:bg-slate-100">${c.is_pinned ? 'إلغاء التثبيت' : 'تثبيت'}</button>
+          <button onclick="deleteComment(${c.id})" class="px-2 py-1 rounded-lg border border-rose-200 text-[11px] font-bold text-rose-600 hover:bg-rose-50">حذف</button>
+        </div>
+      </div>
+      <p class="text-xs text-slate-700 whitespace-pre-line leading-relaxed">${esc(c.body)}</p>
+    </div>
+  `).join('');
+}
+
+async function postAdminComment() {
+  if (!_currentItemId) return;
+  const body = document.getElementById('adm-comment-body').value.trim();
+  if (!body) return;
+  const is_pinned = document.getElementById('adm-comment-pin').checked;
+  await fetch(`${BASE}/api/admin/clinical-hub/items/${_currentItemId}/comments`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ body, is_pinned }),
+  });
+  document.getElementById('adm-comment-body').value = '';
+  document.getElementById('adm-comment-pin').checked = false;
+  await loadActivity(_currentItemId);
+}
+
+async function togglePinComment(cid, nextPin) {
+  await fetch(`${BASE}/api/admin/clinical-hub/comments/${cid}/pin`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ is_pinned: nextPin }),
+  });
+  await loadActivity(_currentItemId);
+}
+
+async function deleteComment(cid) {
+  if (!confirm('حذف هذا التعليق؟')) return;
+  await fetch(`${BASE}/api/admin/clinical-hub/comments/${cid}`, { method: 'DELETE' });
+  await loadActivity(_currentItemId);
+}
+
+function previewPdf(url, title) {
+  if (!url || !url.trim()) return alert('لا يوجد رابط PDF مرفق لهذا البحث');
+  document.getElementById('pdf-preview-title').textContent = title || 'PDF Preview';
+  document.getElementById('pdf-preview-download').href = url;
+  document.getElementById('pdf-preview-frame').src = url;
+  document.getElementById('pdfPreviewModal').classList.remove('hidden');
+}
+
+function closePdfPreview() {
+  document.getElementById('pdfPreviewModal').classList.add('hidden');
+  document.getElementById('pdf-preview-frame').src = '';
+}
+
+loadItems();
+</script>
+
+<%- include('partials/footer') %>

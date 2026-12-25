@@ -1,5 +1,20 @@
 'use strict';
 
+const fs = require('fs');
+const path = require('path');
+const crypto = require('crypto');
+
+const ALLOWED_REACTIONS = new Set(['helpful', 'love', 'clinical_gem', 'needs_clarification']);
+
+function shuffleArray(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
 const SPECIALTIES = [
   {
     code: 'endodontics',
@@ -190,9 +205,93 @@ async function ensureResearchTable(posDb) {
         UNIQUE (doctor_key, research_id)
       )
     `);
+    // Clinical Hub extensions (non-destructive migration for existing papers)
+    await posDb.query(`ALTER TABLE dental_research ADD COLUMN IF NOT EXISTS content_type TEXT DEFAULT 'research'`).catch(() => {});
+    await posDb.query(`ALTER TABLE dental_research ADD COLUMN IF NOT EXISTS status TEXT DEFAULT 'published'`).catch(() => {});
+    await posDb.query(`ALTER TABLE dental_research ADD COLUMN IF NOT EXISTS pdf_url TEXT DEFAULT ''`).catch(() => {});
+    await posDb.query(`ALTER TABLE dental_research ADD COLUMN IF NOT EXISTS exam_question_count INTEGER DEFAULT 10`).catch(() => {});
+    await posDb.query(`ALTER TABLE dental_research ADD COLUMN IF NOT EXISTS pass_threshold INTEGER DEFAULT 70`).catch(() => {});
+    await posDb.query(`ALTER TABLE dental_research ADD COLUMN IF NOT EXISTS pinned_prompt TEXT DEFAULT ''`).catch(() => {});
+
+    await posDb.query(`
+      CREATE TABLE IF NOT EXISTS dental_research_questions (
+        id SERIAL PRIMARY KEY,
+        research_id INTEGER NOT NULL REFERENCES dental_research(id) ON DELETE CASCADE,
+        question_en TEXT NOT NULL DEFAULT '',
+        question_ar TEXT NOT NULL DEFAULT '',
+        options_json JSONB NOT NULL DEFAULT '[]'::jsonb,
+        correct_index INTEGER NOT NULL DEFAULT 0,
+        explanation_en TEXT NOT NULL DEFAULT '',
+        explanation_ar TEXT NOT NULL DEFAULT '',
+        created_at TIMESTAMPTZ DEFAULT NOW()
+      )
+    `);
+    await posDb.query(`
+      CREATE TABLE IF NOT EXISTS dental_research_attempts (
+        id SERIAL PRIMARY KEY,
+        doctor_key TEXT NOT NULL,
+        doctor_name TEXT DEFAULT '',
+        is_vip BOOLEAN DEFAULT FALSE,
+        research_id INTEGER NOT NULL REFERENCES dental_research(id) ON DELETE CASCADE,
+        question_ids_json JSONB NOT NULL DEFAULT '[]'::jsonb,
+        answers_json JSONB NOT NULL DEFAULT '[]'::jsonb,
+        correct_count INTEGER NOT NULL DEFAULT 0,
+        total_questions INTEGER NOT NULL DEFAULT 0,
+        score_percent INTEGER NOT NULL DEFAULT 0,
+        earned_score NUMERIC(5,2) NOT NULL DEFAULT 0,
+        passed BOOLEAN NOT NULL DEFAULT FALSE,
+        created_at TIMESTAMPTZ DEFAULT NOW()
+      )
+    `);
+    await posDb.query(`
+      CREATE TABLE IF NOT EXISTS dental_research_progress (
+        id SERIAL PRIMARY KEY,
+        doctor_key TEXT NOT NULL,
+        doctor_name TEXT DEFAULT '',
+        is_vip BOOLEAN DEFAULT FALSE,
+        research_id INTEGER NOT NULL REFERENCES dental_research(id) ON DELETE CASCADE,
+        best_percent INTEGER NOT NULL DEFAULT 0,
+        best_score NUMERIC(5,2) NOT NULL DEFAULT 0,
+        passed BOOLEAN NOT NULL DEFAULT FALSE,
+        attempts_count INTEGER NOT NULL DEFAULT 0,
+        seen_question_ids_json JSONB NOT NULL DEFAULT '[]'::jsonb,
+        updated_at TIMESTAMPTZ DEFAULT NOW(),
+        UNIQUE (doctor_key, research_id)
+      )
+    `);
+    await posDb.query(`
+      CREATE TABLE IF NOT EXISTS dental_research_reactions (
+        id SERIAL PRIMARY KEY,
+        research_id INTEGER NOT NULL REFERENCES dental_research(id) ON DELETE CASCADE,
+        doctor_key TEXT NOT NULL,
+        reaction_type TEXT NOT NULL,
+        created_at TIMESTAMPTZ DEFAULT NOW(),
+        UNIQUE (research_id, doctor_key)
+      )
+    `);
+    await posDb.query(`
+      CREATE TABLE IF NOT EXISTS dental_research_comments (
+        id SERIAL PRIMARY KEY,
+        research_id INTEGER NOT NULL REFERENCES dental_research(id) ON DELETE CASCADE,
+        doctor_key TEXT DEFAULT '',
+        author_name TEXT NOT NULL,
+        is_vip BOOLEAN DEFAULT FALSE,
+        is_admin BOOLEAN DEFAULT FALSE,
+        is_pinned BOOLEAN DEFAULT FALSE,
+        body TEXT NOT NULL,
+        created_at TIMESTAMPTZ DEFAULT NOW()
+      )
+    `);
+
     await posDb.query(`CREATE INDEX IF NOT EXISTS idx_dental_research_spec ON dental_research (specialty, created_at DESC)`).catch(() => {});
+    await posDb.query(`CREATE INDEX IF NOT EXISTS idx_dental_research_status ON dental_research (status, created_at DESC)`).catch(() => {});
     await posDb.query(`CREATE INDEX IF NOT EXISTS idx_dental_research_pubdate ON dental_research (pub_date DESC, id DESC)`).catch(() => {});
     await posDb.query(`CREATE INDEX IF NOT EXISTS idx_dental_research_reads_doc ON dental_research_reads (doctor_key, research_id)`).catch(() => {});
+    await posDb.query(`CREATE INDEX IF NOT EXISTS idx_drq_research ON dental_research_questions (research_id)`).catch(() => {});
+    await posDb.query(`CREATE INDEX IF NOT EXISTS idx_drp_doc ON dental_research_progress (doctor_key, research_id)`).catch(() => {});
+    await posDb.query(`CREATE INDEX IF NOT EXISTS idx_dra_doc ON dental_research_attempts (doctor_key, research_id, created_at DESC)`).catch(() => {});
+    await posDb.query(`CREATE INDEX IF NOT EXISTS idx_drr_research ON dental_research_reactions (research_id)`).catch(() => {});
+    await posDb.query(`CREATE INDEX IF NOT EXISTS idx_drc_research ON dental_research_comments (research_id, is_pinned DESC, created_at DESC)`).catch(() => {});
     if (!_cleanupDone) {
       _cleanupDone = true;
       await cleanupBadResearchPapers(posDb);
@@ -519,48 +618,118 @@ async function findRelatedProductsBySpecialty(dentrustDb, posDb, { specialty = '
 
 async function computeDoctorProgress(posDb, doctorKey) {
   await ensureResearchTable(posDb);
-  const { rows: [totRow] } = await posDb.query('SELECT COUNT(*) AS cnt FROM dental_research');
-  const totalPapers = parseInt(totRow?.cnt || 0, 10);
+  const { rows: [totRow] } = await posDb.query(
+    `SELECT COUNT(*) AS cnt FROM dental_research
+     WHERE COALESCE(status, 'published') = 'published'
+       AND summary_ar NOT LIKE 'دراسة حديثة منشورة في%'`
+  );
+  const totalPublished = parseInt(totRow?.cnt || 0, 10);
 
   if (!doctorKey) {
     return {
-      total_papers: totalPapers,
+      total_papers: totalPublished,
+      total_published: totalPublished,
       read_ids: [],
       read_count: 0,
+      completed_count: 0,
+      total_score: 0,
+      mastery_percent: 0,
+      percent: 0,
       progress_pct: 0,
       percentile_top: null,
+      top_percentile: null,
       active_doctors_count: 0,
     };
   }
 
-  const { rows: myReads } = await posDb.query(
-    'SELECT research_id FROM dental_research_reads WHERE doctor_key = $1 ORDER BY read_at DESC',
+  // Pull quiz-verified progress on published items
+  const { rows: progRows } = await posDb.query(
+    `SELECT p.research_id, p.best_percent, p.best_score, p.passed
+     FROM dental_research_progress p
+     INNER JOIN dental_research r ON r.id = p.research_id
+     WHERE p.doctor_key = $1
+       AND COALESCE(r.status, 'published') = 'published'
+       AND r.summary_ar NOT LIKE 'دراسة حديثة منشورة في%'`,
     [doctorKey]
   );
-  const readIds = myReads.map((r) => parseInt(r.research_id, 10));
-  const readCount = readIds.length;
-  const progressPct = totalPapers > 0 ? Math.min(100, Math.round((readCount / totalPapers) * 100)) : 0;
+
+  // Also include legacy reads for papers that have NO quiz questions yet
+  const { rows: legacyReads } = await posDb.query(
+    `SELECT drr.research_id
+     FROM dental_research_reads drr
+     INNER JOIN dental_research r ON r.id = drr.research_id
+     WHERE drr.doctor_key = $1
+       AND COALESCE(r.status, 'published') = 'published'
+       AND r.summary_ar NOT LIKE 'دراسة حديثة منشورة في%'
+       AND NOT EXISTS (SELECT 1 FROM dental_research_questions q WHERE q.research_id = r.id)`,
+    [doctorKey]
+  );
+
+  const progMap = new Map();
+  for (const row of progRows) {
+    progMap.set(parseInt(row.research_id, 10), {
+      best_percent: parseInt(row.best_percent || 0, 10),
+      best_score: Number(row.best_score || 0),
+      passed: Boolean(row.passed),
+    });
+  }
+
+  let totalScore = 0;
+  let completedCount = 0;
+  let masterySum = 0;
+  let masteryCount = 0;
+  const completedIds = [];
+
+  for (const [rid, p] of progMap.entries()) {
+    if (p.passed) {
+      completedCount += 1;
+      completedIds.push(rid);
+      totalScore += p.best_score;
+      masterySum += p.best_percent;
+      masteryCount += 1;
+    }
+  }
+  for (const lr of legacyReads) {
+    const rid = parseInt(lr.research_id, 10);
+    if (!progMap.has(rid)) {
+      completedCount += 1;
+      completedIds.push(rid);
+      totalScore += 1.0;
+    }
+  }
+
+  totalScore = Number(totalScore.toFixed(2));
+  const masteryPercent = masteryCount > 0 ? Math.round(masterySum / masteryCount) : (completedCount > 0 ? 100 : 0);
+  const progressPct = totalPublished > 0 ? Math.min(100, Math.round((totalScore / totalPublished) * 100)) : 0;
 
   const { rows: distRows } = await posDb.query(
-    `SELECT doctor_key, COUNT(*) AS cnt FROM dental_research_reads GROUP BY doctor_key`
+    `SELECT doctor_key, COALESCE(SUM(CASE WHEN passed THEN best_score ELSE 0 END), 0) AS sc
+     FROM dental_research_progress
+     GROUP BY doctor_key`
   );
   const activeDoctorsCount = distRows.length;
   let percentileTop = null;
-  if (readCount > 0) {
+  if (totalScore > 0) {
     if (activeDoctorsCount <= 1) {
       percentileTop = Math.max(5, Math.min(50, Math.round(50 - progressPct * 0.45)));
     } else {
-      const strictlyHigher = distRows.filter((r) => parseInt(r.cnt || 0, 10) > readCount).length;
+      const strictlyHigher = distRows.filter((r) => Number(r.sc || 0) > totalScore).length;
       percentileTop = Math.max(1, Math.min(99, Math.round(((strictlyHigher + 1) / activeDoctorsCount) * 100)));
     }
   }
 
   return {
-    total_papers: totalPapers,
-    read_ids: readIds,
-    read_count: readCount,
+    total_papers: totalPublished,
+    total_published: totalPublished,
+    read_ids: completedIds,
+    read_count: completedCount,
+    completed_count: completedCount,
+    total_score: totalScore,
+    mastery_percent: masteryPercent,
+    percent: progressPct,
     progress_pct: progressPct,
     percentile_top: percentileTop,
+    top_percentile: percentileTop,
     active_doctors_count: activeDoctorsCount,
   };
 }
@@ -590,8 +759,20 @@ function startBackupDailyScheduler(posDb, { geminiApiKey }) {
   setInterval(checkAndSync, 6 * 60 * 60 * 1000).unref?.();
 }
 
-function registerResearchRoutes(app, { posDb, dentrustDb, BASE, webCors, isMgr, geminiApiKey }) {
+function registerResearchRoutes(app, { posDb, dentrustDb, BASE, webCors, isMgr, geminiApiKey, multer, supabaseBase, supabaseServiceKey, uploadDir }) {
   const CRON_SECRET = process.env.RESEARCH_CRON_SECRET || 'dentrust-research-cron-2026';
+
+  const pdfUpload = multer
+    ? multer({
+        storage: multer.memoryStorage(),
+        limits: { fileSize: 25 * 1024 * 1024 },
+        fileFilter: (req, file, cb) => {
+          const ext = String(file.originalname || '').split('.').pop().toLowerCase();
+          const ok = ext === 'pdf' && (file.mimetype === 'application/pdf' || file.mimetype === 'application/octet-stream');
+          cb(null, ok);
+        },
+      })
+    : null;
 
   startBackupDailyScheduler(posDb, { geminiApiKey });
 
@@ -612,7 +793,7 @@ function registerResearchRoutes(app, { posDb, dentrustDb, BASE, webCors, isMgr, 
       const offset = Math.max(0, parseInt(req.query.offset || '0', 10));
 
       const params = [];
-      let where = `r.summary_ar NOT LIKE 'دراسة حديثة منشورة في%'`;
+      let where = `r.summary_ar NOT LIKE 'دراسة حديثة منشورة في%' AND COALESCE(r.status, 'published') = 'published'`;
 
       if (specialty && specialty !== 'all') {
         params.push(specialty);
@@ -842,6 +1023,1087 @@ function registerResearchRoutes(app, { posDb, dentrustDb, BASE, webCors, isMgr, 
     } catch (err) {
       console.error('[POST /api/research/sync Error]:', err);
       res.status(500).json({ error: err.message || 'فشل سحب الأبحاث' });
+    }
+  });
+
+  // ═════════════════════════════════════════════════════════════════════════
+  // CLINICAL HUB — PUBLIC / DOCTOR APIs (/api/clinical-hub/*)
+  // ═════════════════════════════════════════════════════════════════════════
+
+  async function getReactionSummary(researchId, doctorKey) {
+    const { rows } = await posDb.query(
+      `SELECT reaction_type, COUNT(*)::int AS cnt FROM dental_research_reactions WHERE research_id = $1 GROUP BY reaction_type`,
+      [researchId]
+    );
+    const counts = { helpful: 0, love: 0, clinical_gem: 0, needs_clarification: 0 };
+    for (const r of rows) {
+      if (ALLOWED_REACTIONS.has(r.reaction_type)) counts[r.reaction_type] = r.cnt;
+    }
+    let myReaction = null;
+    if (doctorKey) {
+      const { rows: [mine] } = await posDb.query(
+        `SELECT reaction_type FROM dental_research_reactions WHERE research_id = $1 AND doctor_key = $2`,
+        [researchId, doctorKey]
+      );
+      myReaction = mine?.reaction_type || null;
+    }
+    return { counts, my_reaction: myReaction };
+  }
+
+  // List published Clinical Hub items with doctor quiz progress, question counts, reactions & comments
+  app.get([`${BASE}/api/clinical-hub`, '/api/clinical-hub'], webCors, async (req, res) => {
+    try {
+      await ensureResearchTable(posDb);
+      const specialty = String(req.query.specialty || '').trim().toLowerCase();
+      const contentType = String(req.query.content_type || '').trim().toLowerCase();
+      const q = String(req.query.q || '').trim().toLowerCase();
+      const sort = String(req.query.sort || 'newest').trim().toLowerCase();
+      const statusFilter = String(req.query.progress_filter || 'all').trim().toLowerCase();
+      const doctorKey = normalizeDoctorKey(req.query.doctor_key || '');
+      const limit = Math.max(1, Math.min(60, parseInt(req.query.limit || '24', 10)));
+      const offset = Math.max(0, parseInt(req.query.offset || '0', 10));
+
+      const params = [];
+      let where = `COALESCE(r.status, 'published') = 'published' AND r.summary_ar NOT LIKE 'دراسة حديثة منشورة في%'`;
+
+      if (specialty && specialty !== 'all') {
+        params.push(specialty);
+        where += ` AND (r.specialty = $${params.length} OR $${params.length} = ANY(r.tags))`;
+      }
+      if (contentType && (contentType === 'research' || contentType === 'lecture')) {
+        params.push(contentType);
+        where += ` AND COALESCE(r.content_type, 'research') = $${params.length}`;
+      }
+      if (q) {
+        params.push(`%${q}%`);
+        where += ` AND (
+          LOWER(r.title_en) LIKE $${params.length}
+          OR LOWER(r.title_ar) LIKE $${params.length}
+          OR LOWER(r.summary_en) LIKE $${params.length}
+          OR LOWER(r.summary_ar) LIKE $${params.length}
+          OR LOWER(r.journal) LIKE $${params.length}
+          OR LOWER(r.authors) LIKE $${params.length}
+        )`;
+      }
+      if (doctorKey && (statusFilter === 'completed' || statusFilter === 'incomplete' || statusFilter === 'partial')) {
+        params.push(doctorKey);
+        if (statusFilter === 'completed') {
+          where += ` AND EXISTS (SELECT 1 FROM dental_research_progress p WHERE p.research_id = r.id AND p.doctor_key = $${params.length} AND p.passed = TRUE)`;
+        } else if (statusFilter === 'partial') {
+          where += ` AND EXISTS (SELECT 1 FROM dental_research_progress p WHERE p.research_id = r.id AND p.doctor_key = $${params.length} AND p.passed = TRUE AND p.best_percent < 100)`;
+        } else {
+          where += ` AND NOT EXISTS (SELECT 1 FROM dental_research_progress p WHERE p.research_id = r.id AND p.doctor_key = $${params.length} AND p.passed = TRUE)`;
+        }
+      }
+
+      const orderClause =
+        sort === 'oldest'
+          ? `COALESCE(NULLIF(r.pub_date, ''), TO_CHAR(r.created_at, 'YYYY-MM-DD')) ASC, r.created_at ASC, r.id ASC`
+          : `COALESCE(NULLIF(r.pub_date, ''), TO_CHAR(r.created_at, 'YYYY-MM-DD')) DESC, r.created_at DESC, r.id DESC`;
+
+      const { rows: [cntRow] } = await posDb.query(`SELECT COUNT(*)::int AS cnt FROM dental_research r WHERE ${where}`, params);
+      const filteredTotal = cntRow?.cnt || 0;
+
+      const { rows: items } = await posDb.query(
+        `SELECT r.id, r.pmid, r.doi, r.specialty, r.tags, r.title_en, r.title_ar, r.summary_en, r.summary_ar,
+                r.clinical_application_ar, r.evidence_level, r.authors, r.journal, r.pub_year, r.pub_date,
+                r.is_open_access, r.source_url, r.created_at,
+                COALESCE(r.content_type, 'research') AS content_type,
+                COALESCE(r.status, 'published') AS status,
+                COALESCE(r.pdf_url, '') AS pdf_url,
+                COALESCE(r.exam_question_count, 10) AS exam_question_count,
+                COALESCE(r.pass_threshold, 70) AS pass_threshold,
+                COALESCE(r.pinned_prompt, '') AS pinned_prompt,
+                (SELECT COUNT(*)::int FROM dental_research_questions q WHERE q.research_id = r.id) AS question_count,
+                (SELECT COUNT(*)::int FROM dental_research_comments c WHERE c.research_id = r.id) AS comment_count,
+                (SELECT COUNT(*)::int FROM dental_research_reactions rx WHERE rx.research_id = r.id) AS reaction_count
+         FROM dental_research r
+         WHERE ${where}
+         ORDER BY ${orderClause}
+         LIMIT $${params.length + 1} OFFSET $${params.length + 2}`,
+        [...params, limit, offset]
+      );
+
+      let progressByPaper = new Map();
+      let reactionByPaper = new Map();
+      if (doctorKey && items.length > 0) {
+        const ids = items.map((x) => x.id);
+        const { rows: pRows } = await posDb.query(
+          `SELECT research_id, best_percent, best_score, passed, attempts_count
+           FROM dental_research_progress
+           WHERE doctor_key = $1 AND research_id = ANY($2::int[])`,
+          [doctorKey, ids]
+        );
+        for (const p of pRows) {
+          progressByPaper.set(p.research_id, {
+            best_percent: parseInt(p.best_percent || 0, 10),
+            best_score: Number(p.best_score || 0),
+            passed: Boolean(p.passed),
+            attempts_count: parseInt(p.attempts_count || 0, 10),
+          });
+        }
+        const { rows: rRows } = await posDb.query(
+          `SELECT research_id, reaction_type FROM dental_research_reactions
+           WHERE doctor_key = $1 AND research_id = ANY($2::int[])`,
+          [doctorKey, ids]
+        );
+        for (const rx of rRows) reactionByPaper.set(rx.research_id, rx.reaction_type);
+      }
+
+      const enriched = items.map((item) => ({
+        ...item,
+        my_progress: progressByPaper.get(item.id) || null,
+        my_reaction: reactionByPaper.get(item.id) || null,
+      }));
+
+      const { rows: specRows } = await posDb.query(
+        `SELECT specialty, COUNT(*)::int AS cnt FROM dental_research
+         WHERE COALESCE(status, 'published') = 'published' AND summary_ar NOT LIKE 'دراسة حديثة منشورة في%'
+         GROUP BY specialty`
+      );
+      const counts = {};
+      let totalAll = 0;
+      for (const r of specRows) {
+        counts[r.specialty] = r.cnt;
+        totalAll += r.cnt;
+      }
+
+      res.json({
+        ok: true,
+        total: totalAll,
+        filtered_total: filteredTotal,
+        has_more: offset + enriched.length < filteredTotal,
+        specialties: SPECIALTIES.map((s) => ({
+          code: s.code,
+          name_ar: s.name_ar,
+          name_en: s.name_en,
+          count: counts[s.code] || 0,
+        })),
+        items: enriched,
+      });
+    } catch (err) {
+      console.error('[GET /api/clinical-hub Error]:', err);
+      res.status(500).json({ error: err.message || 'Failed to load Clinical Hub' });
+    }
+  });
+
+  // Dynamic doctor progress (for My Account & Clinical Hub header)
+  app.get([`${BASE}/api/clinical-hub/progress`, '/api/clinical-hub/progress'], webCors, async (req, res) => {
+    try {
+      const doctorKey = normalizeDoctorKey(req.query.doctor_key || '');
+      const progress = await computeDoctorProgress(posDb, doctorKey);
+      res.json({ ok: true, ...progress });
+    } catch (err) {
+      res.status(500).json({ error: err.message || 'Failed to compute progress' });
+    }
+  });
+
+  // Single Clinical Hub item detail
+  app.get([`${BASE}/api/clinical-hub/:id`, '/api/clinical-hub/:id'], webCors, async (req, res) => {
+    try {
+      await ensureResearchTable(posDb);
+      const id = parseInt(req.params.id, 10);
+      if (!id) return res.status(400).json({ error: 'Invalid ID' });
+      const doctorKey = normalizeDoctorKey(req.query.doctor_key || '');
+
+      const { rows: [paper] } = await posDb.query(
+        `SELECT r.*,
+                COALESCE(r.content_type, 'research') AS content_type,
+                COALESCE(r.status, 'published') AS status,
+                COALESCE(r.pdf_url, '') AS pdf_url,
+                COALESCE(r.exam_question_count, 10) AS exam_question_count,
+                COALESCE(r.pass_threshold, 70) AS pass_threshold,
+                COALESCE(r.pinned_prompt, '') AS pinned_prompt,
+                (SELECT COUNT(*)::int FROM dental_research_questions q WHERE q.research_id = r.id) AS question_count
+         FROM dental_research r WHERE r.id = $1`,
+        [id]
+      );
+      if (!paper || (paper.status !== 'published' && !isMgr(req))) {
+        return res.status(404).json({ error: 'Not found' });
+      }
+
+      const [relatedProducts, reactions, commentsRes, myProgRes, relatedStudiesRes] = await Promise.all([
+        findRelatedProductsBySpecialty(dentrustDb, posDb, { specialty: paper.specialty }),
+        getReactionSummary(id, doctorKey),
+        posDb.query(
+          `SELECT id, author_name, is_vip, is_admin, is_pinned, body, created_at
+           FROM dental_research_comments
+           WHERE research_id = $1
+           ORDER BY is_pinned DESC, created_at DESC
+           LIMIT 100`,
+          [id]
+        ),
+        doctorKey
+          ? posDb.query(
+              `SELECT best_percent, best_score, passed, attempts_count
+               FROM dental_research_progress WHERE doctor_key = $1 AND research_id = $2`,
+              [doctorKey, id]
+            )
+          : Promise.resolve({ rows: [] }),
+        posDb.query(
+          `SELECT id, specialty, COALESCE(content_type, 'research') AS content_type, title_en, title_ar, journal, pub_date, pub_year
+           FROM dental_research
+           WHERE specialty = $1 AND id != $2 AND COALESCE(status, 'published') = 'published'
+             AND summary_ar NOT LIKE 'دراسة حديثة منشورة في%'
+           ORDER BY pub_date DESC, id DESC LIMIT 3`,
+          [paper.specialty, id]
+        ),
+      ]);
+
+      const myProg = myProgRes.rows[0]
+        ? {
+            best_percent: parseInt(myProgRes.rows[0].best_percent || 0, 10),
+            best_score: Number(myProgRes.rows[0].best_score || 0),
+            passed: Boolean(myProgRes.rows[0].passed),
+            attempts_count: parseInt(myProgRes.rows[0].attempts_count || 0, 10),
+          }
+        : null;
+
+      res.json({
+        ok: true,
+        paper,
+        related_products: relatedProducts,
+        related_studies: relatedStudiesRes.rows,
+        reaction_counts: reactions.counts,
+        my_reaction: reactions.my_reaction,
+        my_progress: myProg,
+        comments: commentsRes.rows,
+      });
+    } catch (err) {
+      console.error('[GET /api/clinical-hub/:id Error]:', err);
+      res.status(500).json({ error: err.message || 'Internal error' });
+    }
+  });
+
+  // Smart Question Pool: Start a quiz attempt (no correct_index leaked!)
+  app.post([`${BASE}/api/clinical-hub/:id/quiz/start`, '/api/clinical-hub/:id/quiz/start'], webCors, async (req, res) => {
+    try {
+      await ensureResearchTable(posDb);
+      const id = parseInt(req.params.id, 10);
+      const doctorKey = normalizeDoctorKey(req.body?.doctor_key || '');
+      if (!id) return res.status(400).json({ error: 'Invalid ID' });
+      if (!doctorKey) return res.status(401).json({ error: 'Doctor account required' });
+
+      const { rows: [paper] } = await posDb.query(
+        `SELECT id, title_en, title_ar, COALESCE(exam_question_count, 10) AS exam_question_count,
+                COALESCE(pass_threshold, 70) AS pass_threshold
+         FROM dental_research WHERE id = $1`,
+        [id]
+      );
+      if (!paper) return res.status(404).json({ error: 'Paper not found' });
+
+      const { rows: allQuestions } = await posDb.query(
+        `SELECT id, question_en, question_ar, options_json
+         FROM dental_research_questions
+         WHERE research_id = $1`,
+        [id]
+      );
+      if (allQuestions.length === 0) {
+        return res.status(400).json({ error: 'No quiz questions configured for this item yet' });
+      }
+
+      const { rows: [progRow] } = await posDb.query(
+        `SELECT seen_question_ids_json, attempts_count FROM dental_research_progress
+         WHERE doctor_key = $1 AND research_id = $2`,
+        [doctorKey, id]
+      );
+      const seenSet = new Set(Array.isArray(progRow?.seen_question_ids_json) ? progRow.seen_question_ids_json : []);
+      const desiredCount = Math.min(allQuestions.length, Math.max(1, parseInt(paper.exam_question_count || 10, 10)));
+
+      // Prioritize unseen questions so every retake delivers a fresh exam model
+      const unseen = shuffleArray(allQuestions.filter((q) => !seenSet.has(q.id)));
+      const seen = shuffleArray(allQuestions.filter((q) => seenSet.has(q.id)));
+      const selected = [...unseen, ...seen].slice(0, desiredCount);
+
+      const formatted = selected.map((q) => {
+        const rawOpts = Array.isArray(q.options_json) ? q.options_json : [];
+        const indexedOpts = rawOpts.map((opt, origIdx) => ({
+          original_index: origIdx,
+          text_en: typeof opt === 'string' ? opt : (opt?.en || opt?.text || ''),
+          text_ar: typeof opt === 'string' ? opt : (opt?.ar || opt?.en || opt?.text || ''),
+        }));
+        return {
+          id: q.id,
+          question_en: q.question_en,
+          question_ar: q.question_ar,
+          options: shuffleArray(indexedOpts),
+        };
+      });
+
+      res.json({
+        ok: true,
+        research_id: id,
+        pass_threshold: paper.pass_threshold,
+        total_questions: formatted.length,
+        attempt_number: parseInt(progRow?.attempts_count || 0, 10) + 1,
+        questions: formatted,
+      });
+    } catch (err) {
+      console.error('[POST /api/clinical-hub/:id/quiz/start Error]:', err);
+      res.status(500).json({ error: err.message || 'Failed to start quiz' });
+    }
+  });
+
+  // Submit quiz -> Grade server-side, apply >=70% & best_score rules, return NotebookLM-style review
+  app.post([`${BASE}/api/clinical-hub/:id/quiz/submit`, '/api/clinical-hub/:id/quiz/submit'], webCors, async (req, res) => {
+    try {
+      await ensureResearchTable(posDb);
+      const id = parseInt(req.params.id, 10);
+      const doctorKey = normalizeDoctorKey(req.body?.doctor_key || '');
+      const doctorName = String(req.body?.doctor_name || '').trim().slice(0, 120);
+      const isVip = Boolean(req.body?.is_vip);
+      const answers = Array.isArray(req.body?.answers) ? req.body.answers : [];
+
+      if (!id || !doctorKey || answers.length === 0) {
+        return res.status(400).json({ error: 'Missing required quiz submission fields' });
+      }
+
+      const { rows: [paper] } = await posDb.query(
+        `SELECT id, COALESCE(pass_threshold, 70) AS pass_threshold FROM dental_research WHERE id = $1`,
+        [id]
+      );
+      if (!paper) return res.status(404).json({ error: 'Paper not found' });
+
+      const qIds = answers.map((a) => parseInt(a.question_id, 10)).filter((n) => n > 0);
+      const { rows: qRows } = await posDb.query(
+        `SELECT id, question_en, question_ar, options_json, correct_index, explanation_en, explanation_ar
+         FROM dental_research_questions
+         WHERE research_id = $1 AND id = ANY($2::int[])`,
+        [id, qIds]
+      );
+      const qMap = new Map(qRows.map((q) => [q.id, q]));
+
+      let correctCount = 0;
+      const review = [];
+      const answeredIds = [];
+
+      for (const ans of answers) {
+        const qid = parseInt(ans.question_id, 10);
+        const q = qMap.get(qid);
+        if (!q) continue;
+        answeredIds.push(qid);
+        const selectedIdx = Number.isInteger(ans.selected_index) ? ans.selected_index : parseInt(ans.selected_index, 10);
+        const correctIdx = parseInt(q.correct_index, 10);
+        const isCorrect = selectedIdx === correctIdx;
+        if (isCorrect) correctCount += 1;
+
+        const rawOpts = Array.isArray(q.options_json) ? q.options_json : [];
+        review.push({
+          question_id: qid,
+          question_en: q.question_en,
+          question_ar: q.question_ar,
+          options: rawOpts.map((opt, idx) => ({
+            original_index: idx,
+            text_en: typeof opt === 'string' ? opt : (opt?.en || opt?.text || ''),
+            text_ar: typeof opt === 'string' ? opt : (opt?.ar || opt?.en || opt?.text || ''),
+          })),
+          selected_index: Number.isNaN(selectedIdx) ? -1 : selectedIdx,
+          correct_index: correctIdx,
+          is_correct: isCorrect,
+          explanation_en: q.explanation_en || '',
+          explanation_ar: q.explanation_ar || '',
+        });
+      }
+
+      const totalQuestions = review.length;
+      if (totalQuestions === 0) return res.status(400).json({ error: 'No valid questions graded' });
+
+      const passThreshold = parseInt(paper.pass_threshold || 70, 10);
+      const scorePercent = Math.round((correctCount / totalQuestions) * 100);
+      const passed = scorePercent >= passThreshold;
+      const earnedScore = passed ? Number((scorePercent / 100).toFixed(2)) : 0;
+
+      // Record attempt
+      await posDb.query(
+        `INSERT INTO dental_research_attempts
+           (doctor_key, doctor_name, is_vip, research_id, question_ids_json, answers_json,
+            correct_count, total_questions, score_percent, earned_score, passed)
+         VALUES ($1, $2, $3, $4, $5::jsonb, $6::jsonb, $7, $8, $9, $10, $11)`,
+        [
+          doctorKey,
+          doctorName,
+          isVip,
+          id,
+          JSON.stringify(answeredIds),
+          JSON.stringify(answers),
+          correctCount,
+          totalQuestions,
+          scorePercent,
+          earnedScore,
+          passed,
+        ]
+      );
+
+      // Update doctor's best score & seen question history (never lowers best_score!)
+      const { rows: [existingProg] } = await posDb.query(
+        `SELECT best_percent, best_score, passed, attempts_count, seen_question_ids_json
+         FROM dental_research_progress WHERE doctor_key = $1 AND research_id = $2`,
+        [doctorKey, id]
+      );
+      const prevSeen = Array.isArray(existingProg?.seen_question_ids_json) ? existingProg.seen_question_ids_json : [];
+      const mergedSeen = Array.from(new Set([...prevSeen, ...answeredIds])).slice(-200);
+      const bestPercent = Math.max(parseInt(existingProg?.best_percent || 0, 10), scorePercent);
+      const bestScore = Number(Math.max(Number(existingProg?.best_score || 0), earnedScore).toFixed(2));
+      const everPassed = Boolean(existingProg?.passed) || passed;
+
+      await posDb.query(
+        `INSERT INTO dental_research_progress
+           (doctor_key, doctor_name, is_vip, research_id, best_percent, best_score, passed, attempts_count, seen_question_ids_json, updated_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, 1, $8::jsonb, NOW())
+         ON CONFLICT (doctor_key, research_id) DO UPDATE SET
+           doctor_name = COALESCE(NULLIF(EXCLUDED.doctor_name, ''), dental_research_progress.doctor_name),
+           is_vip = EXCLUDED.is_vip,
+           best_percent = GREATEST(dental_research_progress.best_percent, EXCLUDED.best_percent),
+           best_score = GREATEST(dental_research_progress.best_score, EXCLUDED.best_score),
+           passed = (dental_research_progress.passed OR EXCLUDED.passed),
+           attempts_count = dental_research_progress.attempts_count + 1,
+           seen_question_ids_json = EXCLUDED.seen_question_ids_json,
+           updated_at = NOW()`,
+        [doctorKey, doctorName, isVip, id, bestPercent, bestScore, everPassed, JSON.stringify(mergedSeen)]
+      );
+
+      if (everPassed) {
+        await posDb.query(
+          `INSERT INTO dental_research_reads (doctor_key, research_id) VALUES ($1, $2) ON CONFLICT (doctor_key, research_id) DO NOTHING`,
+          [doctorKey, id]
+        ).catch(() => {});
+      }
+
+      const doctorProgress = await computeDoctorProgress(posDb, doctorKey);
+
+      res.json({
+        ok: true,
+        correct_count: correctCount,
+        total_questions: totalQuestions,
+        score_percent: scorePercent,
+        pass_threshold: passThreshold,
+        passed,
+        earned_score: earnedScore,
+        best_score: bestScore,
+        best_percent: bestPercent,
+        ever_passed: everPassed,
+        review,
+        doctor_progress: doctorProgress,
+      });
+    } catch (err) {
+      console.error('[POST /api/clinical-hub/:id/quiz/submit Error]:', err);
+      res.status(500).json({ error: err.message || 'Failed to grade quiz' });
+    }
+  });
+
+  // Toggle or switch reaction
+  app.post([`${BASE}/api/clinical-hub/:id/reaction`, '/api/clinical-hub/:id/reaction'], webCors, async (req, res) => {
+    try {
+      await ensureResearchTable(posDb);
+      const id = parseInt(req.params.id, 10);
+      const doctorKey = normalizeDoctorKey(req.body?.doctor_key || '');
+      const reactionType = String(req.body?.reaction_type || '').trim().toLowerCase();
+      if (!id || !doctorKey) return res.status(400).json({ error: 'Missing required fields' });
+      if (reactionType && !ALLOWED_REACTIONS.has(reactionType)) {
+        return res.status(400).json({ error: 'Invalid reaction type' });
+      }
+
+      const { rows: [existing] } = await posDb.query(
+        `SELECT reaction_type FROM dental_research_reactions WHERE research_id = $1 AND doctor_key = $2`,
+        [id, doctorKey]
+      );
+
+      if (!reactionType || (existing && existing.reaction_type === reactionType)) {
+        await posDb.query(
+          `DELETE FROM dental_research_reactions WHERE research_id = $1 AND doctor_key = $2`,
+          [id, doctorKey]
+        );
+      } else {
+        await posDb.query(
+          `INSERT INTO dental_research_reactions (research_id, doctor_key, reaction_type)
+           VALUES ($1, $2, $3)
+           ON CONFLICT (research_id, doctor_key) DO UPDATE SET reaction_type = EXCLUDED.reaction_type, created_at = NOW()`,
+          [id, doctorKey, reactionType]
+        );
+      }
+
+      const summary = await getReactionSummary(id, doctorKey);
+      res.json({ ok: true, reaction_counts: summary.counts, my_reaction: summary.my_reaction });
+    } catch (err) {
+      res.status(500).json({ error: err.message || 'Failed to save reaction' });
+    }
+  });
+
+  // Public Comments: list & post (real doctor comments only; is_admin always false here)
+  app.get([`${BASE}/api/clinical-hub/:id/comments`, '/api/clinical-hub/:id/comments'], webCors, async (req, res) => {
+    try {
+      await ensureResearchTable(posDb);
+      const id = parseInt(req.params.id, 10);
+      const { rows } = await posDb.query(
+        `SELECT id, author_name, is_vip, is_admin, is_pinned, body, created_at
+         FROM dental_research_comments
+         WHERE research_id = $1
+         ORDER BY is_pinned DESC, created_at DESC LIMIT 100`,
+        [id]
+      );
+      res.json({ ok: true, comments: rows });
+    } catch (err) {
+      res.status(500).json({ error: err.message || 'Failed to load comments' });
+    }
+  });
+
+  app.post([`${BASE}/api/clinical-hub/:id/comments`, '/api/clinical-hub/:id/comments'], webCors, async (req, res) => {
+    try {
+      await ensureResearchTable(posDb);
+      const id = parseInt(req.params.id, 10);
+      const doctorKey = normalizeDoctorKey(req.body?.doctor_key || '');
+      const authorName = String(req.body?.author_name || '').trim().slice(0, 100);
+      const isVip = Boolean(req.body?.is_vip);
+      const body = String(req.body?.body || '').trim().slice(0, 1500);
+      if (!id || !doctorKey || !authorName || !body) {
+        return res.status(400).json({ error: 'Doctor account and comment body are required' });
+      }
+      const { rows: [inserted] } = await posDb.query(
+        `INSERT INTO dental_research_comments (research_id, doctor_key, author_name, is_vip, is_admin, is_pinned, body)
+         VALUES ($1, $2, $3, $4, FALSE, FALSE, $5)
+         RETURNING id, author_name, is_vip, is_admin, is_pinned, body, created_at`,
+        [id, doctorKey, authorName, isVip, body]
+      );
+      res.json({ ok: true, comment: inserted });
+    } catch (err) {
+      res.status(500).json({ error: err.message || 'Failed to post comment' });
+    }
+  });
+
+  // ═════════════════════════════════════════════════════════════════════════
+  // CLINICAL HUB — ADMIN POS APIs (/api/admin/clinical-hub/*)
+  // ═════════════════════════════════════════════════════════════════════════
+
+  // Upload PDF to Supabase Storage (or local static fallback)
+  if (pdfUpload) {
+    app.post([`${BASE}/api/admin/clinical-hub/upload-pdf`, '/api/admin/clinical-hub/upload-pdf'], (req, res, next) => {
+      if (!isMgr(req)) return res.status(403).json({ error: 'غير مصرح' });
+      pdfUpload.single('file')(req, res, (err) => {
+        if (err) return res.status(400).json({ error: err.message || 'ملف PDF غير صالح' });
+        next();
+      });
+    }, async (req, res) => {
+      if (!req.file) return res.status(400).json({ error: 'يرجى اختيار ملف PDF صالح (الحد الأقصى 25 ميجا)' });
+      const fileId = crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+      const remotePath = `clinical-hub/${fileId}.pdf`;
+
+      if (supabaseServiceKey && supabaseBase) {
+        try {
+          const uploadUrl = `${supabaseBase}/storage/v1/object/products/${remotePath}`;
+          const resp = await fetch(uploadUrl, {
+            method: 'POST',
+            headers: {
+              'Authorization': `Bearer ${supabaseServiceKey}`,
+              'Content-Type': 'application/pdf',
+              'x-upsert': 'true',
+            },
+            body: req.file.buffer,
+          });
+          if (resp.ok) {
+            const publicUrl = `${supabaseBase}/storage/v1/object/public/products/${remotePath}`;
+            return res.json({ ok: true, url: publicUrl, size: req.file.size, name: req.file.originalname });
+          }
+          const errText = await resp.text().catch(() => '');
+          console.warn('[Clinical Hub PDF Upload Supabase error]:', resp.status, errText);
+        } catch (e) {
+          console.warn('[Clinical Hub PDF Upload exception]:', e.message);
+        }
+      }
+
+      // Local fallback for development
+      if (uploadDir) {
+        try {
+          const dir = path.join(uploadDir, 'clinical-hub');
+          fs.mkdirSync(dir, { recursive: true });
+          fs.writeFileSync(path.join(dir, `${fileId}.pdf`), req.file.buffer);
+          return res.json({
+            ok: true,
+            url: `${BASE}/static/uploads/clinical-hub/${fileId}.pdf`,
+            size: req.file.size,
+            name: req.file.originalname,
+          });
+        } catch (e) {
+          return res.status(500).json({ error: e.message });
+        }
+      }
+      res.status(500).json({ error: 'تعذر رفع ملف الـ PDF — تحقق من إعداد Supabase' });
+    });
+  }
+
+  // List ALL Clinical Hub items (published + drafts) + KPIs
+  app.get([`${BASE}/api/admin/clinical-hub/items`, '/api/admin/clinical-hub/items'], async (req, res) => {
+    if (!isMgr(req)) return res.status(403).json({ error: 'غير مصرح' });
+    try {
+      await ensureResearchTable(posDb);
+      const q = String(req.query.q || '').trim().toLowerCase();
+      const specialty = String(req.query.specialty || 'all').trim().toLowerCase();
+      const status = String(req.query.status || 'all').trim().toLowerCase();
+      const contentType = String(req.query.content_type || 'all').trim().toLowerCase();
+      const filterFlag = String(req.query.flag || 'all').trim().toLowerCase();
+
+      const params = [];
+      let where = `r.summary_ar NOT LIKE 'دراسة حديثة منشورة في%'`;
+
+      if (specialty && specialty !== 'all') {
+        params.push(specialty);
+        where += ` AND r.specialty = $${params.length}`;
+      }
+      if (status === 'published' || status === 'draft') {
+        params.push(status);
+        where += ` AND COALESCE(r.status, 'published') = $${params.length}`;
+      }
+      if (contentType === 'research' || contentType === 'lecture') {
+        params.push(contentType);
+        where += ` AND COALESCE(r.content_type, 'research') = $${params.length}`;
+      }
+      if (filterFlag === 'no_pdf') {
+        where += ` AND COALESCE(NULLIF(TRIM(r.pdf_url), ''), '') = ''`;
+      } else if (filterFlag === 'has_pdf') {
+        where += ` AND COALESCE(NULLIF(TRIM(r.pdf_url), ''), '') != ''`;
+      } else if (filterFlag === 'no_questions') {
+        where += ` AND NOT EXISTS (SELECT 1 FROM dental_research_questions q WHERE q.research_id = r.id)`;
+      }
+      if (q) {
+        params.push(`%${q}%`);
+        where += ` AND (LOWER(r.title_en) LIKE $${params.length} OR LOWER(r.title_ar) LIKE $${params.length} OR LOWER(r.journal) LIKE $${params.length})`;
+      }
+
+      const { rows: items } = await posDb.query(
+        `SELECT r.id, r.specialty, r.title_en, r.title_ar, r.summary_en, r.summary_ar,
+                r.clinical_application_ar, r.evidence_level, r.authors, r.journal, r.pub_year, r.pub_date,
+                r.source_url, r.product_keywords, r.created_at,
+                COALESCE(r.content_type, 'research') AS content_type,
+                COALESCE(r.status, 'published') AS status,
+                COALESCE(r.pdf_url, '') AS pdf_url,
+                COALESCE(r.exam_question_count, 10) AS exam_question_count,
+                COALESCE(r.pass_threshold, 70) AS pass_threshold,
+                COALESCE(r.pinned_prompt, '') AS pinned_prompt,
+                (SELECT COUNT(*)::int FROM dental_research_questions q WHERE q.research_id = r.id) AS question_count,
+                (SELECT COUNT(*)::int FROM dental_research_progress p WHERE p.research_id = r.id AND p.passed = TRUE) AS passed_count,
+                (SELECT COALESCE(ROUND(AVG(p.best_score)::numeric, 2), 0) FROM dental_research_progress p WHERE p.research_id = r.id AND p.passed = TRUE) AS avg_score,
+                (SELECT COUNT(*)::int FROM dental_research_comments c WHERE c.research_id = r.id) AS comment_count
+         FROM dental_research r
+         WHERE ${where}
+         ORDER BY r.created_at DESC, r.id DESC
+         LIMIT 250`,
+        params
+      );
+
+      const { rows: [kpi] } = await posDb.query(`
+        SELECT
+          COUNT(*) FILTER (WHERE COALESCE(status, 'published') = 'published' AND summary_ar NOT LIKE 'دراسة حديثة منشورة في%')::int AS published_count,
+          COUNT(*) FILTER (WHERE status = 'draft' AND summary_ar NOT LIKE 'دراسة حديثة منشورة في%')::int AS draft_count,
+          COUNT(*) FILTER (WHERE COALESCE(NULLIF(TRIM(pdf_url), ''), '') != '' AND summary_ar NOT LIKE 'دراسة حديثة منشورة في%')::int AS pdf_count,
+          (SELECT COUNT(*)::int FROM dental_research_questions) AS total_questions,
+          (SELECT COUNT(*)::int FROM dental_research_attempts) AS total_attempts
+        FROM dental_research
+      `);
+
+      res.json({ ok: true, kpis: kpi || {}, specialties: SPECIALTIES, items });
+    } catch (err) {
+      console.error('[GET /api/admin/clinical-hub/items Error]:', err);
+      res.status(500).json({ error: err.message });
+    }
+  });
+
+  // Create Clinical Hub item
+  app.post([`${BASE}/api/admin/clinical-hub/items`, '/api/admin/clinical-hub/items'], async (req, res) => {
+    if (!isMgr(req)) return res.status(403).json({ error: 'غير مصرح' });
+    try {
+      await ensureResearchTable(posDb);
+      const b = req.body || {};
+      const titleEn = String(b.title_en || '').trim();
+      const titleAr = String(b.title_ar || titleEn).trim();
+      const specialty = String(b.specialty || 'restorative').trim().toLowerCase();
+      const contentType = b.content_type === 'lecture' ? 'lecture' : 'research';
+      const status = b.status === 'draft' ? 'draft' : 'published';
+      const summaryEn = String(b.summary_en || '').trim();
+      const summaryAr = String(b.summary_ar || summaryEn).trim();
+      const clinicalApp = String(b.clinical_application_ar || '').trim();
+      const evidenceLevel = String(b.evidence_level || (contentType === 'lecture' ? 'Clinical Lecture' : 'Clinical Study')).trim();
+      const authors = String(b.authors || '').trim();
+      const journal = String(b.journal || '').trim();
+      const pubYear = parseInt(b.pub_year || new Date().getFullYear(), 10) || new Date().getFullYear();
+      const pubDate = String(b.pub_date || new Date().toISOString().slice(0, 10)).trim();
+      const sourceUrl = String(b.source_url || '').trim();
+      const pdfUrl = String(b.pdf_url || '').trim();
+      const examQCount = Math.max(1, Math.min(100, parseInt(b.exam_question_count || 10, 10)));
+      const passThreshold = Math.max(10, Math.min(100, parseInt(b.pass_threshold || 70, 10)));
+      const pinnedPrompt = String(b.pinned_prompt || '').trim();
+      const productKeywords = Array.isArray(b.product_keywords)
+        ? b.product_keywords.map((x) => String(x).trim()).filter(Boolean)
+        : String(b.product_keywords || '').split(',').map((x) => x.trim()).filter(Boolean);
+
+      if (!titleEn && !titleAr) return res.status(400).json({ error: 'العنوان مطلوب' });
+
+      const { rows: [created] } = await posDb.query(
+        `INSERT INTO dental_research
+           (pmid, specialty, tags, title_en, title_ar, summary_en, summary_ar, clinical_application_ar,
+            evidence_level, authors, journal, pub_year, pub_date, is_open_access, source_url, product_keywords,
+            content_type, status, pdf_url, exam_question_count, pass_threshold, pinned_prompt)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,TRUE,$14,$15,$16,$17,$18,$19,$20,$21)
+         RETURNING *`,
+        [
+          `MANUAL-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+          specialty,
+          [specialty],
+          titleEn || titleAr,
+          titleAr || titleEn,
+          summaryEn || summaryAr || titleEn,
+          summaryAr || summaryEn || titleAr,
+          clinicalApp,
+          evidenceLevel,
+          authors,
+          journal,
+          pubYear,
+          pubDate,
+          sourceUrl,
+          productKeywords,
+          contentType,
+          status,
+          pdfUrl,
+          examQCount,
+          passThreshold,
+          pinnedPrompt,
+        ]
+      );
+
+      if (pinnedPrompt) {
+        await posDb.query(
+          `INSERT INTO dental_research_comments (research_id, doctor_key, author_name, is_vip, is_admin, is_pinned, body)
+           VALUES ($1, 'dentrust_admin', 'DenTrust', FALSE, TRUE, TRUE, $2)`,
+          [created.id, pinnedPrompt]
+        ).catch(() => {});
+      }
+
+      res.json({ ok: true, item: created });
+    } catch (err) {
+      console.error('[POST /api/admin/clinical-hub/items Error]:', err);
+      res.status(500).json({ error: err.message });
+    }
+  });
+
+  // Update Clinical Hub item
+  app.put([`${BASE}/api/admin/clinical-hub/items/:id`, '/api/admin/clinical-hub/items/:id'], async (req, res) => {
+    if (!isMgr(req)) return res.status(403).json({ error: 'غير مصرح' });
+    try {
+      await ensureResearchTable(posDb);
+      const id = parseInt(req.params.id, 10);
+      const b = req.body || {};
+      const productKeywords = Array.isArray(b.product_keywords)
+        ? b.product_keywords.map((x) => String(x).trim()).filter(Boolean)
+        : String(b.product_keywords || '').split(',').map((x) => x.trim()).filter(Boolean);
+
+      const { rows: [updated] } = await posDb.query(
+        `UPDATE dental_research SET
+           specialty = COALESCE(NULLIF($2, ''), specialty),
+           title_en = COALESCE(NULLIF($3, ''), title_en),
+           title_ar = COALESCE(NULLIF($4, ''), title_ar),
+           summary_en = $5,
+           summary_ar = $6,
+           clinical_application_ar = $7,
+           evidence_level = COALESCE(NULLIF($8, ''), evidence_level),
+           authors = $9,
+           journal = $10,
+           pub_year = COALESCE($11, pub_year),
+           pub_date = COALESCE(NULLIF($12, ''), pub_date),
+           source_url = $13,
+           product_keywords = $14,
+           content_type = CASE WHEN $15 IN ('research','lecture') THEN $15 ELSE content_type END,
+           status = CASE WHEN $16 IN ('published','draft') THEN $16 ELSE status END,
+           pdf_url = $17,
+           exam_question_count = GREATEST(1, LEAST(100, COALESCE($18, exam_question_count))),
+           pass_threshold = GREATEST(10, LEAST(100, COALESCE($19, pass_threshold))),
+           pinned_prompt = $20
+         WHERE id = $1
+         RETURNING *`,
+        [
+          id,
+          String(b.specialty || '').trim().toLowerCase(),
+          String(b.title_en || '').trim(),
+          String(b.title_ar || '').trim(),
+          String(b.summary_en || '').trim(),
+          String(b.summary_ar || '').trim(),
+          String(b.clinical_application_ar || '').trim(),
+          String(b.evidence_level || '').trim(),
+          String(b.authors || '').trim(),
+          String(b.journal || '').trim(),
+          b.pub_year ? parseInt(b.pub_year, 10) : null,
+          String(b.pub_date || '').trim(),
+          String(b.source_url || '').trim(),
+          productKeywords,
+          String(b.content_type || '').trim().toLowerCase(),
+          String(b.status || '').trim().toLowerCase(),
+          String(b.pdf_url || '').trim(),
+          b.exam_question_count ? parseInt(b.exam_question_count, 10) : null,
+          b.pass_threshold ? parseInt(b.pass_threshold, 10) : null,
+          String(b.pinned_prompt || '').trim(),
+        ]
+      );
+      if (!updated) return res.status(404).json({ error: 'العنصر غير موجود' });
+      res.json({ ok: true, item: updated });
+    } catch (err) {
+      res.status(500).json({ error: err.message });
+    }
+  });
+
+  // Quick status toggle (publish/draft)
+  app.patch([`${BASE}/api/admin/clinical-hub/items/:id/status`, '/api/admin/clinical-hub/items/:id/status'], async (req, res) => {
+    if (!isMgr(req)) return res.status(403).json({ error: 'غير مصرح' });
+    try {
+      await ensureResearchTable(posDb);
+      const id = parseInt(req.params.id, 10);
+      const status = req.body?.status === 'draft' ? 'draft' : 'published';
+      const { rows: [updated] } = await posDb.query(
+        `UPDATE dental_research SET status = $2 WHERE id = $1 RETURNING id, status`,
+        [id, status]
+      );
+      if (!updated) return res.status(404).json({ error: 'غير موجود' });
+      res.json({ ok: true, item: updated });
+    } catch (err) {
+      res.status(500).json({ error: err.message });
+    }
+  });
+
+  // Delete Clinical Hub item
+  app.delete([`${BASE}/api/admin/clinical-hub/items/:id`, '/api/admin/clinical-hub/items/:id'], async (req, res) => {
+    if (!isMgr(req)) return res.status(403).json({ error: 'غير مصرح' });
+    try {
+      await ensureResearchTable(posDb);
+      const id = parseInt(req.params.id, 10);
+      await posDb.query('DELETE FROM dental_research WHERE id = $1', [id]);
+      res.json({ ok: true });
+    } catch (err) {
+      res.status(500).json({ error: err.message });
+    }
+  });
+
+  // Questions CRUD + Bulk JSON Import
+  app.get([`${BASE}/api/admin/clinical-hub/items/:id/questions`, '/api/admin/clinical-hub/items/:id/questions'], async (req, res) => {
+    if (!isMgr(req)) return res.status(403).json({ error: 'غير مصرح' });
+    try {
+      await ensureResearchTable(posDb);
+      const id = parseInt(req.params.id, 10);
+      const { rows } = await posDb.query(
+        `SELECT * FROM dental_research_questions WHERE research_id = $1 ORDER BY id ASC`,
+        [id]
+      );
+      res.json({ ok: true, questions: rows });
+    } catch (err) {
+      res.status(500).json({ error: err.message });
+    }
+  });
+
+  app.post([`${BASE}/api/admin/clinical-hub/items/:id/questions`, '/api/admin/clinical-hub/items/:id/questions'], async (req, res) => {
+    if (!isMgr(req)) return res.status(403).json({ error: 'غير مصرح' });
+    try {
+      await ensureResearchTable(posDb);
+      const id = parseInt(req.params.id, 10);
+      const b = req.body || {};
+      const qEn = String(b.question_en || b.question || '').trim();
+      const qAr = String(b.question_ar || qEn).trim();
+      const options = Array.isArray(b.options) ? b.options.filter(Boolean) : [];
+      const correctIdx = parseInt(b.correct_index, 10);
+      if ((!qEn && !qAr) || options.length < 2 || Number.isNaN(correctIdx) || correctIdx < 0 || correctIdx >= options.length) {
+        return res.status(400).json({ error: 'يرجى إدخال نص السؤال وخيارين على الأقل وتحديد الإجابة الصحيحة' });
+      }
+      const { rows: [created] } = await posDb.query(
+        `INSERT INTO dental_research_questions
+           (research_id, question_en, question_ar, options_json, correct_index, explanation_en, explanation_ar)
+         VALUES ($1, $2, $3, $4::jsonb, $5, $6, $7)
+         RETURNING *`,
+        [
+          id,
+          qEn || qAr,
+          qAr || qEn,
+          JSON.stringify(options),
+          correctIdx,
+          String(b.explanation_en || b.explanation || '').trim(),
+          String(b.explanation_ar || b.explanation || '').trim(),
+        ]
+      );
+      res.json({ ok: true, question: created });
+    } catch (err) {
+      res.status(500).json({ error: err.message });
+    }
+  });
+
+  app.post([`${BASE}/api/admin/clinical-hub/items/:id/questions/bulk`, '/api/admin/clinical-hub/items/:id/questions/bulk'], async (req, res) => {
+    if (!isMgr(req)) return res.status(403).json({ error: 'غير مصرح' });
+    try {
+      await ensureResearchTable(posDb);
+      const id = parseInt(req.params.id, 10);
+      const list = Array.isArray(req.body?.questions) ? req.body.questions : [];
+      if (list.length === 0) return res.status(400).json({ error: 'مصفوفة الأسئلة فارغة' });
+
+      let added = 0;
+      const skipped = [];
+      for (let i = 0; i < list.length; i++) {
+        const b = list[i] || {};
+        const qEn = String(b.question_en || b.question || '').trim();
+        const qAr = String(b.question_ar || qEn).trim();
+        const options = Array.isArray(b.options) ? b.options.filter(Boolean) : [];
+        const correctIdx = parseInt(b.correct_index, 10);
+        if ((!qEn && !qAr) || options.length < 2 || Number.isNaN(correctIdx) || correctIdx < 0 || correctIdx >= options.length) {
+          skipped.push(i + 1);
+          continue;
+        }
+        await posDb.query(
+          `INSERT INTO dental_research_questions
+             (research_id, question_en, question_ar, options_json, correct_index, explanation_en, explanation_ar)
+           VALUES ($1, $2, $3, $4::jsonb, $5, $6, $7)`,
+          [
+            id,
+            qEn || qAr,
+            qAr || qEn,
+            JSON.stringify(options),
+            correctIdx,
+            String(b.explanation_en || b.explanation || '').trim(),
+            String(b.explanation_ar || b.explanation || '').trim(),
+          ]
+        );
+        added += 1;
+      }
+      res.json({ ok: true, added, skipped });
+    } catch (err) {
+      res.status(500).json({ error: err.message });
+    }
+  });
+
+  app.put([`${BASE}/api/admin/clinical-hub/questions/:qid`, '/api/admin/clinical-hub/questions/:qid'], async (req, res) => {
+    if (!isMgr(req)) return res.status(403).json({ error: 'غير مصرح' });
+    try {
+      await ensureResearchTable(posDb);
+      const qid = parseInt(req.params.qid, 10);
+      const b = req.body || {};
+      const options = Array.isArray(b.options) ? b.options.filter(Boolean) : [];
+      const correctIdx = parseInt(b.correct_index, 10);
+      if (options.length < 2 || Number.isNaN(correctIdx) || correctIdx < 0 || correctIdx >= options.length) {
+        return res.status(400).json({ error: 'بيانات السؤال غير صالحة' });
+      }
+      const { rows: [updated] } = await posDb.query(
+        `UPDATE dental_research_questions SET
+           question_en = $2,
+           question_ar = $3,
+           options_json = $4::jsonb,
+           correct_index = $5,
+           explanation_en = $6,
+           explanation_ar = $7
+         WHERE id = $1 RETURNING *`,
+        [
+          qid,
+          String(b.question_en || b.question || '').trim(),
+          String(b.question_ar || b.question_en || b.question || '').trim(),
+          JSON.stringify(options),
+          correctIdx,
+          String(b.explanation_en || b.explanation || '').trim(),
+          String(b.explanation_ar || b.explanation || '').trim(),
+        ]
+      );
+      if (!updated) return res.status(404).json({ error: 'السؤال غير موجود' });
+      res.json({ ok: true, question: updated });
+    } catch (err) {
+      res.status(500).json({ error: err.message });
+    }
+  });
+
+  app.delete([`${BASE}/api/admin/clinical-hub/questions/:qid`, '/api/admin/clinical-hub/questions/:qid'], async (req, res) => {
+    if (!isMgr(req)) return res.status(403).json({ error: 'غير مصرح' });
+    try {
+      await ensureResearchTable(posDb);
+      const qid = parseInt(req.params.qid, 10);
+      await posDb.query('DELETE FROM dental_research_questions WHERE id = $1', [qid]);
+      res.json({ ok: true });
+    } catch (err) {
+      res.status(500).json({ error: err.message });
+    }
+  });
+
+  // Admin: Doctor results per paper
+  app.get([`${BASE}/api/admin/clinical-hub/items/:id/results`, '/api/admin/clinical-hub/items/:id/results'], async (req, res) => {
+    if (!isMgr(req)) return res.status(403).json({ error: 'غير مصرح' });
+    try {
+      await ensureResearchTable(posDb);
+      const id = parseInt(req.params.id, 10);
+      const { rows } = await posDb.query(
+        `SELECT doctor_key, doctor_name, is_vip, best_percent, best_score, passed, attempts_count, updated_at
+         FROM dental_research_progress
+         WHERE research_id = $1
+         ORDER BY best_score DESC, updated_at DESC
+         LIMIT 200`,
+        [id]
+      );
+      res.json({ ok: true, results: rows });
+    } catch (err) {
+      res.status(500).json({ error: err.message });
+    }
+  });
+
+  // Admin: Comments moderation (list, official DenTrust reply / pinned prompt, toggle pin, delete)
+  app.get([`${BASE}/api/admin/clinical-hub/items/:id/comments`, '/api/admin/clinical-hub/items/:id/comments'], async (req, res) => {
+    if (!isMgr(req)) return res.status(403).json({ error: 'غير مصرح' });
+    try {
+      await ensureResearchTable(posDb);
+      const id = parseInt(req.params.id, 10);
+      const { rows } = await posDb.query(
+        `SELECT id, doctor_key, author_name, is_vip, is_admin, is_pinned, body, created_at
+         FROM dental_research_comments
+         WHERE research_id = $1
+         ORDER BY is_pinned DESC, created_at DESC LIMIT 200`,
+        [id]
+      );
+      res.json({ ok: true, comments: rows });
+    } catch (err) {
+      res.status(500).json({ error: err.message });
+    }
+  });
+
+  app.post([`${BASE}/api/admin/clinical-hub/items/:id/comments`, '/api/admin/clinical-hub/items/:id/comments'], async (req, res) => {
+    if (!isMgr(req)) return res.status(403).json({ error: 'غير مصرح' });
+    try {
+      await ensureResearchTable(posDb);
+      const id = parseInt(req.params.id, 10);
+      const body = String(req.body?.body || '').trim().slice(0, 1500);
+      const isPinned = Boolean(req.body?.is_pinned);
+      if (!body) return res.status(400).json({ error: 'نص التعليق مطلوب' });
+      const { rows: [inserted] } = await posDb.query(
+        `INSERT INTO dental_research_comments (research_id, doctor_key, author_name, is_vip, is_admin, is_pinned, body)
+         VALUES ($1, 'dentrust_admin', 'DenTrust', FALSE, TRUE, $2, $3)
+         RETURNING *`,
+        [id, isPinned, body]
+      );
+      res.json({ ok: true, comment: inserted });
+    } catch (err) {
+      res.status(500).json({ error: err.message });
+    }
+  });
+
+  app.patch([`${BASE}/api/admin/clinical-hub/comments/:cid/pin`, '/api/admin/clinical-hub/comments/:cid/pin'], async (req, res) => {
+    if (!isMgr(req)) return res.status(403).json({ error: 'غير مصرح' });
+    try {
+      await ensureResearchTable(posDb);
+      const cid = parseInt(req.params.cid, 10);
+      const isPinned = Boolean(req.body?.is_pinned);
+      const { rows: [updated] } = await posDb.query(
+        `UPDATE dental_research_comments SET is_pinned = $2 WHERE id = $1 RETURNING *`,
+        [cid, isPinned]
+      );
+      if (!updated) return res.status(404).json({ error: 'التعليق غير موجود' });
+      res.json({ ok: true, comment: updated });
+    } catch (err) {
+      res.status(500).json({ error: err.message });
+    }
+  });
+
+  app.delete([`${BASE}/api/admin/clinical-hub/comments/:cid`, '/api/admin/clinical-hub/comments/:cid'], async (req, res) => {
+    if (!isMgr(req)) return res.status(403).json({ error: 'غير مصرح' });
+    try {
+      await ensureResearchTable(posDb);
+      const cid = parseInt(req.params.cid, 10);
+      await posDb.query('DELETE FROM dental_research_comments WHERE id = $1', [cid]);
+      res.json({ ok: true });
+    } catch (err) {
+      res.status(500).json({ error: err.message });
     }
   });
 }

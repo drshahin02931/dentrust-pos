@@ -156,6 +156,7 @@ const OPEN_API = [
   '/api/customer/login',
   '/api/customer/profile',
   '/api/research',
+  '/api/clinical-hub',
   '/api/customer/change-password',
   '/api/customer/update-profile',
   '/api/customer/redeem',
@@ -302,6 +303,10 @@ app.get([`${BASE}/promo-codes`, '/promo-codes'], (req, res) => {
 app.get([`${BASE}/reviews-admin`, '/reviews-admin'], (req, res) => {
   if (!isMgr(req) && !hasPerm(req, 'reviews')) return res.redirect(`${BASE}/`);
   return renderPage(req, res, 'reviews_admin', { pageTitle: 'تقييمات العملاء' });
+});
+app.get([`${BASE}/clinical-hub`, '/clinical-hub'], (req, res) => {
+  if (!isMgr(req)) return res.redirect(`${BASE}/`);
+  return renderPage(req, res, 'clinical_hub', { pageTitle: 'Clinical Hub - المركز العلمي' });
 });
 app.get(`${BASE}/barcodes`, (req, res) => {
   if (!hasPerm(req, 'inventory')) return res.redirect(`${BASE}/`);
@@ -15490,6 +15495,10 @@ registerResearchRoutes(app, {
   webCors,
   isMgr,
   geminiApiKey: GEMINI_API_KEY,
+  multer,
+  supabaseBase: SUPABASE_BASE,
+  supabaseServiceKey: SUPABASE_SERVICE_KEY,
+  uploadDir: UPLOAD_FOLDER,
 });
 
 // ── Start Server ──────────────────────────────────────────────────────────────
