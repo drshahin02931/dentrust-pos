@@ -318,25 +318,28 @@
             placeholder="وصف المنتج (اختياري)..."></textarea>
         </div>
 
-        <!-- Product Image Upload Card -->
-        <div class="col-span-2 bg-gradient-to-br from-blue-50/50 to-indigo-50/40 border-2 border-dashed border-blue-200 hover:border-blue-400 rounded-2xl p-4 transition-all text-center">
-          <label class="block text-xs font-bold text-gray-700 mb-2">صورة المنتج (معالجة WebP سريعة ورفع سحابي تلقائي للموقع)</label>
-          
-          <div id="imagePreviewContainer" class="hidden mb-3">
-            <div class="relative inline-block">
-              <img id="imagePreview" src="" alt="معاينة الصورة" class="w-32 h-32 object-cover rounded-xl border-2 border-blue-300 shadow-md mx-auto"/>
-              <button type="button" onclick="clearSelectedImage()" class="absolute -top-2 -right-2 bg-red-600 hover:bg-red-700 text-white rounded-full w-6 h-6 flex items-center justify-center text-xs font-black shadow transition-transform hover:scale-110 cursor-pointer" title="إزالة الصورة">✕</button>
+        <!-- Product Multi-Photo Manager (Up to 5 Photos — Add, Delete, Set Primary) -->
+        <div class="col-span-2 bg-gradient-to-br from-blue-50/50 to-indigo-50/40 border-2 border-dashed border-blue-200 hover:border-blue-400 rounded-2xl p-4 transition-all">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div>
+              <label class="block text-xs font-extrabold text-gray-800">صور المنتج (حتى 5 صور — إضافة وحذف وتعيين الرئيسية)</label>
+              <p id="multiPhotoStatus" class="text-[11px] text-slate-500 mt-0.5">اضغط على + لإضافة صورة أو عدة صور، أو × لحذف أي صورة</p>
             </div>
-            <p id="imageStatusText" class="text-[11px] text-emerald-700 font-bold mt-1.5">✓ تم اختيار الصورة — سيتم ضغطها ورفعها تلقائياً عند الحفظ</p>
+            <button type="button" onclick="document.getElementById('f-image-file').click()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold shadow-xs cursor-pointer">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              <span>إضافة صور</span>
+            </button>
           </div>
 
-          <div id="imageUploadDropzone" class="cursor-pointer py-3" onclick="document.getElementById('f-image-file').click()">
-            <div class="text-3xl mb-1"></div>
-            <div class="text-xs text-gray-700 font-semibold">اضغط لاختيار صورة للمنتج من جهازك أو اسحبها هنا</div>
-            <div class="text-[10px] text-gray-400 mt-1">تدعم كافة الصيغ (PNG, JPG, WebP) وتتحول WebP خفيفة وفائقة السرعة</div>
-          </div>
+          <div id="multiPhotosGrid" class="flex flex-wrap gap-3 items-center min-h-[4rem]"></div>
 
-          <input type="file" id="f-image-file" accept="image/png,image/jpeg,image/webp,image/jpg" class="hidden" onchange="handleImageFileSelect(this)"/>
+          <div id="imagePreviewContainer" class="hidden">
+            <img id="imagePreview" src="" alt="" class="hidden"/>
+            <p id="imageStatusText" class="hidden"></p>
+          </div>
+          <div id="imageUploadDropzone" class="hidden"></div>
+
+          <input type="file" id="f-image-file" accept="image/png,image/jpeg,image/webp,image/jpg" multiple class="hidden" onchange="handleImageFileSelect(this)"/>
           <input type="hidden" id="f-image-base64" value=""/>
         </div>
 
@@ -885,24 +888,78 @@ async function generateBarcode() {
   document.getElementById("f-barcode").value = data.barcode;
 }
 
-// ── Photo preview (read-only — upload from dashboard only) ───────────────────
+// ── Multi-Photo Manager (Add, Delete, Set Primary — up to 5 photos) ─────────
+let _productPhotos = [];
+let _productPhotosDirty = false;
+
 function renderPhotosGrid(photos) {
-  const grid = document.getElementById('photosGrid');
-  const section = document.getElementById('photoPreviewSection');
-  if (!grid || !section) return;
-  const validPhotos = (photos || []).filter(Boolean);
-  if (!validPhotos.length) { section.classList.add('hidden'); return; }
-  section.classList.remove('hidden');
-  grid.innerHTML = validPhotos.map(url =>
-    `<div style="width:4rem;height:4rem;border-radius:0.75rem;border:2px solid #93c5fd;overflow:hidden;flex-shrink:0;">
-      <img src="${url}" style="width:100%;height:100%;object-fit:cover;" onerror="this.style.display='none'"/>
-    </div>`
-  ).join('');
+  _productPhotos = Array.from(new Set((photos || []).filter(Boolean))).slice(0, 5);
+  const oldSec = document.getElementById('photoPreviewSection');
+  if (oldSec) oldSec.classList.add('hidden');
+  const grid = document.getElementById('multiPhotosGrid');
+  if (!grid) return;
+
+  if (!_productPhotos.length) {
+    grid.innerHTML = `<div onclick="document.getElementById('f-image-file').click()" class="w-full py-5 text-center text-xs text-slate-500 font-semibold cursor-pointer hover:text-blue-700">لا توجد صور حالياً — اضغط هنا لإضافة صورة أو عدة صور للمنتج</div>`;
+    return;
+  }
+
+  grid.innerHTML = _productPhotos.map((url, idx) => `
+    <div class="relative group w-24 h-24 rounded-xl border-2 ${idx === 0 ? 'border-blue-600' : 'border-slate-200'} bg-white overflow-hidden shadow-xs shrink-0">
+      <img src="${url}" alt="صورة ${idx + 1}" class="w-full h-full object-contain p-1" />
+      <button type="button" onclick="removeProductPhoto(${idx})" title="حذف الصورة"
+        class="absolute top-1 left-1 w-5 h-5 rounded-full bg-red-600 hover:bg-red-700 text-white text-[11px] font-black flex items-center justify-center shadow cursor-pointer">×</button>
+      ${idx === 0
+        ? `<span class="absolute bottom-0 inset-x-0 bg-blue-700/90 text-white text-[9px] font-bold text-center py-0.5">رئيسية</span>`
+        : `<button type="button" onclick="makePhotoPrimary(${idx})" class="absolute bottom-0 inset-x-0 bg-slate-900/75 hover:bg-blue-700 text-white text-[9px] font-bold text-center py-0.5 cursor-pointer">تعيين كرئيسية</button>`}
+    </div>
+  `).join('');
 }
 
-function resetPhotos() { renderPhotosGrid([]); }
+async function persistProductPhotosIfEditing() {
+  const pid = document.getElementById('editId')?.value;
+  if (!pid) return;
+  const st = document.getElementById('multiPhotoStatus');
+  if (st) { st.textContent = 'جارٍ حفظ الصور ومزامنتها مع الموقع...'; st.className = 'text-[11px] text-blue-700 font-bold mt-0.5'; }
+  try {
+    const res = await fetch(`${BASE}/api/products/${pid}/photos`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ photos: _productPhotos }),
+    });
+    const d = await res.json();
+    if (!res.ok || !d.ok) throw new Error(d.error || 'تعذر حفظ الصور');
+    _productPhotosDirty = false;
+    if (productMap[pid]) {
+      productMap[pid].photos = [..._productPhotos];
+      productMap[pid].image_url = _productPhotos[0] || '';
+    }
+    if (st) { st.textContent = `تم تحديث الصور بنجاح (${_productPhotos.length} / 5)`; st.className = 'text-[11px] text-emerald-700 font-bold mt-0.5'; }
+  } catch (e) {
+    if (st) { st.textContent = e.message || 'تعذر حفظ الصور'; st.className = 'text-[11px] text-red-600 font-bold mt-0.5'; }
+  }
+}
 
-function loadPhotos(arr) { renderPhotosGrid(arr); }
+async function removeProductPhoto(idx) {
+  if (!confirm('حذف هذه الصورة من المنتج؟')) return;
+  _productPhotos.splice(idx, 1);
+  _productPhotosDirty = true;
+  renderPhotosGrid(_productPhotos);
+  await persistProductPhotosIfEditing();
+}
+
+async function makePhotoPrimary(idx) {
+  if (idx <= 0 || idx >= _productPhotos.length) return;
+  const [chosen] = _productPhotos.splice(idx, 1);
+  _productPhotos.unshift(chosen);
+  _productPhotosDirty = true;
+  renderPhotosGrid(_productPhotos);
+  await persistProductPhotosIfEditing();
+}
+
+function resetPhotos() { _productPhotosDirty = false; renderPhotosGrid([]); }
+
+function loadPhotos(arr) { _productPhotosDirty = false; renderPhotosGrid(arr); }
 
 function onSectionChange() {
   const val = document.querySelector('input[name="f-section"]:checked')?.value || 'dental';
@@ -935,24 +992,47 @@ function setSection(val, gender) {
   if (gRadio) { gRadio.checked = true; onGenderChange(); }
 }
 
-function handleImageFileSelect(input) {
-  const file = input.files && input.files[0];
-  if (!file) return;
-  if (file.size > 8 * 1024 * 1024) {
-    alert('حجم الصورة كبير، يرجى اختيار صورة أقل من 8 ميجابايت');
+async function handleImageFileSelect(input) {
+  const files = Array.from(input.files || []);
+  if (!files.length) return;
+  const remaining = 5 - _productPhotos.length;
+  if (remaining <= 0) {
+    alert('الحد الأقصى 5 صور لكل منتج — احذف صورة أولاً لإضافة غيرها');
     input.value = '';
     return;
   }
-  const reader = new FileReader();
-  reader.onload = function(e) {
-    const b64 = e.target.result;
-    document.getElementById('f-image-base64').value = b64;
-    document.getElementById('imagePreview').src = b64;
-    document.getElementById('imagePreviewContainer').classList.remove('hidden');
-    document.getElementById('imageUploadDropzone').classList.add('hidden');
-    document.getElementById('imageStatusText').textContent = '✓ صورة جديدة جاهزة للرفع والمعالجة السحابية عند الحفظ';
-  };
-  reader.readAsDataURL(file);
+  const toUpload = files.slice(0, remaining);
+  const st = document.getElementById('multiPhotoStatus');
+  if (st) { st.textContent = `جارٍ رفع ${toUpload.length} صورة...`; st.className = 'text-[11px] text-blue-700 font-bold mt-0.5'; }
+
+  for (const file of toUpload) {
+    if (file.size > 8 * 1024 * 1024) {
+      alert(`الصورة ${file.name} أكبر من 8 ميجابايت`);
+      continue;
+    }
+    try {
+      const fd = new FormData();
+      fd.append('file', file);
+      const res = await fetch(`${BASE}/api/upload-image`, { method: 'POST', body: fd });
+      const data = await res.json();
+      if (data.ok && data.url) {
+        _productPhotos.push(data.url);
+        _productPhotosDirty = true;
+        renderPhotosGrid(_productPhotos);
+      } else {
+        alert(data.error || `تعذر رفع ${file.name}`);
+      }
+    } catch (_) {
+      alert(`فشل الاتصال أثناء رفع ${file.name}`);
+    }
+  }
+  input.value = '';
+  if (document.getElementById('editId')?.value) {
+    await persistProductPhotosIfEditing();
+  } else if (st) {
+    st.textContent = `تم تجهيز ${_productPhotos.length} صورة — سيتم حفظها مع المنتج`;
+    st.className = 'text-[11px] text-emerald-700 font-bold mt-0.5';
+  }
 }
 
 function clearSelectedImage() {
@@ -960,12 +1040,6 @@ function clearSelectedImage() {
   if (fileInput) fileInput.value = '';
   const b64Input = document.getElementById('f-image-base64');
   if (b64Input) b64Input.value = '';
-  const prevImg = document.getElementById('imagePreview');
-  if (prevImg) prevImg.src = '';
-  const prevContainer = document.getElementById('imagePreviewContainer');
-  if (prevContainer) prevContainer.classList.add('hidden');
-  const dropzone = document.getElementById('imageUploadDropzone');
-  if (dropzone) dropzone.classList.remove('hidden');
 }
 
 function openModal() {
@@ -1530,6 +1604,15 @@ async function saveProduct(e) {
       errDiv.textContent = data.error || "حدث خطأ";
       errDiv.classList.remove("hidden");
       return;
+    }
+    const savedId = id || data.id || data.product?.id;
+    if (savedId && (_productPhotosDirty || _productPhotos.length > 0)) {
+      await fetch(`${BASE}/api/products/${savedId}/photos`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ photos: _productPhotos }),
+      }).catch(() => {});
+      _productPhotosDirty = false;
     }
     closeModal();
     await loadProducts();

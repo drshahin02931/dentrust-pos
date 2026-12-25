@@ -1828,19 +1828,21 @@ app.get(`${BASE}/api/products/:pid/photos`, async (req, res) => {
 app.put(`${BASE}/api/products/:pid/photos`, async (req, res) => {
   const pid = parseInt(req.params.pid, 10);
   const photos = (req.body.photos || []).filter(Boolean).slice(0, 5);
+  const primaryImg = photos[0] || '';
   try {
-    await posDb.query('UPDATE public.products SET photos=$1 WHERE id=$2', [photos, pid]);
+    await posDb.query('UPDATE public.products SET photos=$1, image_url=$2 WHERE id=$3', [photos, primaryImg, pid]);
+    await posDb.query('UPDATE products SET image_url=$1 WHERE id=$2', [primaryImg, pid]).catch(() => {});
     // زامن مع الموقع لو مرتبط
     if (HAS_WEBSITE_DB) {
       posDb.query('SELECT dentrust_id FROM products WHERE id=$1', [pid])
         .then(({ rows: [r] }) => {
           if (r?.dentrust_id) {
-            dentrustDb.query('UPDATE products SET photos=$1 WHERE id=$2', [photos, r.dentrust_id])
-              .catch(() => {});
+            dentrustDb.query('UPDATE products SET photos=$1 WHERE id=$2', [JSON.stringify(photos), r.dentrust_id])
+              .catch(() => dentrustDb.query('UPDATE products SET photos=$1 WHERE id=$2', [photos, r.dentrust_id]).catch(() => {}));
           }
         }).catch(() => {});
     }
-    res.json({ ok: true });
+    res.json({ ok: true, photos, image_url: primaryImg });
   } catch (err) {
     console.error('[PUT /api/products/:pid/photos]', err.message);
     res.status(500).json({ error: 'خطأ داخلي' });
