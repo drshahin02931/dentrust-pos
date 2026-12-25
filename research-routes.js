@@ -212,6 +212,7 @@ async function ensureResearchTable(posDb) {
     await posDb.query(`ALTER TABLE dental_research ADD COLUMN IF NOT EXISTS exam_question_count INTEGER DEFAULT 10`).catch(() => {});
     await posDb.query(`ALTER TABLE dental_research ADD COLUMN IF NOT EXISTS pass_threshold INTEGER DEFAULT 70`).catch(() => {});
     await posDb.query(`ALTER TABLE dental_research ADD COLUMN IF NOT EXISTS pinned_prompt TEXT DEFAULT ''`).catch(() => {});
+    await posDb.query(`ALTER TABLE dental_research ADD COLUMN IF NOT EXISTS related_product_ids INTEGER[] DEFAULT '{}'`).catch(() => {});
 
     await posDb.query(`
       CREATE TABLE IF NOT EXISTS dental_research_questions (
@@ -572,13 +573,51 @@ async function runDailyResearchSync(posDb, { count = 12, geminiApiKey = '', spec
 
 // Point 1: Honest Specialty-Matched "Related Products" — strictly matches product NAME or CATEGORY
 // (never loose details text, never random fallback products)
-async function findRelatedProductsBySpecialty(dentrustDb, posDb, { specialty = '' }) {
+async function findRelatedProductsBySpecialty(dentrustDb, posDb, { specialty = '', relatedProductIds = [] }) {
+  const db = dentrustDb || posDb;
+  if (!db) return [];
+
+  const formatRow = (r) => {
+    const ph = Array.isArray(r.photos) && r.photos.length ? r.photos[0] : `https://dentrust.site/products_opt/${r.id}.webp`;
+    const photo = ph && String(ph).startsWith('http') ? ph : `https://dentrust.site/products_opt/${r.id}.webp`;
+    return {
+      id: r.id,
+      name: r.name,
+      price: Number(r.price || 0),
+      originalPrice: r.original_price != null ? Number(r.original_price) : null,
+      isOffer: Boolean(r.is_offer),
+      stock: Number(r.stock || 0),
+      photo,
+    };
+  };
+
+  // 1. Hand-picked related products from POS Product Picker take priority
+  const pickedIds = Array.isArray(relatedProductIds)
+    ? relatedProductIds.map((x) => parseInt(x, 10)).filter((n) => n > 0)
+    : [];
+  if (pickedIds.length > 0) {
+    try {
+      const qPicked = await db.query(
+        `SELECT p.id, p.name, p.price, p.original_price, p.is_offer, p.stock, p.is_sold_out, p.photos
+         FROM public.products p
+         WHERE p.id = ANY($1::int[])
+           AND COALESCE(p.is_hidden, false) = false`,
+        [pickedIds]
+      );
+      if (qPicked.rows?.length) {
+        const byId = new Map(qPicked.rows.map((r) => [parseInt(r.id, 10), formatRow(r)]));
+        return pickedIds.map((id) => byId.get(id)).filter(Boolean);
+      }
+    } catch (err) {
+      console.warn('[findRelatedProductsBySpecialty picked Warning]:', err.message);
+    }
+  }
+
+  // 2. Automatic specialty fallback when no specific products were picked
   const specObj = SPECIALTIES.find((s) => s.code === specialty);
   const terms = specObj?.categoryTerms || [];
   if (!terms.length) return [];
 
-  const db = dentrustDb || posDb;
-  if (!db) return [];
   try {
     const params = terms.map((t) => `%${t.toLowerCase()}%`);
     const conds = params.map((_, i) =>
@@ -597,19 +636,7 @@ async function findRelatedProductsBySpecialty(dentrustDb, posDb, { specialty = '
        LIMIT 4`,
       params
     );
-    return (q.rows || []).map((r) => {
-      const ph = Array.isArray(r.photos) && r.photos.length ? r.photos[0] : `https://dentrust.site/products_opt/${r.id}.webp`;
-      const photo = ph && String(ph).startsWith('http') ? ph : `https://dentrust.site/products_opt/${r.id}.webp`;
-      return {
-        id: r.id,
-        name: r.name,
-        price: Number(r.price || 0),
-        originalPrice: r.original_price != null ? Number(r.original_price) : null,
-        isOffer: Boolean(r.is_offer),
-        stock: Number(r.stock || 0),
-        photo,
-      };
-    });
+    return (q.rows || []).map(formatRow);
   } catch (err) {
     console.warn('[findRelatedProductsBySpecialty Warning]:', err.message);
     return [];
@@ -1134,6 +1161,7 @@ function registerResearchRoutes(app, { posDb, dentrustDb, BASE, webCors, isMgr, 
                 COALESCE(r.exam_question_count, 10) AS exam_question_count,
                 COALESCE(r.pass_threshold, 70) AS pass_threshold,
                 COALESCE(r.pinned_prompt, '') AS pinned_prompt,
+                COALESCE(r.related_product_ids, '{}') AS related_product_ids,
                 (SELECT COUNT(*)::int FROM dental_research_questions q WHERE q.research_id = r.id) AS question_count,
                 (SELECT COUNT(*)::int FROM dental_research_comments c WHERE c.research_id = r.id) AS comment_count,
                 (SELECT COUNT(*)::int FROM dental_research_reactions rx WHERE rx.research_id = r.id) AS reaction_count
@@ -1234,6 +1262,7 @@ function registerResearchRoutes(app, { posDb, dentrustDb, BASE, webCors, isMgr, 
                 COALESCE(r.exam_question_count, 10) AS exam_question_count,
                 COALESCE(r.pass_threshold, 70) AS pass_threshold,
                 COALESCE(r.pinned_prompt, '') AS pinned_prompt,
+                COALESCE(r.related_product_ids, '{}') AS related_product_ids,
                 (SELECT COUNT(*)::int FROM dental_research_questions q WHERE q.research_id = r.id) AS question_count
          FROM dental_research r WHERE r.id = $1`,
         [id]
@@ -1243,7 +1272,10 @@ function registerResearchRoutes(app, { posDb, dentrustDb, BASE, webCors, isMgr, 
       }
 
       const [relatedProducts, reactions, commentsRes, myProgRes, relatedStudiesRes] = await Promise.all([
-        findRelatedProductsBySpecialty(dentrustDb, posDb, { specialty: paper.specialty }),
+        findRelatedProductsBySpecialty(dentrustDb, posDb, {
+          specialty: paper.specialty,
+          relatedProductIds: paper.related_product_ids || [],
+        }),
         getReactionSummary(id, doctorKey),
         posDb.query(
           `SELECT id, author_name, is_vip, is_admin, is_pinned, body, created_at
@@ -1701,6 +1733,7 @@ function registerResearchRoutes(app, { posDb, dentrustDb, BASE, webCors, isMgr, 
                 COALESCE(r.exam_question_count, 10) AS exam_question_count,
                 COALESCE(r.pass_threshold, 70) AS pass_threshold,
                 COALESCE(r.pinned_prompt, '') AS pinned_prompt,
+                COALESCE(r.related_product_ids, '{}') AS related_product_ids,
                 (SELECT COUNT(*)::int FROM dental_research_questions q WHERE q.research_id = r.id) AS question_count,
                 (SELECT COUNT(*)::int FROM dental_research_progress p WHERE p.research_id = r.id AND p.passed = TRUE) AS passed_count,
                 (SELECT COALESCE(ROUND(AVG(p.best_score)::numeric, 2), 0) FROM dental_research_progress p WHERE p.research_id = r.id AND p.passed = TRUE) AS avg_score,
@@ -1756,6 +1789,9 @@ function registerResearchRoutes(app, { posDb, dentrustDb, BASE, webCors, isMgr, 
       const productKeywords = Array.isArray(b.product_keywords)
         ? b.product_keywords.map((x) => String(x).trim()).filter(Boolean)
         : String(b.product_keywords || '').split(',').map((x) => x.trim()).filter(Boolean);
+      const relatedProductIds = Array.isArray(b.related_product_ids)
+        ? b.related_product_ids.map((x) => parseInt(x, 10)).filter((n) => n > 0).slice(0, 8)
+        : [];
 
       if (!titleEn && !titleAr) return res.status(400).json({ error: 'العنوان مطلوب' });
 
@@ -1763,8 +1799,8 @@ function registerResearchRoutes(app, { posDb, dentrustDb, BASE, webCors, isMgr, 
         `INSERT INTO dental_research
            (pmid, specialty, tags, title_en, title_ar, summary_en, summary_ar, clinical_application_ar,
             evidence_level, authors, journal, pub_year, pub_date, is_open_access, source_url, product_keywords,
-            content_type, status, pdf_url, exam_question_count, pass_threshold, pinned_prompt)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,TRUE,$14,$15,$16,$17,$18,$19,$20,$21)
+            content_type, status, pdf_url, exam_question_count, pass_threshold, pinned_prompt, related_product_ids)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,TRUE,$14,$15,$16,$17,$18,$19,$20,$21,$22)
          RETURNING *`,
         [
           `MANUAL-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
@@ -1788,6 +1824,7 @@ function registerResearchRoutes(app, { posDb, dentrustDb, BASE, webCors, isMgr, 
           examQCount,
           passThreshold,
           pinnedPrompt,
+          relatedProductIds,
         ]
       );
 
@@ -1854,6 +1891,12 @@ function registerResearchRoutes(app, { posDb, dentrustDb, BASE, webCors, isMgr, 
         pushField('pass_threshold', Math.max(10, Math.min(100, parseInt(b.pass_threshold, 10))));
       }
       if (b.pinned_prompt !== undefined) pushField('pinned_prompt', String(b.pinned_prompt).trim());
+      if (b.related_product_ids !== undefined) {
+        const ids = Array.isArray(b.related_product_ids)
+          ? b.related_product_ids.map((x) => parseInt(x, 10)).filter((n) => n > 0).slice(0, 8)
+          : [];
+        pushField('related_product_ids', ids);
+      }
 
       if (sets.length === 0) {
         const { rows: [existing] } = await posDb.query('SELECT * FROM dental_research WHERE id = $1', [id]);
@@ -1885,6 +1928,57 @@ function registerResearchRoutes(app, { posDb, dentrustDb, BASE, webCors, isMgr, 
       );
       if (!updated) return res.status(404).json({ error: 'غير موجود' });
       res.json({ ok: true, item: updated });
+    } catch (err) {
+      res.status(500).json({ error: err.message });
+    }
+  });
+
+  // Admin: Live Product Search & Hydration for Clinical Hub Product Picker
+  app.get([`${BASE}/api/admin/clinical-hub/search-products`, '/api/admin/clinical-hub/search-products'], async (req, res) => {
+    if (!isMgr(req)) return res.status(403).json({ error: 'غير مصرح' });
+    const db = dentrustDb || posDb;
+    if (!db) return res.json({ ok: true, products: [] });
+    try {
+      const idsRaw = String(req.query.ids || '').trim();
+      const q = String(req.query.q || '').trim().toLowerCase();
+      let rows = [];
+      if (idsRaw) {
+        const ids = idsRaw.split(',').map((x) => parseInt(x, 10)).filter((n) => n > 0);
+        if (ids.length) {
+          const r = await db.query(
+            `SELECT id, name, price, stock, photos FROM public.products WHERE id = ANY($1::int[])`,
+            [ids]
+          );
+          rows = r.rows || [];
+        }
+      } else {
+        const params = [];
+        let where = `COALESCE(is_hidden, false) = false`;
+        if (q) {
+          params.push(`%${q}%`);
+          where += ` AND (LOWER(COALESCE(name, '')) LIKE $1 OR CAST(id AS TEXT) = $2)`;
+          params.push(q);
+        }
+        const r = await db.query(
+          `SELECT id, name, price, stock, photos FROM public.products
+           WHERE ${where}
+           ORDER BY COALESCE(stock, 0) DESC, id DESC
+           LIMIT 20`,
+          params
+        );
+        rows = r.rows || [];
+      }
+      const products = rows.map((p) => {
+        const ph = Array.isArray(p.photos) && p.photos.length ? p.photos[0] : `https://dentrust.site/products_opt/${p.id}.webp`;
+        return {
+          id: parseInt(p.id, 10),
+          name: p.name,
+          price: Number(p.price || 0),
+          stock: Number(p.stock || 0),
+          photo: ph && String(ph).startsWith('http') ? ph : `https://dentrust.site/products_opt/${p.id}.webp`,
+        };
+      });
+      res.json({ ok: true, products });
     } catch (err) {
       res.status(500).json({ error: err.message });
     }

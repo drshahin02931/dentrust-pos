@@ -205,7 +205,7 @@
           </div>
         </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
           <div>
             <label class="block text-xs font-extrabold text-slate-700 mb-1">عدد أسئلة الامتحان الواحد</label>
             <input id="f-exam-count" type="number" min="1" max="100" value="10" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm font-bold" />
@@ -214,9 +214,18 @@
             <label class="block text-xs font-extrabold text-slate-700 mb-1">نسبة النجاح المطلوبة (%)</label>
             <input id="f-pass-threshold" type="number" min="10" max="100" value="70" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm font-bold" />
           </div>
-          <div>
-            <label class="block text-xs font-extrabold text-slate-700 mb-1">كلمات مفتاحية لمنتجات مرتبطة</label>
-            <input id="f-keywords" type="text" placeholder="composite, bond, sealer" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm" />
+        </div>
+
+        <!-- Live Product Picker -->
+        <div class="border border-slate-200 rounded-2xl p-4 bg-slate-50/70 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <label class="text-xs font-black text-slate-800">المنتجات المرتبطة بالبحث (تظهر للدكتور أسفل البحث مباشرة)</label>
+            <span class="text-[11px] text-slate-500 font-semibold">اختياري — لو فارغة يختار تلقائياً حسب التخصص</span>
+          </div>
+          <div id="picked-products-list" class="flex flex-wrap gap-2"></div>
+          <div class="relative">
+            <input id="prod-picker-input" type="text" placeholder="ابحث باسم المنتج في متجر DenTrust لربطه..." oninput="debounceProductSearch()" onfocus="debounceProductSearch()" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-xs bg-white focus:outline-none focus:border-[#252D73]" />
+            <div id="prod-picker-results" class="hidden absolute z-30 left-0 right-0 mt-1 bg-white border border-slate-200 rounded-xl shadow-lg max-h-56 overflow-y-auto divide-y divide-slate-100"></div>
           </div>
         </div>
 
@@ -371,6 +380,8 @@ let _items = [];
 let _specialties = [];
 let _currentItemId = null;
 let _searchTimer = null;
+let _prodTimer = null;
+let _pickedProducts = [];
 
 const VERIFIED_SVG = `<svg class="w-3.5 h-3.5 text-[#1877F2] inline-block shrink-0" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.39 1.67 2.9-.24 1.15 2.67 2.55 1.42-.24 2.9L22.4 12l-1.65 2.39.24 2.9-2.55 1.42-1.15 2.67-2.9-.24L12 22.8l-2.39-1.66-2.9.24-1.15-2.67-2.55-1.42.24-2.9L1.6 12l1.65-2.39-.24-2.9 2.55-1.42 1.15-2.67 2.9.24L12 2zm-1.1 13.7l5.2-5.2-1.4-1.4-3.8 3.8-1.8-1.8-1.4 1.4 3.2 3.2z"/></svg>`;
 
@@ -509,8 +520,15 @@ function openItemModal(id, initialTab = 'content') {
   document.getElementById('f-pub-date').value = item?.pub_date || new Date().toISOString().slice(0, 10);
   document.getElementById('f-exam-count').value = item?.exam_question_count || 10;
   document.getElementById('f-pass-threshold').value = item?.pass_threshold || 70;
-  document.getElementById('f-keywords').value = Array.isArray(item?.product_keywords) ? item.product_keywords.join(', ') : '';
   document.getElementById('f-pinned-prompt').value = item?.pinned_prompt || '';
+  document.getElementById('prod-picker-input').value = '';
+  document.getElementById('prod-picker-results').classList.add('hidden');
+  _pickedProducts = [];
+  renderPickedProducts();
+  const existingProdIds = Array.isArray(item?.related_product_ids) ? item.related_product_ids : [];
+  if (existingProdIds.length) {
+    hydratePickedProducts(existingProdIds);
+  }
   document.getElementById('mtab-qcount').textContent = item?.question_count || 0;
   document.getElementById('f-err').classList.add('hidden');
   document.getElementById('pdf-upload-status').classList.add('hidden');
@@ -597,7 +615,7 @@ async function saveItem() {
     pub_date: document.getElementById('f-pub-date').value,
     exam_question_count: parseInt(document.getElementById('f-exam-count').value || '10', 10),
     pass_threshold: parseInt(document.getElementById('f-pass-threshold').value || '70', 10),
-    product_keywords: document.getElementById('f-keywords').value,
+    related_product_ids: _pickedProducts.map(p => p.id),
     pinned_prompt: document.getElementById('f-pinned-prompt').value.trim(),
   };
   if (!payload.title_en && !payload.title_ar) {
@@ -626,7 +644,90 @@ async function saveItem() {
     }
     _currentItemId = data.item.id;
     document.getElementById('f-id').value = _currentItemId;
-    await loadItems();
+    await async function hydratePickedProducts(ids) {
+  try {
+    const res = await fetch(`${BASE}/api/admin/clinical-hub/search-products?ids=${encodeURIComponent(ids.join(','))}`);
+    const data = await res.json();
+    if (data.ok && Array.isArray(data.products)) {
+      const byId = new Map(data.products.map(p => [p.id, p]));
+      _pickedProducts = ids.map(id => byId.get(Number(id))).filter(Boolean);
+      renderPickedProducts();
+    }
+  } catch {}
+}
+
+function renderPickedProducts() {
+  const box = document.getElementById('picked-products-list');
+  if (!_pickedProducts.length) {
+    box.innerHTML = '';
+    return;
+  }
+  box.innerHTML = _pickedProducts.map(p => `
+    <span class="inline-flex items-center gap-2 pl-2 pr-2.5 py-1 rounded-xl bg-white border border-[#252D73]/25 text-xs font-bold text-slate-800 shadow-2xs">
+      <img src="${esc(p.photo)}" alt="" class="w-6 h-6 rounded-md object-contain bg-slate-50 border border-slate-100 shrink-0" />
+      <span class="max-w-[180px] truncate">${esc(p.name)}</span>
+      <button type="button" onclick="removePickedProduct(${p.id})" class="text-slate-400 hover:text-rose-600 font-black px-1" aria-label="إزالة">×</button>
+    </span>
+  `).join('');
+}
+
+function addPickedProduct(p) {
+  if (_pickedProducts.some(x => x.id === p.id)) return;
+  if (_pickedProducts.length >= 6) return alert('الحد الأقصى 6 منتجات مرتبطة لكل بحث');
+  _pickedProducts.push(p);
+  renderPickedProducts();
+  document.getElementById('prod-picker-results').classList.add('hidden');
+  document.getElementById('prod-picker-input').value = '';
+}
+
+function removePickedProduct(id) {
+  _pickedProducts = _pickedProducts.filter(x => x.id !== id);
+  renderPickedProducts();
+}
+
+function debounceProductSearch() {
+  clearTimeout(_prodTimer);
+  _prodTimer = setTimeout(searchCatalogProducts, 220);
+}
+
+async function searchCatalogProducts() {
+  const q = document.getElementById('prod-picker-input').value.trim();
+  const box = document.getElementById('prod-picker-results');
+  try {
+    const res = await fetch(`${BASE}/api/admin/clinical-hub/search-products?q=${encodeURIComponent(q)}`);
+    const data = await res.json();
+    const list = (data.products || []).filter(p => !_pickedProducts.some(x => x.id === p.id));
+    if (!list.length) {
+      box.innerHTML = '<div class="p-3 text-center text-xs text-slate-400">لا توجد منتجات مطابقة</div>';
+      box.classList.remove('hidden');
+      return;
+    }
+    window._lastProdResults = list;
+    box.innerHTML = list.map((p, idx) => `
+      <button type="button" onclick="addPickedProduct(window._lastProdResults[${idx}])" class="w-full flex items-center justify-between gap-2.5 px-3 py-2 hover:bg-slate-50 text-right transition-colors">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <img src="${esc(p.photo)}" alt="" class="w-8 h-8 rounded-lg object-contain bg-white border border-slate-100 shrink-0" />
+          <div class="min-w-0">
+            <div class="text-xs font-bold text-slate-900 truncate">${esc(p.name)}</div>
+            <div class="text-[10px] text-slate-500">المخزون: ${p.stock}</div>
+          </div>
+        </div>
+        <span class="text-xs font-black text-[#252D73] shrink-0">${Number(p.price).toLocaleString()} ج.م</span>
+      </button>
+    `).join('');
+    box.classList.remove('hidden');
+  } catch {}
+}
+
+document.addEventListener('click', (e) => {
+  const box = document.getElementById('prod-picker-results');
+  const inp = document.getElementById('prod-picker-input');
+  if (box && inp && !box.contains(e.target) && e.target !== inp) {
+    box.classList.add('hidden');
+  }
+});
+
+loadItems();
     closeItemModal();
   } finally {
     btn.disabled = false;
@@ -640,13 +741,179 @@ async function toggleStatus(id, nextStatus) {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ status: nextStatus }),
   });
-  await loadItems();
+  await async function hydratePickedProducts(ids) {
+  try {
+    const res = await fetch(`${BASE}/api/admin/clinical-hub/search-products?ids=${encodeURIComponent(ids.join(','))}`);
+    const data = await res.json();
+    if (data.ok && Array.isArray(data.products)) {
+      const byId = new Map(data.products.map(p => [p.id, p]));
+      _pickedProducts = ids.map(id => byId.get(Number(id))).filter(Boolean);
+      renderPickedProducts();
+    }
+  } catch {}
+}
+
+function renderPickedProducts() {
+  const box = document.getElementById('picked-products-list');
+  if (!_pickedProducts.length) {
+    box.innerHTML = '';
+    return;
+  }
+  box.innerHTML = _pickedProducts.map(p => `
+    <span class="inline-flex items-center gap-2 pl-2 pr-2.5 py-1 rounded-xl bg-white border border-[#252D73]/25 text-xs font-bold text-slate-800 shadow-2xs">
+      <img src="${esc(p.photo)}" alt="" class="w-6 h-6 rounded-md object-contain bg-slate-50 border border-slate-100 shrink-0" />
+      <span class="max-w-[180px] truncate">${esc(p.name)}</span>
+      <button type="button" onclick="removePickedProduct(${p.id})" class="text-slate-400 hover:text-rose-600 font-black px-1" aria-label="إزالة">×</button>
+    </span>
+  `).join('');
+}
+
+function addPickedProduct(p) {
+  if (_pickedProducts.some(x => x.id === p.id)) return;
+  if (_pickedProducts.length >= 6) return alert('الحد الأقصى 6 منتجات مرتبطة لكل بحث');
+  _pickedProducts.push(p);
+  renderPickedProducts();
+  document.getElementById('prod-picker-results').classList.add('hidden');
+  document.getElementById('prod-picker-input').value = '';
+}
+
+function removePickedProduct(id) {
+  _pickedProducts = _pickedProducts.filter(x => x.id !== id);
+  renderPickedProducts();
+}
+
+function debounceProductSearch() {
+  clearTimeout(_prodTimer);
+  _prodTimer = setTimeout(searchCatalogProducts, 220);
+}
+
+async function searchCatalogProducts() {
+  const q = document.getElementById('prod-picker-input').value.trim();
+  const box = document.getElementById('prod-picker-results');
+  try {
+    const res = await fetch(`${BASE}/api/admin/clinical-hub/search-products?q=${encodeURIComponent(q)}`);
+    const data = await res.json();
+    const list = (data.products || []).filter(p => !_pickedProducts.some(x => x.id === p.id));
+    if (!list.length) {
+      box.innerHTML = '<div class="p-3 text-center text-xs text-slate-400">لا توجد منتجات مطابقة</div>';
+      box.classList.remove('hidden');
+      return;
+    }
+    window._lastProdResults = list;
+    box.innerHTML = list.map((p, idx) => `
+      <button type="button" onclick="addPickedProduct(window._lastProdResults[${idx}])" class="w-full flex items-center justify-between gap-2.5 px-3 py-2 hover:bg-slate-50 text-right transition-colors">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <img src="${esc(p.photo)}" alt="" class="w-8 h-8 rounded-lg object-contain bg-white border border-slate-100 shrink-0" />
+          <div class="min-w-0">
+            <div class="text-xs font-bold text-slate-900 truncate">${esc(p.name)}</div>
+            <div class="text-[10px] text-slate-500">المخزون: ${p.stock}</div>
+          </div>
+        </div>
+        <span class="text-xs font-black text-[#252D73] shrink-0">${Number(p.price).toLocaleString()} ج.م</span>
+      </button>
+    `).join('');
+    box.classList.remove('hidden');
+  } catch {}
+}
+
+document.addEventListener('click', (e) => {
+  const box = document.getElementById('prod-picker-results');
+  const inp = document.getElementById('prod-picker-input');
+  if (box && inp && !box.contains(e.target) && e.target !== inp) {
+    box.classList.add('hidden');
+  }
+});
+
+loadItems();
 }
 
 async function deleteItem(id) {
   if (!confirm('هل أنت متأكد من حذف هذا البحث/المحاضرة وجميع أسئلته؟')) return;
   await fetch(`${BASE}/api/admin/clinical-hub/items/${id}`, { method: 'DELETE' });
-  await loadItems();
+  await async function hydratePickedProducts(ids) {
+  try {
+    const res = await fetch(`${BASE}/api/admin/clinical-hub/search-products?ids=${encodeURIComponent(ids.join(','))}`);
+    const data = await res.json();
+    if (data.ok && Array.isArray(data.products)) {
+      const byId = new Map(data.products.map(p => [p.id, p]));
+      _pickedProducts = ids.map(id => byId.get(Number(id))).filter(Boolean);
+      renderPickedProducts();
+    }
+  } catch {}
+}
+
+function renderPickedProducts() {
+  const box = document.getElementById('picked-products-list');
+  if (!_pickedProducts.length) {
+    box.innerHTML = '';
+    return;
+  }
+  box.innerHTML = _pickedProducts.map(p => `
+    <span class="inline-flex items-center gap-2 pl-2 pr-2.5 py-1 rounded-xl bg-white border border-[#252D73]/25 text-xs font-bold text-slate-800 shadow-2xs">
+      <img src="${esc(p.photo)}" alt="" class="w-6 h-6 rounded-md object-contain bg-slate-50 border border-slate-100 shrink-0" />
+      <span class="max-w-[180px] truncate">${esc(p.name)}</span>
+      <button type="button" onclick="removePickedProduct(${p.id})" class="text-slate-400 hover:text-rose-600 font-black px-1" aria-label="إزالة">×</button>
+    </span>
+  `).join('');
+}
+
+function addPickedProduct(p) {
+  if (_pickedProducts.some(x => x.id === p.id)) return;
+  if (_pickedProducts.length >= 6) return alert('الحد الأقصى 6 منتجات مرتبطة لكل بحث');
+  _pickedProducts.push(p);
+  renderPickedProducts();
+  document.getElementById('prod-picker-results').classList.add('hidden');
+  document.getElementById('prod-picker-input').value = '';
+}
+
+function removePickedProduct(id) {
+  _pickedProducts = _pickedProducts.filter(x => x.id !== id);
+  renderPickedProducts();
+}
+
+function debounceProductSearch() {
+  clearTimeout(_prodTimer);
+  _prodTimer = setTimeout(searchCatalogProducts, 220);
+}
+
+async function searchCatalogProducts() {
+  const q = document.getElementById('prod-picker-input').value.trim();
+  const box = document.getElementById('prod-picker-results');
+  try {
+    const res = await fetch(`${BASE}/api/admin/clinical-hub/search-products?q=${encodeURIComponent(q)}`);
+    const data = await res.json();
+    const list = (data.products || []).filter(p => !_pickedProducts.some(x => x.id === p.id));
+    if (!list.length) {
+      box.innerHTML = '<div class="p-3 text-center text-xs text-slate-400">لا توجد منتجات مطابقة</div>';
+      box.classList.remove('hidden');
+      return;
+    }
+    window._lastProdResults = list;
+    box.innerHTML = list.map((p, idx) => `
+      <button type="button" onclick="addPickedProduct(window._lastProdResults[${idx}])" class="w-full flex items-center justify-between gap-2.5 px-3 py-2 hover:bg-slate-50 text-right transition-colors">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <img src="${esc(p.photo)}" alt="" class="w-8 h-8 rounded-lg object-contain bg-white border border-slate-100 shrink-0" />
+          <div class="min-w-0">
+            <div class="text-xs font-bold text-slate-900 truncate">${esc(p.name)}</div>
+            <div class="text-[10px] text-slate-500">المخزون: ${p.stock}</div>
+          </div>
+        </div>
+        <span class="text-xs font-black text-[#252D73] shrink-0">${Number(p.price).toLocaleString()} ج.م</span>
+      </button>
+    `).join('');
+    box.classList.remove('hidden');
+  } catch {}
+}
+
+document.addEventListener('click', (e) => {
+  const box = document.getElementById('prod-picker-results');
+  const inp = document.getElementById('prod-picker-input');
+  if (box && inp && !box.contains(e.target) && e.target !== inp) {
+    box.classList.add('hidden');
+  }
+});
+
+loadItems();
 }
 
 async function loadQuestions(id) {
@@ -706,7 +973,90 @@ async function addSingleQuestion() {
   if (!data.ok) return alert(data.error || 'تأكد من بيانات السؤال');
   ['q-en','q-ar','q-opt-0','q-opt-1','q-opt-2','q-opt-3','q-exp-en','q-exp-ar'].forEach(id => document.getElementById(id).value = '');
   await loadQuestions(_currentItemId);
-  await loadItems();
+  await async function hydratePickedProducts(ids) {
+  try {
+    const res = await fetch(`${BASE}/api/admin/clinical-hub/search-products?ids=${encodeURIComponent(ids.join(','))}`);
+    const data = await res.json();
+    if (data.ok && Array.isArray(data.products)) {
+      const byId = new Map(data.products.map(p => [p.id, p]));
+      _pickedProducts = ids.map(id => byId.get(Number(id))).filter(Boolean);
+      renderPickedProducts();
+    }
+  } catch {}
+}
+
+function renderPickedProducts() {
+  const box = document.getElementById('picked-products-list');
+  if (!_pickedProducts.length) {
+    box.innerHTML = '';
+    return;
+  }
+  box.innerHTML = _pickedProducts.map(p => `
+    <span class="inline-flex items-center gap-2 pl-2 pr-2.5 py-1 rounded-xl bg-white border border-[#252D73]/25 text-xs font-bold text-slate-800 shadow-2xs">
+      <img src="${esc(p.photo)}" alt="" class="w-6 h-6 rounded-md object-contain bg-slate-50 border border-slate-100 shrink-0" />
+      <span class="max-w-[180px] truncate">${esc(p.name)}</span>
+      <button type="button" onclick="removePickedProduct(${p.id})" class="text-slate-400 hover:text-rose-600 font-black px-1" aria-label="إزالة">×</button>
+    </span>
+  `).join('');
+}
+
+function addPickedProduct(p) {
+  if (_pickedProducts.some(x => x.id === p.id)) return;
+  if (_pickedProducts.length >= 6) return alert('الحد الأقصى 6 منتجات مرتبطة لكل بحث');
+  _pickedProducts.push(p);
+  renderPickedProducts();
+  document.getElementById('prod-picker-results').classList.add('hidden');
+  document.getElementById('prod-picker-input').value = '';
+}
+
+function removePickedProduct(id) {
+  _pickedProducts = _pickedProducts.filter(x => x.id !== id);
+  renderPickedProducts();
+}
+
+function debounceProductSearch() {
+  clearTimeout(_prodTimer);
+  _prodTimer = setTimeout(searchCatalogProducts, 220);
+}
+
+async function searchCatalogProducts() {
+  const q = document.getElementById('prod-picker-input').value.trim();
+  const box = document.getElementById('prod-picker-results');
+  try {
+    const res = await fetch(`${BASE}/api/admin/clinical-hub/search-products?q=${encodeURIComponent(q)}`);
+    const data = await res.json();
+    const list = (data.products || []).filter(p => !_pickedProducts.some(x => x.id === p.id));
+    if (!list.length) {
+      box.innerHTML = '<div class="p-3 text-center text-xs text-slate-400">لا توجد منتجات مطابقة</div>';
+      box.classList.remove('hidden');
+      return;
+    }
+    window._lastProdResults = list;
+    box.innerHTML = list.map((p, idx) => `
+      <button type="button" onclick="addPickedProduct(window._lastProdResults[${idx}])" class="w-full flex items-center justify-between gap-2.5 px-3 py-2 hover:bg-slate-50 text-right transition-colors">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <img src="${esc(p.photo)}" alt="" class="w-8 h-8 rounded-lg object-contain bg-white border border-slate-100 shrink-0" />
+          <div class="min-w-0">
+            <div class="text-xs font-bold text-slate-900 truncate">${esc(p.name)}</div>
+            <div class="text-[10px] text-slate-500">المخزون: ${p.stock}</div>
+          </div>
+        </div>
+        <span class="text-xs font-black text-[#252D73] shrink-0">${Number(p.price).toLocaleString()} ج.م</span>
+      </button>
+    `).join('');
+    box.classList.remove('hidden');
+  } catch {}
+}
+
+document.addEventListener('click', (e) => {
+  const box = document.getElementById('prod-picker-results');
+  const inp = document.getElementById('prod-picker-input');
+  if (box && inp && !box.contains(e.target) && e.target !== inp) {
+    box.classList.add('hidden');
+  }
+});
+
+loadItems();
 }
 
 function toggleBulkBox() {
@@ -731,7 +1081,90 @@ async function submitBulkQuestions() {
     msg.textContent = `تم استيراد ${data.added} سؤال بنجاح${data.skipped?.length ? ` (تم تخطي ${data.skipped.length})` : ''}`;
     document.getElementById('bulk-json').value = '';
     await loadQuestions(_currentItemId);
-    await loadItems();
+    await async function hydratePickedProducts(ids) {
+  try {
+    const res = await fetch(`${BASE}/api/admin/clinical-hub/search-products?ids=${encodeURIComponent(ids.join(','))}`);
+    const data = await res.json();
+    if (data.ok && Array.isArray(data.products)) {
+      const byId = new Map(data.products.map(p => [p.id, p]));
+      _pickedProducts = ids.map(id => byId.get(Number(id))).filter(Boolean);
+      renderPickedProducts();
+    }
+  } catch {}
+}
+
+function renderPickedProducts() {
+  const box = document.getElementById('picked-products-list');
+  if (!_pickedProducts.length) {
+    box.innerHTML = '';
+    return;
+  }
+  box.innerHTML = _pickedProducts.map(p => `
+    <span class="inline-flex items-center gap-2 pl-2 pr-2.5 py-1 rounded-xl bg-white border border-[#252D73]/25 text-xs font-bold text-slate-800 shadow-2xs">
+      <img src="${esc(p.photo)}" alt="" class="w-6 h-6 rounded-md object-contain bg-slate-50 border border-slate-100 shrink-0" />
+      <span class="max-w-[180px] truncate">${esc(p.name)}</span>
+      <button type="button" onclick="removePickedProduct(${p.id})" class="text-slate-400 hover:text-rose-600 font-black px-1" aria-label="إزالة">×</button>
+    </span>
+  `).join('');
+}
+
+function addPickedProduct(p) {
+  if (_pickedProducts.some(x => x.id === p.id)) return;
+  if (_pickedProducts.length >= 6) return alert('الحد الأقصى 6 منتجات مرتبطة لكل بحث');
+  _pickedProducts.push(p);
+  renderPickedProducts();
+  document.getElementById('prod-picker-results').classList.add('hidden');
+  document.getElementById('prod-picker-input').value = '';
+}
+
+function removePickedProduct(id) {
+  _pickedProducts = _pickedProducts.filter(x => x.id !== id);
+  renderPickedProducts();
+}
+
+function debounceProductSearch() {
+  clearTimeout(_prodTimer);
+  _prodTimer = setTimeout(searchCatalogProducts, 220);
+}
+
+async function searchCatalogProducts() {
+  const q = document.getElementById('prod-picker-input').value.trim();
+  const box = document.getElementById('prod-picker-results');
+  try {
+    const res = await fetch(`${BASE}/api/admin/clinical-hub/search-products?q=${encodeURIComponent(q)}`);
+    const data = await res.json();
+    const list = (data.products || []).filter(p => !_pickedProducts.some(x => x.id === p.id));
+    if (!list.length) {
+      box.innerHTML = '<div class="p-3 text-center text-xs text-slate-400">لا توجد منتجات مطابقة</div>';
+      box.classList.remove('hidden');
+      return;
+    }
+    window._lastProdResults = list;
+    box.innerHTML = list.map((p, idx) => `
+      <button type="button" onclick="addPickedProduct(window._lastProdResults[${idx}])" class="w-full flex items-center justify-between gap-2.5 px-3 py-2 hover:bg-slate-50 text-right transition-colors">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <img src="${esc(p.photo)}" alt="" class="w-8 h-8 rounded-lg object-contain bg-white border border-slate-100 shrink-0" />
+          <div class="min-w-0">
+            <div class="text-xs font-bold text-slate-900 truncate">${esc(p.name)}</div>
+            <div class="text-[10px] text-slate-500">المخزون: ${p.stock}</div>
+          </div>
+        </div>
+        <span class="text-xs font-black text-[#252D73] shrink-0">${Number(p.price).toLocaleString()} ج.م</span>
+      </button>
+    `).join('');
+    box.classList.remove('hidden');
+  } catch {}
+}
+
+document.addEventListener('click', (e) => {
+  const box = document.getElementById('prod-picker-results');
+  const inp = document.getElementById('prod-picker-input');
+  if (box && inp && !box.contains(e.target) && e.target !== inp) {
+    box.classList.add('hidden');
+  }
+});
+
+loadItems();
   } catch (e) {
     msg.className = 'text-xs font-bold text-rose-700';
     msg.textContent = 'صيغة JSON غير صحيحة: ' + e.message;
@@ -742,7 +1175,90 @@ async function deleteQuestion(qid) {
   if (!confirm('حذف هذا السؤال؟')) return;
   await fetch(`${BASE}/api/admin/clinical-hub/questions/${qid}`, { method: 'DELETE' });
   await loadQuestions(_currentItemId);
-  await loadItems();
+  await async function hydratePickedProducts(ids) {
+  try {
+    const res = await fetch(`${BASE}/api/admin/clinical-hub/search-products?ids=${encodeURIComponent(ids.join(','))}`);
+    const data = await res.json();
+    if (data.ok && Array.isArray(data.products)) {
+      const byId = new Map(data.products.map(p => [p.id, p]));
+      _pickedProducts = ids.map(id => byId.get(Number(id))).filter(Boolean);
+      renderPickedProducts();
+    }
+  } catch {}
+}
+
+function renderPickedProducts() {
+  const box = document.getElementById('picked-products-list');
+  if (!_pickedProducts.length) {
+    box.innerHTML = '';
+    return;
+  }
+  box.innerHTML = _pickedProducts.map(p => `
+    <span class="inline-flex items-center gap-2 pl-2 pr-2.5 py-1 rounded-xl bg-white border border-[#252D73]/25 text-xs font-bold text-slate-800 shadow-2xs">
+      <img src="${esc(p.photo)}" alt="" class="w-6 h-6 rounded-md object-contain bg-slate-50 border border-slate-100 shrink-0" />
+      <span class="max-w-[180px] truncate">${esc(p.name)}</span>
+      <button type="button" onclick="removePickedProduct(${p.id})" class="text-slate-400 hover:text-rose-600 font-black px-1" aria-label="إزالة">×</button>
+    </span>
+  `).join('');
+}
+
+function addPickedProduct(p) {
+  if (_pickedProducts.some(x => x.id === p.id)) return;
+  if (_pickedProducts.length >= 6) return alert('الحد الأقصى 6 منتجات مرتبطة لكل بحث');
+  _pickedProducts.push(p);
+  renderPickedProducts();
+  document.getElementById('prod-picker-results').classList.add('hidden');
+  document.getElementById('prod-picker-input').value = '';
+}
+
+function removePickedProduct(id) {
+  _pickedProducts = _pickedProducts.filter(x => x.id !== id);
+  renderPickedProducts();
+}
+
+function debounceProductSearch() {
+  clearTimeout(_prodTimer);
+  _prodTimer = setTimeout(searchCatalogProducts, 220);
+}
+
+async function searchCatalogProducts() {
+  const q = document.getElementById('prod-picker-input').value.trim();
+  const box = document.getElementById('prod-picker-results');
+  try {
+    const res = await fetch(`${BASE}/api/admin/clinical-hub/search-products?q=${encodeURIComponent(q)}`);
+    const data = await res.json();
+    const list = (data.products || []).filter(p => !_pickedProducts.some(x => x.id === p.id));
+    if (!list.length) {
+      box.innerHTML = '<div class="p-3 text-center text-xs text-slate-400">لا توجد منتجات مطابقة</div>';
+      box.classList.remove('hidden');
+      return;
+    }
+    window._lastProdResults = list;
+    box.innerHTML = list.map((p, idx) => `
+      <button type="button" onclick="addPickedProduct(window._lastProdResults[${idx}])" class="w-full flex items-center justify-between gap-2.5 px-3 py-2 hover:bg-slate-50 text-right transition-colors">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <img src="${esc(p.photo)}" alt="" class="w-8 h-8 rounded-lg object-contain bg-white border border-slate-100 shrink-0" />
+          <div class="min-w-0">
+            <div class="text-xs font-bold text-slate-900 truncate">${esc(p.name)}</div>
+            <div class="text-[10px] text-slate-500">المخزون: ${p.stock}</div>
+          </div>
+        </div>
+        <span class="text-xs font-black text-[#252D73] shrink-0">${Number(p.price).toLocaleString()} ج.م</span>
+      </button>
+    `).join('');
+    box.classList.remove('hidden');
+  } catch {}
+}
+
+document.addEventListener('click', (e) => {
+  const box = document.getElementById('prod-picker-results');
+  const inp = document.getElementById('prod-picker-input');
+  if (box && inp && !box.contains(e.target) && e.target !== inp) {
+    box.classList.add('hidden');
+  }
+});
+
+loadItems();
 }
 
 async function loadActivity(id) {
@@ -836,6 +1352,89 @@ function closePdfPreview() {
   document.getElementById('pdfPreviewModal').classList.add('hidden');
   document.getElementById('pdf-preview-frame').src = '';
 }
+
+async function hydratePickedProducts(ids) {
+  try {
+    const res = await fetch(`${BASE}/api/admin/clinical-hub/search-products?ids=${encodeURIComponent(ids.join(','))}`);
+    const data = await res.json();
+    if (data.ok && Array.isArray(data.products)) {
+      const byId = new Map(data.products.map(p => [p.id, p]));
+      _pickedProducts = ids.map(id => byId.get(Number(id))).filter(Boolean);
+      renderPickedProducts();
+    }
+  } catch {}
+}
+
+function renderPickedProducts() {
+  const box = document.getElementById('picked-products-list');
+  if (!_pickedProducts.length) {
+    box.innerHTML = '';
+    return;
+  }
+  box.innerHTML = _pickedProducts.map(p => `
+    <span class="inline-flex items-center gap-2 pl-2 pr-2.5 py-1 rounded-xl bg-white border border-[#252D73]/25 text-xs font-bold text-slate-800 shadow-2xs">
+      <img src="${esc(p.photo)}" alt="" class="w-6 h-6 rounded-md object-contain bg-slate-50 border border-slate-100 shrink-0" />
+      <span class="max-w-[180px] truncate">${esc(p.name)}</span>
+      <button type="button" onclick="removePickedProduct(${p.id})" class="text-slate-400 hover:text-rose-600 font-black px-1" aria-label="إزالة">×</button>
+    </span>
+  `).join('');
+}
+
+function addPickedProduct(p) {
+  if (_pickedProducts.some(x => x.id === p.id)) return;
+  if (_pickedProducts.length >= 6) return alert('الحد الأقصى 6 منتجات مرتبطة لكل بحث');
+  _pickedProducts.push(p);
+  renderPickedProducts();
+  document.getElementById('prod-picker-results').classList.add('hidden');
+  document.getElementById('prod-picker-input').value = '';
+}
+
+function removePickedProduct(id) {
+  _pickedProducts = _pickedProducts.filter(x => x.id !== id);
+  renderPickedProducts();
+}
+
+function debounceProductSearch() {
+  clearTimeout(_prodTimer);
+  _prodTimer = setTimeout(searchCatalogProducts, 220);
+}
+
+async function searchCatalogProducts() {
+  const q = document.getElementById('prod-picker-input').value.trim();
+  const box = document.getElementById('prod-picker-results');
+  try {
+    const res = await fetch(`${BASE}/api/admin/clinical-hub/search-products?q=${encodeURIComponent(q)}`);
+    const data = await res.json();
+    const list = (data.products || []).filter(p => !_pickedProducts.some(x => x.id === p.id));
+    if (!list.length) {
+      box.innerHTML = '<div class="p-3 text-center text-xs text-slate-400">لا توجد منتجات مطابقة</div>';
+      box.classList.remove('hidden');
+      return;
+    }
+    window._lastProdResults = list;
+    box.innerHTML = list.map((p, idx) => `
+      <button type="button" onclick="addPickedProduct(window._lastProdResults[${idx}])" class="w-full flex items-center justify-between gap-2.5 px-3 py-2 hover:bg-slate-50 text-right transition-colors">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <img src="${esc(p.photo)}" alt="" class="w-8 h-8 rounded-lg object-contain bg-white border border-slate-100 shrink-0" />
+          <div class="min-w-0">
+            <div class="text-xs font-bold text-slate-900 truncate">${esc(p.name)}</div>
+            <div class="text-[10px] text-slate-500">المخزون: ${p.stock}</div>
+          </div>
+        </div>
+        <span class="text-xs font-black text-[#252D73] shrink-0">${Number(p.price).toLocaleString()} ج.م</span>
+      </button>
+    `).join('');
+    box.classList.remove('hidden');
+  } catch {}
+}
+
+document.addEventListener('click', (e) => {
+  const box = document.getElementById('prod-picker-results');
+  const inp = document.getElementById('prod-picker-input');
+  if (box && inp && !box.contains(e.target) && e.target !== inp) {
+    box.classList.add('hidden');
+  }
+});
 
 loadItems();
 </script>
