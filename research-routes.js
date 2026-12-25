@@ -1865,13 +1865,26 @@ function registerResearchRoutes(app, { posDb, dentrustDb, BASE, webCors, isMgr, 
     }
   });
 
-  // Delete Clinical Hub item
+  // Delete Clinical Hub item (+ auto-clean uploaded PDF from Supabase Storage if applicable)
   app.delete([`${BASE}/api/admin/clinical-hub/items/:id`, '/api/admin/clinical-hub/items/:id'], async (req, res) => {
     if (!isMgr(req)) return res.status(403).json({ error: 'غير مصرح' });
     try {
       await ensureResearchTable(posDb);
       const id = parseInt(req.params.id, 10);
+      const { rows: [existing] } = await posDb.query('SELECT pdf_url FROM dental_research WHERE id = $1', [id]);
       await posDb.query('DELETE FROM dental_research WHERE id = $1', [id]);
+
+      const pdfUrl = String(existing?.pdf_url || '');
+      const marker = '/storage/v1/object/public/products/clinical-hub/';
+      if (supabaseServiceKey && supabaseBase && pdfUrl.includes(marker)) {
+        const fileName = pdfUrl.split(marker)[1]?.split('?')[0];
+        if (fileName && !fileName.includes('..')) {
+          fetch(`${supabaseBase}/storage/v1/object/products/clinical-hub/${fileName}`, {
+            method: 'DELETE',
+            headers: { 'Authorization': `Bearer ${supabaseServiceKey}` },
+          }).catch(() => {});
+        }
+      }
       res.json({ ok: true });
     } catch (err) {
       res.status(500).json({ error: err.message });
@@ -2066,6 +2079,9 @@ function registerResearchRoutes(app, { posDb, dentrustDb, BASE, webCors, isMgr, 
       const body = String(req.body?.body || '').trim().slice(0, 1500);
       const isPinned = Boolean(req.body?.is_pinned);
       if (!body) return res.status(400).json({ error: 'نص التعليق مطلوب' });
+      if (isPinned) {
+        await posDb.query(`UPDATE dental_research_comments SET is_pinned = FALSE WHERE research_id = $1`, [id]);
+      }
       const { rows: [inserted] } = await posDb.query(
         `INSERT INTO dental_research_comments (research_id, doctor_key, author_name, is_vip, is_admin, is_pinned, body)
          VALUES ($1, 'dentrust_admin', 'DenTrust', FALSE, TRUE, $2, $3)
@@ -2084,6 +2100,12 @@ function registerResearchRoutes(app, { posDb, dentrustDb, BASE, webCors, isMgr, 
       await ensureResearchTable(posDb);
       const cid = parseInt(req.params.cid, 10);
       const isPinned = Boolean(req.body?.is_pinned);
+      if (isPinned) {
+        const { rows: [cur] } = await posDb.query(`SELECT research_id FROM dental_research_comments WHERE id = $1`, [cid]);
+        if (cur?.research_id) {
+          await posDb.query(`UPDATE dental_research_comments SET is_pinned = FALSE WHERE research_id = $1`, [cur.research_id]);
+        }
+      }
       const { rows: [updated] } = await posDb.query(
         `UPDATE dental_research_comments SET is_pinned = $2 WHERE id = $1 RETURNING *`,
         [cid, isPinned]

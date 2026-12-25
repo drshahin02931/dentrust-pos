@@ -106,14 +106,14 @@
     </div>
 
     <!-- Modal Tabs -->
-    <div class="flex border-b border-slate-200 bg-slate-50 px-4 gap-1 shrink-0 overflow-x-auto">
-      <button type="button" onclick="switchModalTab('content')" id="mtab-content" class="px-4 py-3 text-xs font-extrabold border-b-2 border-[#252D73] text-[#252D73] whitespace-nowrap">1. المحتوى والـ PDF</button>
-      <button type="button" onclick="switchModalTab('questions')" id="mtab-questions" class="px-4 py-3 text-xs font-extrabold border-b-2 border-transparent text-slate-500 hover:text-slate-800 whitespace-nowrap">2. بنك الأسئلة الذكي (<span id="mtab-qcount">0</span>)</button>
-      <button type="button" onclick="switchModalTab('activity')" id="mtab-activity" class="px-4 py-3 text-xs font-extrabold border-b-2 border-transparent text-slate-500 hover:text-slate-800 whitespace-nowrap">3. نتائج الدكاترة والكومنتات</button>
+    <div class="flex items-center border-b border-slate-200 bg-slate-50 px-4 gap-1 shrink-0 min-h-[46px] overflow-x-auto overflow-y-hidden">
+      <button type="button" onclick="switchModalTab('content')" id="mtab-content" class="px-4 py-3 text-xs font-extrabold border-b-2 border-[#252D73] text-[#252D73] whitespace-nowrap leading-none">1. المحتوى والـ PDF</button>
+      <button type="button" onclick="switchModalTab('questions')" id="mtab-questions" class="px-4 py-3 text-xs font-extrabold border-b-2 border-transparent text-slate-500 hover:text-slate-800 whitespace-nowrap leading-none">2. بنك الأسئلة الذكي (<span id="mtab-qcount">0</span>)</button>
+      <button type="button" onclick="switchModalTab('activity')" id="mtab-activity" class="px-4 py-3 text-xs font-extrabold border-b-2 border-transparent text-slate-500 hover:text-slate-800 whitespace-nowrap leading-none">3. نتائج الدكاترة والكومنتات</button>
     </div>
 
     <!-- Modal Body -->
-    <div class="flex-1 overflow-y-auto p-5 space-y-5">
+    <div class="flex-1 min-h-0 overflow-y-auto p-5 space-y-5">
       <input type="hidden" id="f-id" />
 
       <!-- TAB 1: Content & PDF -->
@@ -390,8 +390,9 @@ async function loadItems() {
     content_type: document.getElementById('ch-type').value,
     status: document.getElementById('ch-status').value,
     flag: document.getElementById('ch-flag').value,
+    _t: String(Date.now()),
   });
-  const res = await fetch(`${BASE}/api/admin/clinical-hub/items?${params}`);
+  const res = await fetch(`${BASE}/api/admin/clinical-hub/items?${params}`, { cache: 'no-store' });
   const data = await res.json();
   if (!data.ok) return;
   _items = data.items || [];
@@ -527,8 +528,8 @@ function switchModalTab(tab) {
     document.getElementById('pane-' + k).classList.toggle('hidden', k !== tab);
     const btn = document.getElementById('mtab-' + k);
     btn.className = k === tab
-      ? 'px-4 py-3 text-xs font-extrabold border-b-2 border-[#252D73] text-[#252D73] whitespace-nowrap'
-      : 'px-4 py-3 text-xs font-extrabold border-b-2 border-transparent text-slate-500 hover:text-slate-800 whitespace-nowrap';
+      ? 'px-4 py-3 text-xs font-extrabold border-b-2 border-[#252D73] text-[#252D73] whitespace-nowrap leading-none'
+      : 'px-4 py-3 text-xs font-extrabold border-b-2 border-transparent text-slate-500 hover:text-slate-800 whitespace-nowrap leading-none';
   });
 
   if (tab === 'questions') {
