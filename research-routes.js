@@ -1030,6 +1030,26 @@ function registerResearchRoutes(app, { posDb, dentrustDb, BASE, webCors, isMgr, 
   // CLINICAL HUB — PUBLIC / DOCTOR APIs (/api/clinical-hub/*)
   // ═════════════════════════════════════════════════════════════════════════
 
+  async function resolveDoctorVipFromDb(doctorKey) {
+    if (!doctorKey) return { isVip: false, dbName: '' };
+    try {
+      const cleanDigits = String(doctorKey).replace(/[^0-9]/g, '').slice(-11);
+      const { rows: [row] } = await posDb.query(
+        `SELECT name, is_vip, customer_code FROM customers
+         WHERE LOWER(COALESCE(customer_code, '')) = LOWER($1)
+            OR LOWER(COALESCE(barcode, '')) = LOWER($1)
+            OR ($2 != '' AND RIGHT(REGEXP_REPLACE(COALESCE(phone, ''), '[^0-9]', '', 'g'), 11) = $2)
+         LIMIT 1`,
+        [String(doctorKey).trim(), cleanDigits]
+      );
+      if (!row) return { isVip: false, dbName: '' };
+      const isVip = Boolean(row.is_vip) || String(row.customer_code || '').toLowerCase().startsWith('vip');
+      return { isVip, dbName: String(row.name || '').trim() };
+    } catch (_) {
+      return { isVip: false, dbName: '' };
+    }
+  }
+
   async function getReactionSummary(researchId, doctorKey) {
     const { rows } = await posDb.query(
       `SELECT reaction_type, COUNT(*)::int AS cnt FROM dental_research_reactions WHERE research_id = $1 GROUP BY reaction_type`,
@@ -1350,8 +1370,9 @@ function registerResearchRoutes(app, { posDb, dentrustDb, BASE, webCors, isMgr, 
       await ensureResearchTable(posDb);
       const id = parseInt(req.params.id, 10);
       const doctorKey = normalizeDoctorKey(req.body?.doctor_key || '');
-      const doctorName = String(req.body?.doctor_name || '').trim().slice(0, 120);
-      const isVip = Boolean(req.body?.is_vip);
+      const dbDoc = await resolveDoctorVipFromDb(doctorKey);
+      const doctorName = dbDoc.dbName || String(req.body?.doctor_name || '').trim().slice(0, 120);
+      const isVip = dbDoc.isVip;
       const answers = Array.isArray(req.body?.answers) ? req.body.answers : [];
 
       if (!id || !doctorKey || answers.length === 0) {
@@ -1553,8 +1574,9 @@ function registerResearchRoutes(app, { posDb, dentrustDb, BASE, webCors, isMgr, 
       await ensureResearchTable(posDb);
       const id = parseInt(req.params.id, 10);
       const doctorKey = normalizeDoctorKey(req.body?.doctor_key || '');
-      const authorName = String(req.body?.author_name || '').trim().slice(0, 100);
-      const isVip = Boolean(req.body?.is_vip);
+      const dbDoc = await resolveDoctorVipFromDb(doctorKey);
+      const authorName = dbDoc.dbName || String(req.body?.author_name || '').trim().slice(0, 100);
+      const isVip = dbDoc.isVip;
       const body = String(req.body?.body || '').trim().slice(0, 1500);
       if (!id || !doctorKey || !authorName || !body) {
         return res.status(400).json({ error: 'Doctor account and comment body are required' });
