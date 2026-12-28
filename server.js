@@ -1288,8 +1288,6 @@ function mergeWhBatchCbv(batches, fallbackCbvRaw) {
 
 async function handleGetShortages(req, res) {
   try {
-    await posDb.query('ALTER TABLE warehouse_items ADD COLUMN IF NOT EXISTS min_stock INTEGER DEFAULT 0').catch(() => {});
-
     const [prodRes, whRes, whBatchAllRes, prodBatchRes] = await Promise.all([
       posDb.query(`
         SELECT id, barcode, product_name, quantity, COALESCE(min_stock, 0) AS min_stock,
@@ -14034,25 +14032,6 @@ async function logProductMovement({
 // GET /api/warehouse/products — list all warehouse items and shop products
 app.get(`${BASE}/api/warehouse/products`, async (req, res) => {
   try {
-    // Self-heal: ensure tables exist
-    await posDb.query(`CREATE TABLE IF NOT EXISTS warehouse_items (
-      id SERIAL PRIMARY KEY, product_id INTEGER, product_name TEXT NOT NULL,
-      barcode TEXT, category TEXT, cost_price NUMERIC DEFAULT 0, sale_price NUMERIC DEFAULT 0,
-      quantity INTEGER DEFAULT 0, variants JSONB, checkbox_values JSONB, description TEXT DEFAULT '', expiry_date TEXT DEFAULT '', notes TEXT,
-      created_at TEXT DEFAULT (NOW()::text), updated_at TEXT DEFAULT (NOW()::text)
-    )`).catch(() => {});
-    await posDb.query(`ALTER TABLE warehouse_items ADD COLUMN IF NOT EXISTS description TEXT DEFAULT ''`).catch(() => {});
-    await posDb.query(`ALTER TABLE warehouse_items ADD COLUMN IF NOT EXISTS expiry_date TEXT DEFAULT ''`).catch(() => {});
-    await posDb.query(`ALTER TABLE warehouse_items ADD COLUMN IF NOT EXISTS min_stock INTEGER DEFAULT 0`).catch(() => {});
-    await posDb.query(`ALTER TABLE warehouse_items ADD COLUMN IF NOT EXISTS wholesale_min_qty INTEGER DEFAULT 0`).catch(() => {});
-    await posDb.query(`ALTER TABLE warehouse_items ADD COLUMN IF NOT EXISTS wholesale_price NUMERIC`).catch(() => {});
-    await posDb.query(`CREATE TABLE IF NOT EXISTS warehouse_batches (
-      id SERIAL PRIMARY KEY, warehouse_item_id INTEGER, product_id INTEGER, batch_number TEXT,
-      quantity INTEGER NOT NULL DEFAULT 0, cost_price NUMERIC DEFAULT 0, expiry_date TEXT, notes TEXT,
-      checkbox_values JSONB, created_at TIMESTAMPTZ DEFAULT NOW()
-    )`).catch(() => {});
-    await posDb.query(`ALTER TABLE warehouse_batches ADD COLUMN IF NOT EXISTS checkbox_values JSONB`).catch(() => {});
-
     // Fetch warehouse items
     const { rows: items } = await posDb.query(`
       SELECT w.*, 
@@ -14247,39 +14226,6 @@ app.delete(`${BASE}/api/products/:pid/cost-batches/:bid`, async (req, res) => {
 app.post(`${BASE}/api/warehouse/products`, async (req, res) => {
   if (!isMgr(req)) return res.status(403).json({ error: 'غير مصرح' });
   try {
-    // Ensure table & columns exist
-    await posDb.query(`CREATE TABLE IF NOT EXISTS warehouse_items (
-      id SERIAL PRIMARY KEY,
-      product_id INTEGER,
-      product_name TEXT NOT NULL,
-      barcode TEXT DEFAULT '',
-      category TEXT DEFAULT 'عام',
-      cost_price NUMERIC DEFAULT 0,
-      sale_price NUMERIC DEFAULT 0,
-      quantity INTEGER DEFAULT 0,
-      variants TEXT,
-      checkbox_values TEXT,
-      description TEXT DEFAULT '',
-      expiry_date TEXT DEFAULT '',
-      notes TEXT DEFAULT '',
-      created_at TIMESTAMPTZ DEFAULT NOW(),
-      updated_at TIMESTAMPTZ DEFAULT NOW()
-    )`).catch(() => {});
-    await posDb.query(`ALTER TABLE warehouse_items ADD COLUMN IF NOT EXISTS checkbox_values TEXT`).catch(() => {});
-    await posDb.query(`ALTER TABLE warehouse_items ADD COLUMN IF NOT EXISTS variants TEXT`).catch(() => {});
-    await posDb.query(`ALTER TABLE warehouse_items ADD COLUMN IF NOT EXISTS description TEXT DEFAULT ''`).catch(() => {});
-    await posDb.query(`ALTER TABLE warehouse_items ADD COLUMN IF NOT EXISTS expiry_date TEXT DEFAULT ''`).catch(() => {});
-    await posDb.query(`ALTER TABLE warehouse_items ADD COLUMN IF NOT EXISTS notes TEXT DEFAULT ''`).catch(() => {});
-    await posDb.query(`ALTER TABLE warehouse_items ADD COLUMN IF NOT EXISTS min_stock INTEGER DEFAULT 0`).catch(() => {});
-    await posDb.query(`ALTER TABLE warehouse_items ADD COLUMN IF NOT EXISTS wholesale_min_qty INTEGER DEFAULT 0`).catch(() => {});
-    await posDb.query(`ALTER TABLE warehouse_items ADD COLUMN IF NOT EXISTS wholesale_price NUMERIC`).catch(() => {});
-    await posDb.query(`CREATE TABLE IF NOT EXISTS warehouse_batches (
-      id SERIAL PRIMARY KEY, warehouse_item_id INTEGER, product_id INTEGER, batch_number TEXT,
-      quantity INTEGER NOT NULL DEFAULT 0, cost_price NUMERIC DEFAULT 0, expiry_date TEXT, notes TEXT,
-      checkbox_values JSONB, created_at TIMESTAMPTZ DEFAULT NOW()
-    )`).catch(() => {});
-    await posDb.query(`ALTER TABLE warehouse_batches ADD COLUMN IF NOT EXISTS checkbox_values JSONB`).catch(() => {});
-
     const { product_id, product_name, barcode, category, cost_price, sale_price, quantity, min_stock, wholesale_min_qty, wholesale_price, variants_json, checkbox_values_json, notes, description, expiry_date, batch_number } = req.body;
     if (!product_name || !product_name.trim()) {
       return res.status(400).json({ error: 'اسم الصنف مطلوب' });
@@ -14406,9 +14352,6 @@ app.put(`${BASE}/api/warehouse/products/:id`, async (req, res) => {
   if (req.session?.user_id && !isMgr(req) && !hasPerm(req, 'warehouse') && !hasPerm(req, 'inventory')) return res.status(403).json({ error: 'غير مصرح' });
   const id = parseInt(req.params.id, 10);
   try {
-    await posDb.query('ALTER TABLE warehouse_items ADD COLUMN IF NOT EXISTS min_stock INTEGER DEFAULT 0').catch(() => {});
-    await posDb.query('ALTER TABLE warehouse_items ADD COLUMN IF NOT EXISTS wholesale_min_qty INTEGER DEFAULT 0').catch(() => {});
-    await posDb.query('ALTER TABLE warehouse_items ADD COLUMN IF NOT EXISTS wholesale_price NUMERIC').catch(() => {});
     const { product_name, barcode, category, cost_price, sale_price, quantity, min_stock, wholesale_min_qty, wholesale_price, checkbox_values_json, variants_json, description, expiry_date, notes } = req.body;
     const { rows: [curWh] } = await posDb.query('SELECT * FROM warehouse_items WHERE id=$1', [id]).catch(() => ({ rows: [] }));
     let qty = parseInt(quantity || curWh?.quantity || 0, 10);
@@ -14750,7 +14693,6 @@ app.post(`${BASE}/api/warehouse/transfer`, async (req, res) => {
   const client = await posDb.connect();
   try {
     await client.query('BEGIN');
-    await client.query('ALTER TABLE warehouse_items ADD COLUMN IF NOT EXISTS min_stock INTEGER DEFAULT 0').catch(() => {});
     const { rows: [whItem] } = await client.query('SELECT * FROM warehouse_items WHERE id=$1 FOR UPDATE', [warehouse_item_id]);
     if (!whItem) {
       await client.query('ROLLBACK');
@@ -15082,17 +15024,6 @@ app.post(`${BASE}/api/warehouse/return-from-store`, async (req, res) => {
 
   const client = await posDb.connect();
   try {
-    // Ensure tables & columns exist before transaction
-    await client.query(`CREATE TABLE IF NOT EXISTS warehouse_items (
-      id SERIAL PRIMARY KEY, product_id INTEGER, product_name TEXT NOT NULL,
-      barcode TEXT DEFAULT '', category TEXT DEFAULT 'عام', cost_price NUMERIC DEFAULT 0,
-      sale_price NUMERIC DEFAULT 0, quantity INTEGER DEFAULT 0, variants TEXT,
-      checkbox_values TEXT, description TEXT DEFAULT '', expiry_date TEXT DEFAULT '',
-      notes TEXT DEFAULT '', created_at TIMESTAMPTZ DEFAULT NOW(), updated_at TIMESTAMPTZ DEFAULT NOW()
-    )`).catch(() => {});
-    await client.query(`ALTER TABLE warehouse_items ADD COLUMN IF NOT EXISTS checkbox_values TEXT`).catch(() => {});
-    await client.query(`ALTER TABLE warehouse_batches ADD COLUMN IF NOT EXISTS checkbox_values JSONB`).catch(() => {});
-
     await client.query('BEGIN');
     const { rows: [shopProd] } = await client.query('SELECT * FROM products WHERE id=$1', [product_id]);
     if (!shopProd) {
@@ -15551,8 +15482,10 @@ async function main() {
       cost_price NUMERIC DEFAULT 0,
       expiry_date TEXT,
       notes TEXT,
+      checkbox_values JSONB,
       created_at TIMESTAMPTZ DEFAULT NOW()
     )`).catch(() => {});
+    await posDb.query(`ALTER TABLE warehouse_batches ADD COLUMN IF NOT EXISTS checkbox_values JSONB`).catch(() => {});
 
     await posDb.query(`CREATE TABLE IF NOT EXISTS product_cost_batches (
       id SERIAL PRIMARY KEY,
