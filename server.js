@@ -2035,23 +2035,24 @@ app.post(`${BASE}/api/products/:pid/apply-discount`, async (req, res) => {
   } catch (err) { res.status(500).json({ error: 'خطأ داخلي' }); }
 });
 
-const SUPABASE_REST_URL = 'https://ywfunodybcqakhweuxwn.supabase.co';
-const SUPABASE_REST_KEY = process.env.SUPABASE_ANON_KEY || 'sb_publishable_OJMJDWyuUA_zrri3k4hk7Q_K7PFE94A';
+// Direct server-side update via authenticated postgres connection (dentrustDb) —
+// never uses the public anon REST key so anon UPDATE on public.products can be safely revoked.
+const ALLOWED_PRODUCT_SYNC_COLS = new Set([
+  'orig_section', 'section', 'is_hidden', 'hidden', 'is_hidden_from_website', 'is_best_seller',
+]);
 
 async function updateSupabaseProductRest(targetId, updateData) {
   try {
-    await fetch(`${SUPABASE_REST_URL}/rest/v1/products?id=eq.${targetId}`, {
-      method: 'PATCH',
-      headers: {
-        'apikey': SUPABASE_REST_KEY,
-        'Authorization': `Bearer ${SUPABASE_REST_KEY}`,
-        'Content-Type': 'application/json',
-        'Prefer': 'return=minimal'
-      },
-      body: JSON.stringify(updateData)
-    });
+    const id = parseInt(targetId, 10);
+    if (!id || !updateData || typeof updateData !== 'object') return;
+    const entries = Object.entries(updateData).filter(([k]) => ALLOWED_PRODUCT_SYNC_COLS.has(k));
+    if (!entries.length) return;
+    const sets = entries.map(([k], i) => `${k} = $${i + 1}`);
+    const vals = entries.map(([, v]) => v);
+    vals.push(id);
+    await dentrustDb.query(`UPDATE public.products SET ${sets.join(', ')} WHERE id = $${vals.length}`, vals);
   } catch (err) {
-    console.error('[Supabase REST update error]', err.message);
+    console.error('[Supabase product DB update error]', err.message);
   }
 }
 
@@ -15447,7 +15448,7 @@ async function main() {
   }
   try {
     await initDb();
-    await posDb.query('ALTER TABLE public.products DISABLE ROW LEVEL SECURITY').catch(() => {});
+    // Keep RLS settings managed in Supabase — never disable RLS from startup code.
 
     // [SECURITY] إنهاء وطرد كافة الجلسات النشطة من قاعدة البيانات فور بدء التشغيل (في الإنتاج فقط)
     if (process.env.SKIP_STARTUP_PURGE !== '1') {

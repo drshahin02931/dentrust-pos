@@ -608,7 +608,6 @@ const PUBLIC_PRODUCTS_MIGRATIONS = [
   "ALTER TABLE public.products ADD COLUMN IF NOT EXISTS wholesale_price NUMERIC",
   "ALTER TABLE sales ADD COLUMN IF NOT EXISTS paid_amount NUMERIC DEFAULT 0",
   "ALTER TABLE public.sales ADD COLUMN IF NOT EXISTS paid_amount NUMERIC DEFAULT 0",
-  "ALTER TABLE public.products DISABLE ROW LEVEL SECURITY",
   "ALTER TABLE public.reviews ADD COLUMN IF NOT EXISTS customer_phone TEXT",
   "ALTER TABLE public.reviews ADD COLUMN IF NOT EXISTS order_id INTEGER",
   "ALTER TABLE public.reviews ADD COLUMN IF NOT EXISTS reward_promo_code TEXT",
