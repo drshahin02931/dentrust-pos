@@ -619,6 +619,39 @@ const PUBLIC_PRODUCTS_MIGRATIONS = [
   "ALTER TABLE public.site_ratings ADD COLUMN IF NOT EXISTS reward_sent_at TIMESTAMPTZ",
 ];
 
+// Performance indexes on core tables — strictly for columns actively queried
+// in WHERE / JOIN / ORDER BY clauses that do not already have an index.
+const CORE_INDEXES = [
+  // pos_data.customers (login, My Account, barcode/code/phone lookups)
+  "CREATE INDEX IF NOT EXISTS idx_customers_phone ON pos_data.customers (phone)",
+  "CREATE INDEX IF NOT EXISTS idx_customers_lower_code ON pos_data.customers (LOWER(customer_code))",
+  "CREATE INDEX IF NOT EXISTS idx_customers_barcode ON pos_data.customers (barcode)",
+  // pos_data.sales (My Orders, daily reports, website order link, QR claim, courier)
+  "CREATE INDEX IF NOT EXISTS idx_sales_customer_id ON pos_data.sales (customer_id, id DESC)",
+  "CREATE INDEX IF NOT EXISTS idx_sales_date ON pos_data.sales (date DESC)",
+  "CREATE INDEX IF NOT EXISTS idx_sales_dentrust_order_id ON pos_data.sales (dentrust_order_id)",
+  "CREATE INDEX IF NOT EXISTS idx_sales_qr_claim_token ON pos_data.sales (qr_claim_token) WHERE qr_claim_token IS NOT NULL",
+  "CREATE INDEX IF NOT EXISTS idx_sales_courier_id ON pos_data.sales (courier_id) WHERE courier_id IS NOT NULL",
+  // pos_data.sale_items (invoice details, My Orders items, profit reports)
+  "CREATE INDEX IF NOT EXISTS idx_sale_items_sale_id ON pos_data.sale_items (sale_id)",
+  "CREATE INDEX IF NOT EXISTS idx_sale_items_product_id ON pos_data.sale_items (product_id)",
+  // pos_data.customer_payments (customer ledger / statement)
+  "CREATE INDEX IF NOT EXISTS idx_customer_payments_customer_id ON pos_data.customer_payments (customer_id, id DESC)",
+  // pos_data.returns & pos_data.return_items (refund checks & sale return joins)
+  "CREATE INDEX IF NOT EXISTS idx_returns_sale_id ON pos_data.returns (sale_id)",
+  "CREATE INDEX IF NOT EXISTS idx_return_items_return_id ON pos_data.return_items (return_id)",
+  "CREATE INDEX IF NOT EXISTS idx_return_items_sale_item_id ON pos_data.return_items (sale_item_id)",
+  // pos_data.warehouse_batches (warehouse stock & batch lookups)
+  "CREATE INDEX IF NOT EXISTS idx_warehouse_batches_item_id ON pos_data.warehouse_batches (warehouse_item_id)",
+  // pos_data.website_order_alerts (8-second unseen count poll & order sync)
+  "CREATE INDEX IF NOT EXISTS idx_woa_seen_false ON pos_data.website_order_alerts (seen) WHERE seen = false",
+  "CREATE INDEX IF NOT EXISTS idx_woa_dentrust_order_id ON pos_data.website_order_alerts (dentrust_order_id)",
+  // public.products (pos_data.products VIEW join, hidden/section filter)
+  // Note: public.products(barcode) already has indexes in production Supabase
+  "CREATE INDEX IF NOT EXISTS idx_public_products_category_id ON public.products (category_id)",
+  "CREATE INDEX IF NOT EXISTS idx_public_products_section ON public.products (section)",
+];
+
 // The VIEW that makes pos_data.products a transparent window into public.products.
 // Column mapping: product_name=name, sale_price=price, quantity=stock,
 //                 image_url=first element of photos[], category=categories.name,
@@ -914,6 +947,13 @@ async function initDb() {
     //     products in single-DB mode.
     for (const migration of PUBLIC_CUSTOMERS_MIGRATIONS) {
       try { await client.query(migration); } catch (_) {}
+    }
+
+    // 5c. Create performance indexes on core POS & website tables (idempotent)
+    for (const idxSql of CORE_INDEXES) {
+      try { await client.query(idxSql); } catch (idxErr) {
+        console.warn('[initDb] Index notice:', idxErr.message);
+      }
     }
 
     // 6. Create pos_data.products VIEW + INSTEAD OF triggers
