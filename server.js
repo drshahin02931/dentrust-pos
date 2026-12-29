@@ -41,6 +41,19 @@ const {
   registerInstallmentRoutes,
 } = require('./installment-routes');
 const { registerResearchRoutes } = require('./research-routes');
+const {
+  assertProductionTokenSecret,
+  signCustomerToken,
+  verifyCustomerToken,
+  requireCustomerAuth,
+  getClientIp,
+  normalizeIdentifierKey,
+  checkLoginRateLimit,
+  recordLoginAttempt,
+  startLoginAttemptsCleanupJob,
+  issueRecoveryCode,
+  consumeRecoveryCode,
+} = require('./customer-auth');
 
 const BASE = (process.env.BASE_PATH || '').replace(/\/$/, '');
 const PORT = parseInt(process.env.PORT || '5000', 10);
@@ -154,6 +167,7 @@ const OPEN_API = [
   '/api/push/unsubscribe',
   '/api/customer/register',
   '/api/customer/login',
+  '/api/customer/confirm-reset',
   '/api/customer/profile',
   '/api/research',
   '/api/clinical-hub',
@@ -3616,8 +3630,11 @@ app.post(`${BASE}/api/customer/register`, async (req, res) => {
     // Registration is recorded in customers & customer_audit_logs; NOT in website_order_alerts (which is strictly for actual store purchases!)
 
 
+    const token = signCustomerToken(ins.id);
     res.status(201).json({
       ok: true,
+      ...(token ? { token } : {}),
+      must_change_password: false,
       customer: {
         id: ins.id,
         customer_code: customerCode,
@@ -3643,7 +3660,21 @@ app.post(`${BASE}/api/customer/login`, async (req, res) => {
   if (!password) return res.status(400).json({ error: 'يرجى إدخال كلمة المرور' });
 
   const idTrimmed = identifier.trim();
+  const clientIp = getClientIp(req);
+  const identKey = normalizeIdentifierKey(idTrimmed);
   try {
+    const rate = await checkLoginRateLimit(posDb, clientIp, identKey);
+    if (rate.blocked) {
+      res.set('Retry-After', String(rate.retryAfterSeconds));
+      const waitMsg = rate.retryAfterSeconds < 60
+        ? `${rate.retryAfterSeconds} ثانية`
+        : `${Math.max(1, Math.ceil(rate.retryAfterSeconds / 60))} دقيقة`;
+      return res.status(429).json({
+        error: `تم تجاوز عدد محاولات تسجيل الدخول الفاشلة. يرجى المحاولة مرة أخرى بعد ${waitMsg}.`,
+        retry_after_seconds: rate.retryAfterSeconds,
+      });
+    }
+
     const { rows: [customer] } = await posDb.query(
       `SELECT * FROM customers 
        WHERE LOWER(customer_code) = LOWER($1) 
@@ -3654,6 +3685,7 @@ app.post(`${BASE}/api/customer/login`, async (req, res) => {
     );
 
     if (!customer) {
+      await recordLoginAttempt(posDb, clientIp, identKey, false);
       return res.status(404).json({ error: 'لم يتم العثور على حساب بهذا الرقم أو الكود' });
     }
 
@@ -3668,16 +3700,22 @@ app.post(`${BASE}/api/customer/login`, async (req, res) => {
     }
 
     if (!isValid) {
+      await recordLoginAttempt(posDb, clientIp, identKey, false);
       return res.status(401).json({ error: 'كلمة المرور غير صحيحة. يمكنك استعادة كلمة المرور عبر واتساب خدمة العملاء.' });
     }
 
+    await recordLoginAttempt(posDb, clientIp, identKey, true);
     const addrs = normalizeEgyptianAddresses(customer.addresses, customer.address);
     const ptsState = await enforceCustomerPointsExpiry(posDb, customer.id);
 
     const custCode = customer.customer_code || customer.barcode || String(100000 + customer.id);
+    const token = signCustomerToken(customer.id);
+    const mustChangePassword = (!stored || stored === '1234567');
 
     res.json({
       ok: true,
+      ...(token ? { token } : {}),
+      must_change_password: mustChangePassword,
       customer: {
         id: customer.id,
         customer_code: custCode,
@@ -3696,6 +3734,79 @@ app.post(`${BASE}/api/customer/login`, async (req, res) => {
   } catch (err) {
     console.error('[Customer Login Error]:', err);
     res.status(500).json({ error: err.message || 'خطأ داخلي في الخادم' });
+  }
+});
+
+// Admin-only: issue a single-use, 30-min TTL recovery code (shown once to manager, never logged)
+app.post(`${BASE}/api/admin/customer/:cid/issue-reset-code`, async (req, res) => {
+  if (!req.session?.user_id || !isMgr(req)) {
+    return res.status(403).json({ error: 'غير مصرح — للمدير فقط' });
+  }
+  const cid = parseInt(req.params.cid, 10);
+  if (!cid) return res.status(400).json({ error: 'معرف العميل غير صالح' });
+  try {
+    const { rows: [customer] } = await posDb.query('SELECT id, name, phone FROM customers WHERE id = $1', [cid]);
+    if (!customer) return res.status(404).json({ error: 'العميل غير موجود' });
+    const issued = await issueRecoveryCode(posDb, customer.id, req.session.user_id);
+    res.set('Cache-Control', 'no-store');
+    return res.json({
+      ok: true,
+      customer_id: customer.id,
+      customer_name: customer.name,
+      recovery_code: issued.code,
+      expires_at: issued.expires_at,
+      ttl_minutes: issued.ttl_minutes,
+      single_use: true,
+    });
+  } catch (err) {
+    console.error('[Issue Reset Code Error]:', err.message);
+    return res.status(500).json({ error: 'خطأ داخلي في الخادم' });
+  }
+});
+
+// Customer-facing: confirm single-use recovery code & set a new password (code never echoed in response or logs)
+app.post(`${BASE}/api/customer/confirm-reset`, async (req, res) => {
+  const { identifier, code, new_password } = req.body || {};
+  if (!identifier || !String(identifier).trim()) return res.status(400).json({ error: 'يرجى إدخال رقم الهاتف أو كود العميل' });
+  if (!code || !String(code).trim()) return res.status(400).json({ error: 'يرجى إدخال كود الاستعادة' });
+  if (!new_password || String(new_password).length < 6) {
+    return res.status(400).json({ error: 'كلمة المرور الجديدة يجب أن تكون 6 أحرف أو أرقام على الأقل' });
+  }
+  const idTrimmed = String(identifier).trim();
+  const clientIp = getClientIp(req);
+  const identKey = `reset:${normalizeIdentifierKey(idTrimmed)}`;
+  try {
+    const rate = await checkLoginRateLimit(posDb, clientIp, identKey);
+    if (rate.blocked) {
+      res.set('Retry-After', String(rate.retryAfterSeconds));
+      const waitMsg = rate.retryAfterSeconds < 60
+        ? `${rate.retryAfterSeconds} ثانية`
+        : `${Math.max(1, Math.ceil(rate.retryAfterSeconds / 60))} دقيقة`;
+      return res.status(429).json({
+        error: `تم تجاوز عدد محاولات الاستعادة الفاشلة. يرجى المحاولة مرة أخرى بعد ${waitMsg}.`,
+        retry_after_seconds: rate.retryAfterSeconds,
+      });
+    }
+    const { rows: [customer] } = await posDb.query(
+      `SELECT id FROM customers WHERE LOWER(customer_code) = LOWER($1) OR phone = $1 OR extra_phones LIKE $2 LIMIT 1`,
+      [idTrimmed, `%${idTrimmed}%`]
+    );
+    if (!customer) {
+      await recordLoginAttempt(posDb, clientIp, identKey, false);
+      return res.status(400).json({ error: 'كود الاستعادة غير صالح أو منتهي الصلاحية' });
+    }
+    const check = await consumeRecoveryCode(posDb, customer.id, String(code).trim());
+    if (!check.ok) {
+      await recordLoginAttempt(posDb, clientIp, identKey, false);
+      return res.status(400).json({ error: check.error });
+    }
+    const newHash = await hashPassword(String(new_password));
+    await posDb.query('UPDATE customers SET password_hash = $1 WHERE id = $2', [newHash, customer.id]);
+    await recordLoginAttempt(posDb, clientIp, identKey, true);
+    return res.json({ ok: true, message: 'تم تحديث كلمة المرور بنجاح. يمكنك تسجيل الدخول الآن.' });
+  } catch (err) {
+    console.error('[Confirm Reset Error]:', err.message);
+    return res.status(500).json({ error: 'خطأ داخلي في الخادم' });
   }
 });
 
@@ -15442,12 +15553,19 @@ async function main() {
     console.error('FATAL: SESSION_SECRET environment variable is not set. Set it before running in production.');
     process.exit(1);
   }
+  try {
+    assertProductionTokenSecret();
+  } catch (secErr) {
+    console.error(secErr.message);
+    process.exit(1);
+  }
   if (!process.env.DATABASE_URL) {
     console.error('FATAL: DATABASE_URL environment variable is not set.');
     process.exit(1);
   }
   try {
     await initDb();
+    startLoginAttemptsCleanupJob(posDb);
     // Keep RLS settings managed in Supabase — never disable RLS from startup code.
 
     // [SECURITY] إنهاء وطرد كافة الجلسات النشطة من قاعدة البيانات فور بدء التشغيل (في الإنتاج فقط)

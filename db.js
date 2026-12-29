@@ -342,6 +342,23 @@ const PG_SCHEMA_SQL = `
     push_subscription JSONB,
     created_at TIMESTAMPTZ DEFAULT NOW()
   );
+  CREATE TABLE IF NOT EXISTS customer_login_attempts (
+    id SERIAL PRIMARY KEY,
+    ip_address TEXT NOT NULL,
+    identifier_key TEXT NOT NULL,
+    success BOOLEAN NOT NULL DEFAULT FALSE,
+    attempted_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  );
+  CREATE TABLE IF NOT EXISTS customer_password_resets (
+    id SERIAL PRIMARY KEY,
+    customer_id INTEGER NOT NULL REFERENCES customers(id) ON DELETE CASCADE,
+    code_hash TEXT NOT NULL,
+    expires_at TIMESTAMPTZ NOT NULL,
+    used_at TIMESTAMPTZ,
+    attempts INTEGER NOT NULL DEFAULT 0,
+    issued_by INTEGER,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  );
 `;
 
 const MIGRATIONS = [
@@ -649,6 +666,10 @@ const CORE_INDEXES = [
   // Note: public.products(barcode) already has indexes in production Supabase
   "CREATE INDEX IF NOT EXISTS idx_public_products_category_id ON public.products (category_id)",
   "CREATE INDEX IF NOT EXISTS idx_public_products_section ON public.products (section)",
+  // pos_data.customer_login_attempts & customer_password_resets (Step 1 customer auth)
+  "CREATE INDEX IF NOT EXISTS idx_cla_ip_time ON pos_data.customer_login_attempts (ip_address, attempted_at DESC)",
+  "CREATE INDEX IF NOT EXISTS idx_cla_ident_time ON pos_data.customer_login_attempts (identifier_key, attempted_at DESC)",
+  "CREATE INDEX IF NOT EXISTS idx_cpr_customer_active ON pos_data.customer_password_resets (customer_id, created_at DESC) WHERE used_at IS NULL",
 ];
 
 // The VIEW that makes pos_data.products a transparent window into public.products.
