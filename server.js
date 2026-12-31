@@ -54,6 +54,7 @@ const {
   issueRecoveryCode,
   consumeRecoveryCode,
 } = require('./customer-auth');
+const { registerWebsiteCheckoutRoutes } = require('./website-checkout');
 
 const BASE = (process.env.BASE_PATH || '').replace(/\/$/, '');
 const PORT = parseInt(process.env.PORT || '5000', 10);
@@ -187,6 +188,8 @@ const OPEN_API = [
   '/api/reviews/notify',
   '/api/website-registrations/count',
   '/api/cart/validate-stock',
+  '/api/website/checkout',
+  '/api/website/orders/',
   '/api/clinic',
   '/api/session/kill-all',
   '/api/export/excel',
@@ -9490,16 +9493,14 @@ app.post(`${BASE}/api/cart/validate-stock`, async (req, res) => {
   }
 });
 
-app.post(`${BASE}/api/sync/order-placed`, async (req, res) => {
-  const d = req.body;
-  try {
+async function processOrderPlacedSync(d) {
     if (d.dentrust_order_id) {
       const { rows: [existingSale] } = await posDb.query(
         'SELECT id FROM sales WHERE dentrust_order_id::text = $1 LIMIT 1',
         [String(d.dentrust_order_id)]
       ).catch(() => ({ rows: [] }));
       if (existingSale) {
-        return res.json({ ok: true, sale_id: existingSale.id, duplicate: true });
+        return { ok: true, sale_id: existingSale.id, duplicate: true };
       }
     }
     // 🔔 Insert alert for POS staff
@@ -9668,7 +9669,7 @@ app.post(`${BASE}/api/sync/order-placed`, async (req, res) => {
     if (deductedProdIds.length > 0) syncProductsNow(deductedProdIds.map(d => d.pid)).catch(() => {});
 
     // 💎 Loyalty Points for Online Orders (auto-credited immediately: 1pt / 100 EGP regular, 2pts VIP, non-wholesale & no delivery & no promo)
-    const isCreditOrder = (d.payment_method === 'credit' || req.body?.payment_method === 'credit');
+    const isCreditOrder = (d.payment_method === 'credit');
     if (customerId && !isCreditOrder) {
       try {
         const { rows: [cRow] } = await posDb.query('SELECT is_vip, phone FROM customers WHERE id=$1', [customerId]);
@@ -9720,8 +9721,22 @@ app.post(`${BASE}/api/sync/order-placed`, async (req, res) => {
 
     // Flask: online orders do NOT increment customer debt on order-placed;
     // debt tracking is handled separately via confirm-online-order / credit payments.
-    res.json({ ok: true, sale_id: saleId, deducted, customer_id: customerId });
+    return { ok: true, sale_id: saleId, deducted, customer_id: customerId };
+}
+
+app.post(`${BASE}/api/sync/order-placed`, async (req, res) => {
+  try {
+    const result = await processOrderPlacedSync(req.body || {});
+    res.json(result);
   } catch (err) { res.status(500).json({ error: 'خطأ داخلي' }); }
+});
+
+registerWebsiteCheckoutRoutes(app, {
+  BASE,
+  posDb,
+  dentrustDb,
+  webCors,
+  processOrderPlacedSync,
 });
 
 // Flask-equivalent payment method normalization for online orders
