@@ -55,6 +55,7 @@ const {
   consumeRecoveryCode,
 } = require('./customer-auth');
 const { registerWebsiteCheckoutRoutes } = require('./website-checkout');
+const { registerGoogleAuthRoutes } = require('./google-auth');
 
 const BASE = (process.env.BASE_PATH || '').replace(/\/$/, '');
 const PORT = parseInt(process.env.PORT || '5000', 10);
@@ -169,6 +170,7 @@ const OPEN_API = [
   '/api/push/unsubscribe',
   '/api/customer/register',
   '/api/customer/login',
+  '/api/customer/google-auth',
   '/api/customer/confirm-reset',
   '/api/customer/profile',
   '/api/customer/orders',
@@ -9718,6 +9720,14 @@ registerWebsiteCheckoutRoutes(app, {
   dentrustDb,
   webCors,
   processOrderPlacedSync,
+});
+
+registerGoogleAuthRoutes(app, {
+  BASE,
+  posDb,
+  webCors,
+  normalizeEgyptianAddresses,
+  enforceCustomerPointsExpiry,
 });
 
 // Flask-equivalent payment method normalization for online orders
