@@ -1,6 +1,6 @@
 'use strict';
 const crypto = require('crypto');
-const { getTokenSecret, verifyCustomerToken } = require('./customer-auth');
+const { getTokenSecret, verifyCustomerToken, requireCustomerAuth } = require('./customer-auth');
 
 const ORDER_TOKEN_TTL_SECONDS = 30 * 24 * 3600; // 30 days for receipt viewing
 
@@ -259,6 +259,7 @@ function registerWebsiteCheckoutRoutes(app, deps) {
 
   app.options(`${BASE}/api/website/checkout`, webCors);
   app.options(`${BASE}/api/website/orders/:id`, webCors);
+  app.options(`${BASE}/api/website/my-orders`, webCors);
 
   // POST /api/website/checkout — Authoritative server-side checkout
   app.post(`${BASE}/api/website/checkout`, webCors, async (req, res) => {
@@ -625,6 +626,74 @@ function registerWebsiteCheckoutRoutes(app, deps) {
     } catch (err) {
       console.error('[GET /api/website/orders/:id Error]:', err);
       return res.status(500).json({ error: 'تعذر تحميل تفاصيل الطلب' });
+    }
+  });
+
+  // GET /api/website/my-orders — Authenticated customer's own website orders (replaces direct Supabase public.orders read)
+  app.get(`${BASE}/api/website/my-orders`, webCors, requireCustomerAuth, async (req, res) => {
+    try {
+      const { rows: [cust] } = await posDb.query(
+        'SELECT id, phone, extra_phones FROM customers WHERE id=$1 LIMIT 1',
+        [req.authCustomerId]
+      );
+      if (!cust) return res.status(404).json({ error: 'الحساب غير موجود' });
+
+      const phones = [cust.phone, ...(String(cust.extra_phones || '').split(','))]
+        .map((p) => normalizePhoneDigits(p))
+        .filter((p) => p.length >= 10)
+        .map((p) => p.slice(-10));
+      const uniqueSuffixes = Array.from(new Set(phones));
+      if (uniqueSuffixes.length === 0) return res.json([]);
+
+      const { rows: orders } = await dentrustDb.query(
+        `SELECT * FROM public.orders
+         WHERE RIGHT(regexp_replace(COALESCE(phone, ''), '\\D', '', 'g'), 10) = ANY($1::text[])
+         ORDER BY created_at DESC
+         LIMIT 25`,
+        [uniqueSuffixes]
+      );
+      if (orders.length === 0) return res.json([]);
+
+      const orderIds = orders.map((o) => Number(o.id)).filter(Boolean);
+      const { rows: allItems } = await dentrustDb.query(
+        `SELECT order_id, product_id, product_name, quantity, unit_price, selected_option
+         FROM public.order_items
+         WHERE order_id = ANY($1::int[])
+         ORDER BY id ASC`,
+        [orderIds]
+      );
+      const itemsByOrder = new Map();
+      for (const it of allItems) {
+        const oid = Number(it.order_id);
+        if (!itemsByOrder.has(oid)) itemsByOrder.set(oid, []);
+        itemsByOrder.get(oid).push({
+          productId: Number(it.product_id),
+          productName: it.product_name || '',
+          quantity: Number(it.quantity || 1),
+          unitPrice: Number(it.unit_price || 0),
+          selectedOption: it.selected_option || undefined,
+        });
+      }
+
+      return res.json(
+        orders.map((o) => ({
+          id: o.id,
+          customerName: o.customer_name || '',
+          phone: o.phone || '',
+          city: o.city || '',
+          region: o.region || '',
+          street: o.street || '',
+          items: itemsByOrder.get(Number(o.id)) || [],
+          totalPrice: Number(o.total_price || 0),
+          shippingFee: Number(o.shipping_fee || 0),
+          paymentMethod: o.payment_method || 'cod',
+          status: o.status || 'pending',
+          createdAt: o.created_at || new Date().toISOString(),
+        }))
+      );
+    } catch (err) {
+      console.error('[GET /api/website/my-orders Error]:', err);
+      return res.status(500).json({ error: 'تعذر تحميل طلباتك' });
     }
   });
 }
