@@ -1,0 +1,439 @@
+'use strict';
+const crypto = require('crypto');
+const { verifyCustomerToken, requireCustomerAuth } = require('./customer-auth');
+
+// ── 1. Idempotent Non-Destructive Schema (Multi-Tenant Clinic OS Foundation) ──
+async function ensureClinicFoundationSchema(posDb) {
+  const stmts = [
+    `CREATE TABLE IF NOT EXISTS clinics (
+      id SERIAL PRIMARY KEY,
+      owner_customer_id INTEGER NOT NULL,
+      name TEXT NOT NULL,
+      slug TEXT UNIQUE,
+      phone TEXT DEFAULT '',
+      logo_url TEXT DEFAULT '',
+      plan_tier TEXT NOT NULL DEFAULT 'basic',
+      plan_override_tier TEXT,
+      plan_override_until TIMESTAMPTZ,
+      is_verified BOOLEAN NOT NULL DEFAULT FALSE,
+      is_featured BOOLEAN NOT NULL DEFAULT FALSE,
+      deposit_amount NUMERIC(10,2) NOT NULL DEFAULT 0,
+      cancel_window_hours INTEGER NOT NULL DEFAULT 6,
+      is_active BOOLEAN NOT NULL DEFAULT TRUE,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )`,
+    `CREATE TABLE IF NOT EXISTS clinic_branches (
+      id SERIAL PRIMARY KEY,
+      clinic_id INTEGER NOT NULL REFERENCES clinics(id) ON DELETE CASCADE,
+      name TEXT NOT NULL,
+      address TEXT DEFAULT '',
+      city TEXT DEFAULT '',
+      phone TEXT DEFAULT '',
+      lat NUMERIC,
+      lng NUMERIC,
+      is_primary BOOLEAN NOT NULL DEFAULT FALSE,
+      is_active BOOLEAN NOT NULL DEFAULT TRUE,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )`,
+    `CREATE TABLE IF NOT EXISTS clinic_units (
+      id SERIAL PRIMARY KEY,
+      clinic_id INTEGER NOT NULL REFERENCES clinics(id) ON DELETE CASCADE,
+      branch_id INTEGER NOT NULL REFERENCES clinic_branches(id) ON DELETE CASCADE,
+      name TEXT NOT NULL,
+      is_active BOOLEAN NOT NULL DEFAULT TRUE,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )`,
+    `CREATE TABLE IF NOT EXISTS clinic_memberships (
+      id SERIAL PRIMARY KEY,
+      clinic_id INTEGER NOT NULL REFERENCES clinics(id) ON DELETE CASCADE,
+      customer_id INTEGER,
+      staff_username TEXT UNIQUE,
+      staff_password_hash TEXT,
+      display_name TEXT NOT NULL DEFAULT '',
+      phone TEXT DEFAULT '',
+      role TEXT NOT NULL,
+      title TEXT DEFAULT '',
+      permissions JSONB NOT NULL DEFAULT '{}'::jsonb,
+      branch_id INTEGER REFERENCES clinic_branches(id) ON DELETE SET NULL,
+      commission_pct NUMERIC(5,2),
+      commission_mode TEXT DEFAULT 'gross',
+      monthly_salary NUMERIC(10,2) DEFAULT 0,
+      work_schedule JSONB NOT NULL DEFAULT '{}'::jsonb,
+      invite_status TEXT NOT NULL DEFAULT 'active',
+      token_version INTEGER NOT NULL DEFAULT 1,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )`,
+    `CREATE TABLE IF NOT EXISTS clinic_audit_logs (
+      id SERIAL PRIMARY KEY,
+      clinic_id INTEGER NOT NULL REFERENCES clinics(id) ON DELETE CASCADE,
+      actor_membership_id INTEGER,
+      actor_name TEXT NOT NULL DEFAULT '',
+      actor_role TEXT NOT NULL DEFAULT '',
+      action_type TEXT NOT NULL,
+      entity_type TEXT NOT NULL,
+      entity_id TEXT,
+      before_data JSONB,
+      after_data JSONB,
+      reason TEXT DEFAULT '',
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )`,
+    `CREATE TABLE IF NOT EXISTS privacy_consents (
+      id SERIAL PRIMARY KEY,
+      subject_type TEXT NOT NULL,
+      subject_id INTEGER NOT NULL,
+      policy_version TEXT NOT NULL DEFAULT 'v1.0',
+      accepted_ip TEXT DEFAULT '',
+      accepted_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )`,
+    `CREATE INDEX IF NOT EXISTS idx_clinics_owner ON clinics(owner_customer_id)`,
+    `CREATE INDEX IF NOT EXISTS idx_clinic_branches_clinic ON clinic_branches(clinic_id)`,
+    `CREATE INDEX IF NOT EXISTS idx_clinic_units_clinic_branch ON clinic_units(clinic_id, branch_id)`,
+    `CREATE INDEX IF NOT EXISTS idx_clinic_memberships_clinic ON clinic_memberships(clinic_id)`,
+    `CREATE INDEX IF NOT EXISTS idx_clinic_memberships_customer ON clinic_memberships(customer_id) WHERE customer_id IS NOT NULL`,
+    `CREATE INDEX IF NOT EXISTS idx_clinic_audit_logs_clinic_date ON clinic_audit_logs(clinic_id, created_at DESC)`,
+    `CREATE INDEX IF NOT EXISTS idx_privacy_consents_subject ON privacy_consents(subject_type, subject_id)`,
+  ];
+
+  for (const sql of stmts) {
+    await posDb.query(sql);
+  }
+}
+
+// ── 2. Tenant-Scoped In-Memory TTL Cache (Strict clinic_id Key Isolation) ─────
+class TenantCache {
+  constructor(defaultTtlMs = 60_000) {
+    this.defaultTtlMs = defaultTtlMs;
+    this.store = new Map();
+  }
+
+  _key(clinicId, key) {
+    const cid = parseInt(clinicId, 10);
+    if (!Number.isInteger(cid) || cid <= 0) {
+      throw new Error('TenantCache requires a positive integer clinicId');
+    }
+    return `clinic:${cid}:${String(key)}`;
+  }
+
+  get(clinicId, key) {
+    const fullKey = this._key(clinicId, key);
+    const entry = this.store.get(fullKey);
+    if (!entry) return undefined;
+    if (Date.now() >= entry.expiresAt) {
+      this.store.delete(fullKey);
+      return undefined;
+    }
+    return entry.value;
+  }
+
+  set(clinicId, key, value, ttlMs = this.defaultTtlMs) {
+    const fullKey = this._key(clinicId, key);
+    this.store.set(fullKey, { value, expiresAt: Date.now() + ttlMs });
+  }
+
+  invalidateClinic(clinicId) {
+    const cid = parseInt(clinicId, 10);
+    if (!Number.isInteger(cid) || cid <= 0) return;
+    const prefix = `clinic:${cid}:`;
+    for (const k of this.store.keys()) {
+      if (k.startsWith(prefix)) this.store.delete(k);
+    }
+  }
+}
+
+// ── 3. Signed File URLs Bound to clinic_id + storagePath + expiry ────────────
+function getFileSignSecret() {
+  const s = (process.env.CLINIC_FILE_SECRET || process.env.CUSTOMER_TOKEN_SECRET || '').trim();
+  return s.length >= 32 ? s : null;
+}
+
+function signClinicFileToken(clinicId, storagePath, ttlSeconds = 300) {
+  const secret = getFileSignSecret();
+  const cid = parseInt(clinicId, 10);
+  if (!secret || !Number.isInteger(cid) || cid <= 0 || !storagePath) return null;
+  const exp = Math.floor(Date.now() / 1000) + Math.max(10, parseInt(ttlSeconds, 10) || 300);
+  const payload = Buffer.from(JSON.stringify({ cid, p: String(storagePath), exp })).toString('base64url');
+  const sig = crypto.createHmac('sha256', secret).update(`clinic-file:${payload}`).digest('base64url');
+  return `${payload}.${sig}`;
+}
+
+function verifyClinicFileToken(token, expectedClinicId, expectedPath = null) {
+  const secret = getFileSignSecret();
+  if (!secret || !token || typeof token !== 'string') return null;
+  const parts = token.split('.');
+  if (parts.length !== 2) return null;
+  const [payload, sig] = parts;
+  const expectedSig = crypto.createHmac('sha256', secret).update(`clinic-file:${payload}`).digest('base64url');
+  const a = Buffer.from(sig);
+  const b = Buffer.from(expectedSig);
+  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return null;
+  try {
+    const data = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
+    const now = Math.floor(Date.now() / 1000);
+    if (!data.exp || data.exp <= now) return null;
+    if (expectedClinicId != null && Number(data.cid) !== Number(expectedClinicId)) return null;
+    if (expectedPath != null && String(data.p) !== String(expectedPath)) return null;
+    return data;
+  } catch (_) {
+    return null;
+  }
+}
+
+// ── 4. Secret Clinic Audit Log Helper ────────────────────────────────────────
+async function recordClinicAudit(dbOrClient, {
+  clinicId,
+  actorMembershipId = null,
+  actorName = '',
+  actorRole = '',
+  actionType,
+  entityType,
+  entityId = null,
+  beforeData = null,
+  afterData = null,
+  reason = '',
+}) {
+  await dbOrClient.query(
+    `INSERT INTO clinic_audit_logs
+       (clinic_id, actor_membership_id, actor_name, actor_role, action_type, entity_type, entity_id, before_data, after_data, reason)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`,
+    [
+      clinicId,
+      actorMembershipId,
+      String(actorName || ''),
+      String(actorRole || ''),
+      String(actionType),
+      String(entityType),
+      entityId != null ? String(entityId) : null,
+      beforeData ? JSON.stringify(beforeData) : null,
+      afterData ? JSON.stringify(afterData) : null,
+      String(reason || ''),
+    ]
+  );
+}
+
+// ── 5. Server-Derived Tenant Guard Middleware ────────────────────────────────
+// NEVER trusts req.body.clinic_id / req.query.clinic_id without verifying an
+// active membership row for the authenticated principal in clinic_memberships.
+function createTenantGuard(posDb, { requiredRoles = null, requiredPerm = null } = {}) {
+  return async function tenantGuard(req, res, next) {
+    try {
+      const authHeader = String(req.headers.authorization || '');
+      const bearer = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+      const payload = bearer ? verifyCustomerToken(bearer) : null;
+      if (!payload || !payload.cid) {
+        return res.status(401).json({ error: 'يرجى تسجيل الدخول أولاً' });
+      }
+
+      const requestedClinicRaw =
+        req.headers['x-clinic-id'] ??
+        req.params?.clinicId ??
+        req.query?.clinic_id ??
+        req.body?.clinic_id ??
+        null;
+      const requestedClinicId = requestedClinicRaw != null && String(requestedClinicRaw).trim() !== ''
+        ? parseInt(requestedClinicRaw, 10)
+        : null;
+
+      if (requestedClinicRaw != null && String(requestedClinicRaw).trim() !== '' && (!Number.isInteger(requestedClinicId) || requestedClinicId <= 0)) {
+        return res.status(400).json({ error: 'معرف العيادة غير صالح' });
+      }
+
+      const { rows: memberships } = await posDb.query(
+        `SELECT m.*, c.name AS clinic_name, c.plan_tier, c.plan_override_tier, c.plan_override_until, c.is_active AS clinic_active
+         FROM clinic_memberships m
+         JOIN clinics c ON c.id = m.clinic_id
+         WHERE m.customer_id = $1
+           AND m.invite_status = 'active'
+           AND c.is_active = TRUE
+         ORDER BY CASE WHEN m.role = 'owner' THEN 0 ELSE 1 END, m.id ASC`,
+        [payload.cid]
+      );
+
+      if (!memberships.length) {
+        return res.status(403).json({ error: 'لا توجد عيادة مفعّلة مرتبطة بحسابك' });
+      }
+
+      let activeMembership = null;
+      if (requestedClinicId !== null) {
+        activeMembership = memberships.find((m) => Number(m.clinic_id) === requestedClinicId) || null;
+        if (!activeMembership) {
+          return res.status(403).json({ error: 'غير مصرح لك بالوصول إلى بيانات هذه العيادة' });
+        }
+      } else {
+        activeMembership = memberships[0];
+      }
+
+      if (Array.isArray(requiredRoles) && requiredRoles.length > 0) {
+        if (!requiredRoles.includes(activeMembership.role)) {
+          return res.status(403).json({ error: 'هذه الصلاحية متاحة لمالك أو مدير العيادة فقط' });
+        }
+      }
+
+      const perms = activeMembership.permissions && typeof activeMembership.permissions === 'object'
+        ? activeMembership.permissions
+        : {};
+      if (requiredPerm && activeMembership.role !== 'owner' && activeMembership.role !== 'manager') {
+        if (!perms[requiredPerm]) {
+          return res.status(403).json({ error: 'ليس لديك صلاحية تنفيذ هذا الإجراء داخل العيادة' });
+        }
+      }
+
+      req.clinicContext = {
+        clinicId: Number(activeMembership.clinic_id),
+        clinicName: activeMembership.clinic_name,
+        membershipId: Number(activeMembership.id),
+        customerId: Number(payload.cid),
+        role: activeMembership.role,
+        displayName: activeMembership.display_name,
+        permissions: perms,
+        branchId: activeMembership.branch_id ? Number(activeMembership.branch_id) : null,
+        isOwner: activeMembership.role === 'owner',
+        isManager: activeMembership.role === 'owner' || activeMembership.role === 'manager',
+      };
+      return next();
+    } catch (err) {
+      console.error('[TenantGuard Error]:', err.message);
+      return res.status(500).json({ error: 'تعذر التحقق من صلاحية العيادة' });
+    }
+  };
+}
+
+// ── 6. Phase 0 Foundation Routes (/api/clinic/v2/*) ──────────────────────────
+function registerClinicFoundationRoutes(app, { posDb, BASE = '', webCors }) {
+  const clinicCache = new TenantCache(60_000);
+  const guardAny = createTenantGuard(posDb);
+  const guardOwnerOrMgr = createTenantGuard(posDb, { requiredRoles: ['owner', 'manager'] });
+
+  // List active clinics & pending invites for the authenticated doctor
+  app.get([`${BASE}/api/clinic/v2/my-clinics`, '/api/clinic/v2/my-clinics'], webCors, requireCustomerAuth, async (req, res) => {
+    try {
+      const { rows } = await posDb.query(
+        `SELECT m.id AS membership_id, m.clinic_id, m.role, m.title, m.invite_status, m.commission_pct, m.commission_mode,
+                c.name AS clinic_name, c.phone AS clinic_phone, c.plan_tier, c.is_verified, c.is_featured
+         FROM clinic_memberships m
+         JOIN clinics c ON c.id = m.clinic_id
+         WHERE m.customer_id = $1 AND m.invite_status IN ('active', 'pending') AND c.is_active = TRUE
+         ORDER BY CASE WHEN m.role = 'owner' THEN 0 ELSE 1 END, m.id ASC`,
+        [req.authCustomerId]
+      );
+      return res.json({ ok: true, clinics: rows });
+    } catch (err) {
+      return res.status(500).json({ error: 'تعذر تحميل قائمة العيادات' });
+    }
+  });
+
+  // Create a new clinic (Owner + primary branch + default unit + audit entry)
+  app.post([`${BASE}/api/clinic/v2/clinics`, '/api/clinic/v2/clinics'], webCors, requireCustomerAuth, async (req, res) => {
+    const name = String(req.body?.name || '').trim();
+    const phone = String(req.body?.phone || '').trim();
+    const branchName = String(req.body?.branch_name || 'الفرع الرئيسي').trim();
+    const address = String(req.body?.address || '').trim();
+    const city = String(req.body?.city || '').trim();
+    if (!name || name.length < 2) {
+      return res.status(400).json({ error: 'يرجى إدخال اسم العيادة أو المركز' });
+    }
+
+    const client = await posDb.connect();
+    try {
+      await client.query('BEGIN');
+      const { rows: [cust] } = await client.query('SELECT id, name, phone FROM customers WHERE id = $1', [req.authCustomerId]);
+      if (!cust) {
+        await client.query('ROLLBACK');
+        return res.status(401).json({ error: 'حساب الطبيب غير موجود' });
+      }
+      const slug = `clinic-${req.authCustomerId}-${Date.now().toString(36)}`;
+      const { rows: [clinic] } = await client.query(
+        `INSERT INTO clinics (owner_customer_id, name, slug, phone)
+         VALUES ($1, $2, $3, $4)
+         RETURNING *`,
+        [req.authCustomerId, name, slug, phone || cust.phone || '']
+      );
+      const { rows: [branch] } = await client.query(
+        `INSERT INTO clinic_branches (clinic_id, name, address, city, phone, is_primary)
+         VALUES ($1, $2, $3, $4, $5, TRUE)
+         RETURNING *`,
+        [clinic.id, branchName, address, city, phone || cust.phone || '']
+      );
+      const { rows: [unit] } = await client.query(
+        `INSERT INTO clinic_units (clinic_id, branch_id, name)
+         VALUES ($1, $2, 'Unit 1')
+         RETURNING *`,
+        [clinic.id, branch.id]
+      );
+      const { rows: [membership] } = await client.query(
+        `INSERT INTO clinic_memberships (clinic_id, customer_id, display_name, phone, role, title, branch_id, invite_status)
+         VALUES ($1, $2, $3, $4, 'owner', 'مالك العيادة', $5, 'active')
+         RETURNING *`,
+        [clinic.id, req.authCustomerId, cust.name || 'دكتور', cust.phone || '', branch.id]
+      );
+      await recordClinicAudit(client, {
+        clinicId: clinic.id,
+        actorMembershipId: membership.id,
+        actorName: cust.name || 'دكتور',
+        actorRole: 'owner',
+        actionType: 'clinic_created',
+        entityType: 'clinic',
+        entityId: clinic.id,
+        afterData: { name: clinic.name, branch_id: branch.id, unit_id: unit.id },
+      });
+      await client.query('COMMIT');
+      return res.status(201).json({ ok: true, clinic, branch, unit, membership });
+    } catch (err) {
+      await client.query('ROLLBACK').catch(() => {});
+      return res.status(500).json({ error: 'تعذر إنشاء العيادة' });
+    } finally {
+      client.release();
+    }
+  });
+
+  // Get verified tenant context (branches + units + role) — tenant-cached
+  app.get([`${BASE}/api/clinic/v2/context`, '/api/clinic/v2/context'], webCors, guardAny, async (req, res) => {
+    const cid = req.clinicContext.clinicId;
+    try {
+      let details = clinicCache.get(cid, 'details');
+      if (!details) {
+        const [{ rows: [clinic] }, { rows: branches }, { rows: units }] = await Promise.all([
+          posDb.query('SELECT id, name, slug, phone, plan_tier, is_verified, is_featured, deposit_amount, cancel_window_hours FROM clinics WHERE id = $1', [cid]),
+          posDb.query('SELECT * FROM clinic_branches WHERE clinic_id = $1 AND is_active = TRUE ORDER BY is_primary DESC, id ASC', [cid]),
+          posDb.query('SELECT * FROM clinic_units WHERE clinic_id = $1 AND is_active = TRUE ORDER BY branch_id ASC, id ASC', [cid]),
+        ]);
+        details = { clinic, branches, units };
+        clinicCache.set(cid, 'details', details);
+      }
+      return res.json({
+        ok: true,
+        context: req.clinicContext,
+        ...details,
+      });
+    } catch (err) {
+      return res.status(500).json({ error: 'تعذر تحميل بيانات العيادة' });
+    }
+  });
+
+  // Secret Clinic Audit Log — strictly owner/manager of THIS clinic only
+  app.get([`${BASE}/api/clinic/v2/audit-logs`, '/api/clinic/v2/audit-logs'], webCors, guardOwnerOrMgr, async (req, res) => {
+    try {
+      const limit = Math.min(200, Math.max(1, parseInt(req.query.limit || '50', 10) || 50));
+      const { rows } = await posDb.query(
+        `SELECT * FROM clinic_audit_logs WHERE clinic_id = $1 ORDER BY created_at DESC LIMIT $2`,
+        [req.clinicContext.clinicId, limit]
+      );
+      return res.json({ ok: true, clinic_id: req.clinicContext.clinicId, logs: rows });
+    } catch (err) {
+      return res.status(500).json({ error: 'تعذر تحميل سجل الرقابة' });
+    }
+  });
+
+  return { clinicCache };
+}
+
+module.exports = {
+  ensureClinicFoundationSchema,
+  TenantCache,
+  signClinicFileToken,
+  verifyClinicFileToken,
+  recordClinicAudit,
+  createTenantGuard,
+  registerClinicFoundationRoutes,
+};
