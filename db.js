@@ -561,8 +561,8 @@ const MIGRATIONS = [
   "ALTER TABLE sales ADD COLUMN IF NOT EXISTS custody_settled_at TIMESTAMPTZ",
   "ALTER TABLE customers ADD COLUMN IF NOT EXISTS google_sub TEXT",
   "ALTER TABLE customers ADD COLUMN IF NOT EXISTS email TEXT",
+  "ALTER TABLE customers ADD COLUMN IF NOT EXISTS avatar_url TEXT",
   "ALTER TABLE customers ADD COLUMN IF NOT EXISTS clinic_lat NUMERIC",
-  "ALTER TABLE customers ADD COLUMN IF NOT EXISTS clinic_lng NUMERIC",
   "ALTER TABLE customers ADD COLUMN IF NOT EXISTS clinic_lng NUMERIC",
   "ALTER TABLE website_order_alerts ADD COLUMN IF NOT EXISTS clinic_lat NUMERIC",
   "ALTER TABLE website_order_alerts ADD COLUMN IF NOT EXISTS clinic_lng NUMERIC",
@@ -673,6 +673,7 @@ const CORE_INDEXES = [
   "CREATE INDEX IF NOT EXISTS idx_cla_ip_time ON pos_data.customer_login_attempts (ip_address, attempted_at DESC)",
   "CREATE INDEX IF NOT EXISTS idx_cla_ident_time ON pos_data.customer_login_attempts (identifier_key, attempted_at DESC)",
   "CREATE INDEX IF NOT EXISTS idx_cpr_customer_active ON pos_data.customer_password_resets (customer_id, created_at DESC) WHERE used_at IS NULL",
+  "CREATE UNIQUE INDEX IF NOT EXISTS idx_customers_google_sub_unique ON pos_data.customers (google_sub) WHERE google_sub IS NOT NULL",
 ];
 
 // The VIEW that makes pos_data.products a transparent window into public.products.

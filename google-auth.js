@@ -1,6 +1,7 @@
 'use strict';
 const https = require('https');
 const { signCustomerToken } = require('./customer-auth');
+const { hashPassword } = require('./db');
 
 const DEFAULT_GOOGLE_CLIENT_ID =
   '462015245317-i6slqmmagbqr9olmmp9kpumen72p4bqe.apps.googleusercontent.com';
@@ -123,8 +124,14 @@ function registerGoogleAuthRoutes(app, deps) {
         customer = byEmail.rows[0] || null;
       }
 
-      // 2. If found by google_sub or email -> update missing links/location and sign in
+      // 2. If found by google_sub or email -> enforce strict 1-to-1 phone rule!
       if (customer) {
+        const existingPhoneClean = cleanEgyptianPhone(customer.phone || '');
+        if (hasValidPhone && existingPhoneClean && existingPhoneClean !== phoneClean) {
+          return res.status(409).json({
+            error: 'حساب Google هذا مرتبط بالفعل برقم هاتف آخر — لا يمكن تسجيل أكثر من رقم بنفس حساب Google',
+          });
+        }
         const updates = [];
         const vals = [];
         let idx = 1;
@@ -135,6 +142,10 @@ function registerGoogleAuthRoutes(app, deps) {
         if (!customer.email) {
           updates.push(`email = $${idx++}`);
           vals.push(googleProfile.email);
+        }
+        if (!customer.avatar_url && googleProfile.picture) {
+          updates.push(`avatar_url = $${idx++}`);
+          vals.push(googleProfile.picture);
         }
         if (clinicLat != null && clinicLng != null) {
           updates.push(`clinic_lat = $${idx++}`, `clinic_lng = $${idx++}`);
@@ -166,6 +177,7 @@ function registerGoogleAuthRoutes(app, deps) {
             is_vip: !!(customer.is_vip || (customer.customer_code && customer.customer_code.toLowerCase().startsWith('vip'))),
             name: customer.name,
             email: googleProfile.email,
+            avatar_url: customer.avatar_url || googleProfile.picture || null,
             phone: customer.phone,
             extra_phones: customer.extra_phones || '',
             addresses: addrs,
@@ -191,16 +203,25 @@ function registerGoogleAuthRoutes(app, deps) {
         });
       }
 
-      // 4. Check if phone already belongs to an existing POS/website customer -> link without double points
+      // 4. Check if phone already belongs to an existing POS/website customer -> enforce strict 1-to-1 Google link
       const byPhone = await posDb.query(
         'SELECT * FROM customers WHERE phone = $1 LIMIT 1',
         [phoneClean]
       );
       if (byPhone.rows[0]) {
         const existing = byPhone.rows[0];
+        if (existing.google_sub && existing.google_sub !== googleProfile.sub) {
+          return res.status(409).json({
+            error: 'رقم الهاتف هذا مرتبط بالفعل بحساب Google آخر',
+          });
+        }
         const updates = ['google_sub = $1', 'email = $2'];
         const vals = [googleProfile.sub, googleProfile.email];
         let idx = 3;
+        if (!existing.avatar_url && googleProfile.picture) {
+          updates.push(`avatar_url = $${idx++}`);
+          vals.push(googleProfile.picture);
+        }
         if (clinicLat != null && clinicLng != null) {
           updates.push(`clinic_lat = $${idx++}`, `clinic_lng = $${idx++}`);
           vals.push(clinicLat, clinicLng);
@@ -230,6 +251,7 @@ function registerGoogleAuthRoutes(app, deps) {
             is_vip: !!(existing.is_vip || (existing.customer_code && existing.customer_code.toLowerCase().startsWith('vip'))),
             name: existing.name,
             email: googleProfile.email,
+            avatar_url: existing.avatar_url || googleProfile.picture || null,
             phone: existing.phone,
             extra_phones: existing.extra_phones || '',
             addresses: addrs,
@@ -243,25 +265,37 @@ function registerGoogleAuthRoutes(app, deps) {
         });
       }
 
-      // 5. Brand-new doctor -> create customer with 50 welcome points (30-day TTL) + GPS coords
+      // 5. Brand-new doctor -> create customer with 50 welcome points (30-day TTL) + optional password + GPS coords
       const finalName = customName || googleProfile.name;
       const barcode = String(Math.floor(100000 + Math.random() * 900000));
       const initialAddresses = street
-        ? [{ label: 'العيادة الرئيسية', city: city || 'الإسكندرية', region, details: street, is_default: true }]
+        ? [{
+            label: 'العيادة الرئيسية',
+            city: city || 'الإسكندرية',
+            region,
+            details: street,
+            lat: clinicLat,
+            lng: clinicLng,
+            is_default: true,
+          }]
         : [];
       const fullAddressText = [city, region, street].filter(Boolean).join(' - ');
+      const rawPassword = String(body.password || '').trim();
+      const passwordHash = rawPassword.length >= 6 ? await hashPassword(rawPassword) : null;
 
       const { rows: [ins] } = await posDb.query(
         `INSERT INTO customers
-           (name, phone, email, google_sub, customer_code, barcode, city, region, address, addresses,
+           (name, phone, email, google_sub, avatar_url, password_hash, customer_code, barcode, city, region, address, addresses,
             clinic_lat, clinic_lng, points_balance, points_expires_at)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,50, NOW() + INTERVAL '30 days')
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,50, NOW() + INTERVAL '30 days')
          RETURNING id, points_expires_at`,
         [
           finalName,
           phoneClean,
           googleProfile.email,
           googleProfile.sub,
+          googleProfile.picture || null,
+          passwordHash,
           barcode,
           barcode,
           city || '',
@@ -293,6 +327,7 @@ function registerGoogleAuthRoutes(app, deps) {
           is_vip: false,
           name: finalName,
           email: googleProfile.email,
+          avatar_url: googleProfile.picture || null,
           phone: phoneClean,
           extra_phones: '',
           addresses: initialAddresses,

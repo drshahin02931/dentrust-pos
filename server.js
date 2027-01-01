@@ -3879,7 +3879,7 @@ app.post(`${BASE}/api/customer/reset-password-admin`, async (req, res) => {
 });
 
 app.post(`${BASE}/api/customer/update-profile`, webCors, requireCustomerAuth, async (req, res) => {
-  const { new_primary_phone, extra_phones, addresses } = req.body;
+  const { new_primary_phone, extra_phones, addresses, avatar_url } = req.body;
   try {
     const { rows } = await posDb.query('SELECT * FROM customers WHERE id=$1', [req.authCustomerId]);
     const customer = rows[0];
@@ -3913,6 +3913,8 @@ app.post(`${BASE}/api/customer/update-profile`, webCors, requireCustomerAuth, as
     let defCity = customer.city || 'القاهرة';
     let defRegion = customer.region || '';
     let defAddress = customer.address || '';
+    let defLat = customer.clinic_lat ?? null;
+    let defLng = customer.clinic_lng ?? null;
 
     if (addresses !== undefined) {
       updatedAddresses = typeof addresses === 'string' ? addresses : JSON.stringify(addresses);
@@ -3925,14 +3927,29 @@ app.post(`${BASE}/api/customer/update-profile`, webCors, requireCustomerAuth, as
             defCity = def.city || defCity;
             defRegion = def.region || defRegion;
             defAddress = def.address || [def.city, def.region, def.details].filter(Boolean).join(' - ') || defAddress;
+            if (def.lat != null && def.lng != null && Number.isFinite(parseFloat(def.lat)) && Number.isFinite(parseFloat(def.lng))) {
+              defLat = parseFloat(def.lat);
+              defLng = parseFloat(def.lng);
+            }
           }
         }
       } catch (_) {}
     }
 
+    let updatedAvatar = customer.avatar_url || null;
+    if (avatar_url !== undefined) {
+      const av = String(avatar_url || '').trim();
+      if (!av) {
+        updatedAvatar = null;
+      } else if (av.length <= 450000 && (av.startsWith('https://') || av.startsWith('data:image/'))) {
+        updatedAvatar = av;
+        changes.push('تحديث صورة البروفايل');
+      }
+    }
+
     await posDb.query(
-      'UPDATE customers SET phone=$1, extra_phones=$2, addresses=$3, city=$4, region=$5, address=$6 WHERE id=$7',
-      [updatedPrimary, updatedExtra, updatedAddresses, defCity, defRegion, defAddress, customer.id]
+      'UPDATE customers SET phone=$1, extra_phones=$2, addresses=$3, city=$4, region=$5, address=$6, clinic_lat=$7, clinic_lng=$8, avatar_url=$9 WHERE id=$10',
+      [updatedPrimary, updatedExtra, updatedAddresses, defCity, defRegion, defAddress, defLat, defLng, updatedAvatar, customer.id]
     );
 
     const allPhonesStr = [updatedPrimary, updatedExtra].filter(Boolean).join(', ');
@@ -3953,6 +3970,7 @@ app.post(`${BASE}/api/customer/update-profile`, webCors, requireCustomerAuth, as
         id: customer.id,
         customer_code: customer.customer_code || customer.barcode || String(100000 + customer.id),
         name: customer.name,
+        avatar_url: updatedAvatar,
         phone: updatedPrimary,
         extra_phones: updatedExtra,
         addresses: parsedAddrs,
@@ -9493,11 +9511,13 @@ async function processOrderPlacedSync(d) {
       alertItems.reduce((s, i) => s + parseFloat(i.unit_price || 0) * parseInt(i.quantity || 1, 10), 0);
     let insertedAlert = null;
     try {
+      const alertLat = d.clinic_lat != null && !Number.isNaN(parseFloat(d.clinic_lat)) ? parseFloat(d.clinic_lat) : null;
+      const alertLng = d.clinic_lng != null && !Number.isNaN(parseFloat(d.clinic_lng)) ? parseFloat(d.clinic_lng) : null;
       const { rows: [al] } = await posDb.query(
         `INSERT INTO website_order_alerts
            (customer_name, customer_phone, customer_city, customer_address, dentrust_order_id,
-            total_amount, items_count, items_summary, promo_code, discount_amount, delivery_amount)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) RETURNING id`,
+            total_amount, items_count, items_summary, promo_code, discount_amount, delivery_amount, clinic_lat, clinic_lng)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) RETURNING id`,
         [
           d.customer_name || 'عميل',
           d.customer_phone || '',
@@ -9509,7 +9529,9 @@ async function processOrderPlacedSync(d) {
           alertTotal, alertItems.length, alertSummary || '—',
           d.promo_code || null,
           d.discount_amount != null && d.discount_amount !== '' ? parseFloat(d.discount_amount) : null,
-          (d.delivery_amount != null && d.delivery_amount !== '' ? parseFloat(d.delivery_amount) : (d.delivery_fee != null && d.delivery_fee !== '' ? parseFloat(d.delivery_fee) : null))
+          (d.delivery_amount != null && d.delivery_amount !== '' ? parseFloat(d.delivery_amount) : (d.delivery_fee != null && d.delivery_fee !== '' ? parseFloat(d.delivery_fee) : null)),
+          alertLat,
+          alertLng
         ]
       );
       insertedAlert = al;
