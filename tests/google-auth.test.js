@@ -92,6 +92,21 @@ async function main() {
         points_expires_at TIMESTAMPTZ,
         total_debt NUMERIC DEFAULT 0
       );
+      CREATE TABLE store_settings (
+        key TEXT PRIMARY KEY,
+        value TEXT
+      );
+      CREATE TABLE customer_points_ledger (
+        id SERIAL PRIMARY KEY,
+        customer_id INTEGER NOT NULL REFERENCES customers(id) ON DELETE CASCADE,
+        points_earned INTEGER NOT NULL,
+        points_remaining INTEGER NOT NULL,
+        source TEXT NOT NULL DEFAULT 'order',
+        reference_id TEXT,
+        reason TEXT DEFAULT '',
+        expires_at TIMESTAMPTZ NOT NULL,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
       CREATE TABLE customer_audit_logs (
         id SERIAL PRIMARY KEY,
         customer_id INTEGER,

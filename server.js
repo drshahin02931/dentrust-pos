@@ -56,6 +56,12 @@ const {
 } = require('./customer-auth');
 const { registerWebsiteCheckoutRoutes } = require('./website-checkout');
 const { registerGoogleAuthRoutes } = require('./google-auth');
+const {
+  getPointsExpiryDays,
+  reconcileCustomerPoints,
+  grantCustomerPoints,
+  deductCustomerPointsFifo,
+} = require('./loyalty-ledger');
 
 const BASE = (process.env.BASE_PATH || '').replace(/\/$/, '');
 const PORT = parseInt(process.env.PORT || '5000', 10);
@@ -156,8 +162,7 @@ function hasPerm(req, perm) {
 
 const OPEN_PATHS = new Set([`${BASE}/login`, `${BASE}/logout`, `${BASE}/sw.js`, `${BASE}/track-order`, '/track-order']);
 const OPEN_API = [
-  '/api/sync/order-placed', '/api/stats', '/api/sync/confirm-online-order',
-  '/api/sync/upsert-product', '/api/sync/upsert-customer', '/api/settings',
+  '/api/stats', '/api/settings',
   '/api/ai/fashion-chat', '/api/ai/fashion-chat-stream', '/api/ai/fashion-tryon',
   '/api/ai/stylebot', '/api/products',
   '/api/admin/price-tracker',
@@ -2779,14 +2784,12 @@ app.post(`${BASE}/api/sales`, async (req, res) => {
 
     if (customerId && redeemedPts > 0) {
       try {
-        await enforceCustomerPointsExpiry(client, customerId);
-        await client.query(
-          `UPDATE customers
-           SET points_balance = GREATEST(0, COALESCE(points_balance, 0) - $1),
-               points_expires_at = CASE WHEN GREATEST(0, COALESCE(points_balance, 0) - $1) <= 0 THEN NULL ELSE points_expires_at END
-           WHERE id=$2`,
-          [redeemedPts, customerId]
-        );
+        await deductCustomerPointsFifo(client, {
+          customerId,
+          points: redeemedPts,
+          dentrustDb,
+          allowPartial: true,
+        });
         await client.query(
           `INSERT INTO customer_audit_logs (customer_id, customer_code, customer_name, action_type, details, current_phones, user_name)
            VALUES ($1, $2, $3, 'redeem_gift', $4, $5, $6)`,
@@ -3621,17 +3624,24 @@ app.post(`${BASE}/api/customer/register`, async (req, res) => {
     const barcode = await generateUniqueBarcode(posDb);
 
     const { rows: [ins] } = await posDb.query(
-      `INSERT INTO customers (name, phone, password_hash, extra_phones, addresses, source, points_balance, points_expires_at, is_verified, barcode, customer_code)
-       VALUES ($1, $2, $3, $4, $5, 'website', 50, NOW() + INTERVAL '30 days', false, $6, $6)
-       RETURNING id, points_expires_at`,
+      `INSERT INTO customers (name, phone, password_hash, extra_phones, addresses, source, points_balance, is_verified, barcode, customer_code)
+       VALUES ($1, $2, $3, $4, $5, 'website', 0, false, $6, $6)
+       RETURNING id`,
       [name.trim(), cleanPhone, passHash, extraStr, JSON.stringify(initialAddresses), barcode]
     );
 
+    const regPtsState = await grantCustomerPoints(posDb, {
+      customerId: ins.id,
+      points: 50,
+      source: 'registration',
+      reason: 'نقاط ترحيبية للتسجيل في الموقع',
+      dentrustDb,
+    });
     const customerCode = barcode;
 
     await posDb.query(
       `INSERT INTO customer_audit_logs (customer_id, customer_code, customer_name, action_type, details, current_phones, user_name)
-       VALUES ($1, $2, $3, 'registration', 'تسجيل حساب جديد من المتجر الإلكتروني + 50 نقطة ترحيبية هدية (صالحة 30 يوم)', $4, 'الموقع')`,
+       VALUES ($1, $2, $3, 'registration', 'تسجيل حساب جديد من المتجر الإلكتروني + 50 نقطة ترحيبية هدية', $4, 'الموقع')`,
       [ins.id, customerCode, name.trim(), cleanPhone + (extraStr ? `, ${extraStr}` : '')]
     ).catch(() => {});
 
@@ -3651,9 +3661,9 @@ app.post(`${BASE}/api/customer/register`, async (req, res) => {
         phone: cleanPhone,
         extra_phones: extraStr,
         addresses: initialAddresses,
-        points_balance: 50,
-        points_expires_at: ins.points_expires_at || null,
-        points_days_left: 30,
+        points_balance: regPtsState.points_balance,
+        points_expires_at: regPtsState.points_expires_at || null,
+        points_days_left: regPtsState.days_left ?? 180,
         total_debt: 0
       }
     });
@@ -3983,71 +3993,131 @@ app.post(`${BASE}/api/customer/update-profile`, webCors, requireCustomerAuth, as
   }
 });
 
-// POST /api/customer/redeem — Doctor redeems points for clinic gift
+// POST /api/customer/redeem — Authoritative server-side gift redemption (DB points_cost + stock deduction + movement log in 1 TX)
 app.post([`${BASE}/api/customer/redeem`, '/api/customer/redeem'], webCors, requireCustomerAuth, async (req, res) => {
-  const { reward_id, reward_name, points_cost } = req.body;
-  const cost = parseInt(points_cost, 10);
-  if (!cost || cost <= 0) return res.status(400).json({ error: 'تكلفة النقاط غير صحيحة' });
+  const rewardId = parseInt(req.body?.reward_id, 10);
+  if (!Number.isInteger(rewardId) || rewardId <= 0) {
+    return res.status(400).json({ error: 'معرّف الهدية غير صالح' });
+  }
 
+  const client = await posDb.connect();
   try {
-    const { rows: [customer] } = await posDb.query(
-      'SELECT id, name, phone, points_balance, points_expires_at, is_vip, customer_code, barcode FROM customers WHERE id=$1',
+    await client.query('BEGIN');
+
+    // 1. Read authoritative reward & cost strictly from loyalty_rewards (NEVER trust client points_cost!)
+    const { rows: [reward] } = await client.query(
+      `SELECT lr.id, lr.product_id, lr.points_cost, lr.active,
+              p.product_name, p.quantity, p.sale_price, p.purchase_price
+       FROM loyalty_rewards lr
+       JOIN products p ON p.id = lr.product_id
+       WHERE lr.id = $1`,
+      [rewardId]
+    );
+    if (!reward || reward.active !== true) {
+      await client.query('ROLLBACK');
+      return res.status(400).json({ error: 'الهدية غير متاحة' });
+    }
+
+    const cost = parseInt(reward.points_cost, 10);
+    if (!Number.isFinite(cost) || cost <= 0) {
+      await client.query('ROLLBACK');
+      return res.status(400).json({ error: 'تكلفة الهدية غير مضبوطة في النظام' });
+    }
+
+    // 2. Lock product stock row & verify at least 1 unit is available in shop inventory
+    const { rows: [lockedProd] } = await client.query(
+      'SELECT stock FROM public.products WHERE id = $1 FOR UPDATE',
+      [reward.product_id]
+    );
+    const qtyBefore = parseInt(lockedProd?.stock ?? reward.quantity ?? 0, 10);
+    if (qtyBefore < 1) {
+      await client.query('ROLLBACK');
+      return res.status(400).json({ error: 'عذراً، هذا المنتج غير متوفر حالياً في المخزون' });
+    }
+
+    const { rows: [customer] } = await client.query(
+      'SELECT id, name, phone, customer_code, barcode FROM customers WHERE id = $1 FOR UPDATE',
       [req.authCustomerId]
     );
-    if (!customer) return res.status(404).json({ error: 'حساب الطبيب غير موجود' });
+    if (!customer) {
+      await client.query('ROLLBACK');
+      return res.status(404).json({ error: 'حساب الطبيب غير موجود' });
+    }
 
-    const ptsState = await enforceCustomerPointsExpiry(posDb, customer.id);
-    const currentPoints = ptsState.points_balance;
-    if (currentPoints < cost) {
+    // 3. Deduct points FIFO from unexpired ledger lots
+    const deductResult = await deductCustomerPointsFifo(client, {
+      customerId: customer.id,
+      points: cost,
+      dentrustDb,
+    });
+    if (!deductResult.ok) {
+      await client.query('ROLLBACK');
       return res.status(400).json({
-        error: ptsState.expired
-          ? 'انتهت صلاحية نقاطك (مر 30 يوماً دون استخدام). اجمع نقاطاً جديدة مع طلباتك القادمة!'
-          : `رصيد نقاطك (${currentPoints}) لا يكفي لاستبدال هذه الهدية (${cost} نقطة)`
+        error: deductResult.expired
+          ? 'انتهت صلاحية نقاطك. اجمع نقاطاً جديدة مع طلباتك القادمة!'
+          : `رصيد نقاطك (${deductResult.points_balance}) لا يكفي لاستبدال هذه الهدية (${cost} نقطة)`
       });
     }
 
-    const newPoints = currentPoints - cost;
-    await posDb.query(
-      `UPDATE customers
-       SET points_balance=$1,
-           points_expires_at = CASE WHEN $1 <= 0 THEN NULL ELSE points_expires_at END
-       WHERE id=$2`,
-      [newPoints, customer.id]
+    // 4. Deduct 1 unit from shop stock & log inventory movement ("هدية استبدال")
+    const qtyAfter = qtyBefore - 1;
+    await client.query(
+      'UPDATE products SET quantity = $1 WHERE id = $2',
+      [qtyAfter, reward.product_id]
     );
-    if (customer.phone) {
-      dentrustDb.query('UPDATE public.customers SET points_balance=$1 WHERE phone=$2', [newPoints, customer.phone.trim()]).catch(() => {});
-    }
 
+    const giftTitle = reward.product_name || 'هدية عيادة مجانية';
     const code = customer.customer_code || customer.barcode || String(100000 + customer.id);
-    const giftTitle = reward_name || 'هدية عيادة مجانية';
 
-    // Audit log
-    await posDb.query(
+    await client.query(
+      `INSERT INTO product_movement_logs
+         (product_id, product_name, movement_type, reference_id, reference_title,
+          quantity_change, quantity_before, quantity_after, unit_price, unit_cost, user_name, notes)
+       VALUES ($1, $2, 'هدية استبدال', $3, $4, -1, $5, $6, 0, $7, 'الموقع', $8)`,
+      [
+        reward.product_id,
+        giftTitle,
+        reward.id,
+        `استبدال هدية — ${customer.name}`,
+        qtyBefore,
+        qtyAfter,
+        parseFloat(reward.purchase_price || 0),
+        `هدية استبدال للعميل ${customer.name} (${customer.phone || code}) مقابل ${cost} نقطة`,
+      ]
+    );
+
+    // 5. Audit log & POS staff alert
+    await client.query(
       `INSERT INTO customer_audit_logs (customer_id, customer_code, customer_name, action_type, details, current_phones, user_name)
        VALUES ($1, $2, $3, 'redeem_gift', $4, $5, 'الموقع')`,
-      [customer.id, code, customer.name, `استبدال هدية نقاط: ${giftTitle} بـ ${cost} نقطة`, customer.phone]
+      [customer.id, code, customer.name, `استبدال هدية نقاط: ${giftTitle} بـ ${cost} نقطة (خصم 1 من المخزون)`, customer.phone]
     ).catch(() => {});
 
-    // Alert POS staff: new reward redemption
-    await posDb.query(
+    await client.query(
       `INSERT INTO website_order_alerts
          (customer_name, customer_phone, customer_city, customer_address, dentrust_order_id, total_amount, items_count, items_summary, seen)
        VALUES ($1, $2, '', '', 'gift_redeem', 0, 1, $3, false)`,
-      [customer.name, customer.phone, `🎁 طلب استبدال هدية: ${giftTitle} (${cost} نقطة)`]
+      [customer.name, customer.phone, `طلب استبدال هدية: ${giftTitle} (${cost} نقطة)`]
     ).catch(() => {});
+
+    await client.query('COMMIT');
+    syncProductsNow([reward.product_id]).catch(() => {});
 
     res.json({
       ok: true,
       success: true,
       message: `تم استبدال ${giftTitle} بنجاح!`,
-      new_points_balance: newPoints,
-      points_expires_at: newPoints > 0 ? ptsState.points_expires_at : null,
-      points_days_left: newPoints > 0 ? ptsState.days_left : 0,
-      reward: { id: reward_id, name: giftTitle, cost: cost }
+      new_points_balance: deductResult.points_balance,
+      points_expires_at: deductResult.points_expires_at,
+      points_days_left: deductResult.days_left ?? 0,
+      reward: { id: reward.id, product_id: reward.product_id, name: giftTitle, cost }
     });
   } catch (err) {
+    await client.query('ROLLBACK').catch(() => {});
     console.error('[Redeem Gift Error]:', err);
     res.status(500).json({ error: 'حدث خطأ أثناء استبدال الهدية' });
+  } finally {
+    client.release();
   }
 });
 
@@ -4072,6 +4142,9 @@ app.get([`${BASE}/api/loyalty-rewards`, '/api/loyalty-rewards'], async (req, res
 });
 
 app.post([`${BASE}/api/loyalty-rewards`, '/api/loyalty-rewards'], async (req, res) => {
+  if (!req.session?.user_id || (!isMgr(req) && !hasPerm(req, 'customers'))) {
+    return res.status(403).json({ error: 'غير مصرح — للإدارة فقط' });
+  }
   const { product_id, points_cost } = req.body;
   const pid = parseInt(product_id, 10);
   const cost = parseInt(points_cost, 10);
@@ -4097,6 +4170,9 @@ app.post([`${BASE}/api/loyalty-rewards`, '/api/loyalty-rewards'], async (req, re
 });
 
 app.delete([`${BASE}/api/loyalty-rewards/:id`, '/api/loyalty-rewards/:id'], async (req, res) => {
+  if (!req.session?.user_id || (!isMgr(req) && !hasPerm(req, 'customers'))) {
+    return res.status(403).json({ error: 'غير مصرح — للإدارة فقط' });
+  }
   const rid = parseInt(req.params.id, 10);
   try {
     await posDb.query('DELETE FROM loyalty_rewards WHERE id=$1', [rid]);
@@ -4272,41 +4348,11 @@ app.get([`${BASE}/api/customer/profile`, '/api/customer/profile', `${BASE}/api/c
   }
 });
 
-// ── Loyalty Helpers & 30-Day QR Code Claim Endpoints ──────────────────────────
+// ── Loyalty Helpers & Configurable Per-Lot Points Ledger ──────────────────────
 async function enforceCustomerPointsExpiry(dbClient, customerId) {
   if (!customerId) return { points_balance: 0, points_expires_at: null, days_left: null, expired: false };
   try {
-    const { rows: [c] } = await dbClient.query(
-      'SELECT id, name, phone, customer_code, COALESCE(points_balance, 0) AS points_balance, points_expires_at FROM customers WHERE id=$1',
-      [customerId]
-    );
-    if (!c) return { points_balance: 0, points_expires_at: null, days_left: null, expired: false };
-    let bal = parseInt(c.points_balance || 0, 10);
-    let exp = c.points_expires_at ? new Date(c.points_expires_at) : null;
-    if (bal <= 0) {
-      return { points_balance: 0, points_expires_at: null, days_left: null, expired: false };
-    }
-    if (exp && exp.getTime() < Date.now()) {
-      await dbClient.query('UPDATE customers SET points_balance=0, points_expires_at=NULL WHERE id=$1', [customerId]);
-      if (c.phone) {
-        dentrustDb.query('UPDATE public.customers SET points_balance=0 WHERE phone=$1', [c.phone.trim()]).catch(() => {});
-      }
-      await dbClient.query(
-        `INSERT INTO customer_audit_logs (customer_id, customer_code, customer_name, action_type, details, current_phones, user_name)
-         VALUES ($1, $2, $3, 'points_expired', $4, $5, 'النظام')`,
-        [customerId, c.customer_code || '', c.name || '', `انتهاء صلاحية ${bal} نقطة بعد مرور 30 يوماً`, c.phone || '']
-      ).catch(() => {});
-      return { points_balance: 0, points_expires_at: null, days_left: 0, expired: true };
-    }
-    if (!exp) {
-      const { rows: [upd] } = await dbClient.query(
-        `UPDATE customers SET points_expires_at = NOW() + INTERVAL '30 days' WHERE id=$1 RETURNING points_expires_at`,
-        [customerId]
-      );
-      exp = upd?.points_expires_at ? new Date(upd.points_expires_at) : new Date(Date.now() + 30 * 86400000);
-    }
-    const daysLeft = Math.max(0, Math.ceil((exp.getTime() - Date.now()) / 86400000));
-    return { points_balance: bal, points_expires_at: exp.toISOString(), days_left: daysLeft, expired: false };
+    return await reconcileCustomerPoints(dbClient, customerId, dentrustDb);
   } catch (err) {
     console.warn('[enforceCustomerPointsExpiry warning]:', err.message);
     return { points_balance: 0, points_expires_at: null, days_left: null, expired: false };
@@ -4579,16 +4625,15 @@ app.post([`${BASE}/api/loyalty/claim`, '/api/loyalty/claim'], webCors, async (re
       return res.status(400).json({ ok: false, status: 'ineligible', error: 'هذه الفاتورة لا تستحق نقاط مكافآت.' });
     }
 
-    await enforceCustomerPointsExpiry(client, customer.id);
-
-    const { rows: [updatedCust] } = await client.query(
-      `UPDATE customers
-       SET points_balance = COALESCE(points_balance, 0) + $1,
-           points_expires_at = NOW() + INTERVAL '30 days'
-       WHERE id=$2
-       RETURNING points_balance, points_expires_at`,
-      [pointsToAdd, customer.id]
-    );
+    const qrPtsState = await grantCustomerPoints(client, {
+      customerId: customer.id,
+      points: pointsToAdd,
+      source: 'qr_claim',
+      referenceId: sale.id,
+      reason: `نقاط فاتورة المحل #${sale.id}`,
+      dentrustDb,
+    });
+    const expiryDays = await getPointsExpiryDays(client);
 
     await client.query(
       `UPDATE sales
@@ -4597,29 +4642,26 @@ app.post([`${BASE}/api/loyalty/claim`, '/api/loyalty/claim'], webCors, async (re
            points_earned = $3,
            points_claimed = TRUE,
            points_claimed_at = NOW(),
-           points_expires_at = NOW() + INTERVAL '30 days'
-       WHERE id=$4`,
-      [customer.id, customer.name || '', pointsToAdd, sale.id]
+           points_expires_at = NOW() + make_interval(days => $4)
+       WHERE id=$5`,
+      [customer.id, customer.name || '', pointsToAdd, expiryDays, sale.id]
     );
 
     await client.query(
       `INSERT INTO customer_audit_logs (customer_id, customer_code, customer_name, action_type, details, current_phones, user_name)
        VALUES ($1, $2, $3, 'qr_points_claimed', $4, $5, 'الموقع (QR)')`,
-      [customer.id, customer.customer_code || customer.barcode || '', customer.name || '', `استلام ${pointsToAdd} نقطة من فاتورة المحل #${sale.id} عبر مسح QR (صالحة 30 يوم)`, customer.phone || '']
+      [customer.id, customer.customer_code || customer.barcode || '', customer.name || '', `استلام ${pointsToAdd} نقطة من فاتورة المحل #${sale.id} عبر مسح QR (صالحة ${expiryDays} يوم)`, customer.phone || '']
     ).catch(() => {});
 
     await client.query('COMMIT');
-
-    if (customer.phone) {
-      dentrustDb.query('UPDATE public.customers SET points_balance=$1 WHERE phone=$2', [updatedCust.points_balance, customer.phone.trim()]).catch(() => {});
-    }
 
     return res.json({
       ok: true,
       sale_id: sale.id,
       points_added: pointsToAdd,
-      new_points_balance: parseInt(updatedCust.points_balance || 0, 10),
-      points_expires_at: updatedCust.points_expires_at || null,
+      new_points_balance: qrPtsState.points_balance,
+      points_expires_at: qrPtsState.points_expires_at || null,
+      points_days_left: qrPtsState.days_left ?? expiryDays,
       points_days_left: 30,
       message: `🎉 مبروك دكتور ${customer.name}! تم إضافة ${pointsToAdd} نقطة لحسابك (صالحة لمدة 30 يوماً).`,
     });
@@ -5572,6 +5614,109 @@ app.post([`${BASE}/api/customer/update-points`, '/api/customer/update-points'], 
   } catch (err) {
     console.error('[POST /api/customer/update-points Error]:', err);
     res.status(500).json({ error: 'خطأ داخلي' });
+  }
+});
+
+// ── Admin: Adjust customer points by phone (+delta or -delta) with mandatory reason & audit log ──
+app.post([`${BASE}/api/admin/customer/adjust-points`, '/api/admin/customer/adjust-points'], async (req, res) => {
+  if (!isMgr(req) && !hasPerm(req, 'customers')) {
+    return res.status(403).json({ error: 'غير مصرح — للإدارة فقط' });
+  }
+  const rawPhone = String(req.body?.phone || '').replace(/\D/g, '').trim();
+  const cidParam = req.body?.customer_id != null ? parseInt(req.body.customer_id, 10) : null;
+  const delta = parseInt(req.body?.delta, 10);
+  const reason = String(req.body?.reason || '').trim();
+
+  if (!rawPhone && (!cidParam || Number.isNaN(cidParam))) {
+    return res.status(400).json({ error: 'رقم الهاتف أو معرف العميل مطلوب' });
+  }
+  if (!Number.isFinite(delta) || delta === 0) {
+    return res.status(400).json({ error: 'قيمة التعديل (delta) يجب أن تكون رقماً صحيحاً غير صفري' });
+  }
+  if (!reason) {
+    return res.status(400).json({ error: 'سبب إضافة أو خصم النقاط مطلوب' });
+  }
+
+  const client = await posDb.connect();
+  try {
+    await client.query('BEGIN');
+    let cust = null;
+    if (cidParam && !Number.isNaN(cidParam)) {
+      const { rows } = await client.query('SELECT id, name, phone, customer_code FROM customers WHERE id=$1 FOR UPDATE', [cidParam]);
+      cust = rows[0] || null;
+    } else {
+      const suffix = rawPhone.slice(-10);
+      const { rows } = await client.query(
+        `SELECT id, name, phone, customer_code FROM customers
+         WHERE phone=$1 OR RIGHT(regexp_replace(COALESCE(phone,''), '\\D', '', 'g'), 10) = $2
+         LIMIT 1 FOR UPDATE`,
+        [rawPhone, suffix]
+      );
+      cust = rows[0] || null;
+    }
+    if (!cust) {
+      await client.query('ROLLBACK');
+      return res.status(404).json({ error: 'العميل غير موجود بهذا الرقم' });
+    }
+
+    const beforeState = await reconcileCustomerPoints(client, cust.id, null);
+    let afterState;
+    if (delta > 0) {
+      afterState = await grantCustomerPoints(client, {
+        customerId: cust.id,
+        points: delta,
+        source: 'admin_adjust',
+        reason,
+        dentrustDb,
+      });
+    } else {
+      const ded = await deductCustomerPointsFifo(client, {
+        customerId: cust.id,
+        points: Math.abs(delta),
+        dentrustDb,
+      });
+      if (!ded.ok) {
+        await client.query('ROLLBACK');
+        return res.status(400).json({
+          error: `رصيد العميل الحالي (${ded.points_balance}) أقل من الكمية المطلوب خصمها (${Math.abs(delta)})`,
+        });
+      }
+      afterState = ded;
+    }
+
+    const adminName = req.session?.username || 'الإدارة';
+    const actionVerb = delta > 0 ? `إضافة +${delta}` : `خصم ${delta}`;
+    await client.query(
+      `INSERT INTO customer_audit_logs (customer_id, customer_code, customer_name, action_type, details, current_phones, user_name)
+       VALUES ($1, $2, $3, 'admin_adjust_points', $4, $5, $6)`,
+      [
+        cust.id,
+        cust.customer_code || '',
+        cust.name || '',
+        `${actionVerb} نقطة يدوياً (من ${beforeState.points_balance} إلى ${afterState.points_balance}) — السبب: ${reason}`,
+        cust.phone || '',
+        adminName,
+      ]
+    );
+
+    await client.query('COMMIT');
+    return res.json({
+      ok: true,
+      customer_id: cust.id,
+      customer_name: cust.name,
+      phone: cust.phone,
+      old_points: beforeState.points_balance,
+      delta,
+      new_points: afterState.points_balance,
+      points_expires_at: afterState.points_expires_at,
+      reason,
+    });
+  } catch (err) {
+    await client.query('ROLLBACK').catch(() => {});
+    console.error('[POST /api/admin/customer/adjust-points Error]:', err);
+    return res.status(500).json({ error: 'خطأ داخلي أثناء تعديل النقاط' });
+  } finally {
+    client.release();
   }
 });
 
@@ -9688,26 +9833,24 @@ async function processOrderPlacedSync(d) {
         });
         const onlineEarnedPoints = loyaltyCalc.pointsEarned || 0;
         if (onlineEarnedPoints > 0) {
-          await enforceCustomerPointsExpiry(posDb, customerId);
-          await posDb.query(
-            `UPDATE customers
-             SET points_balance = COALESCE(points_balance, 0) + $1,
-                 points_expires_at = NOW() + INTERVAL '30 days'
-             WHERE id=$2`,
-            [onlineEarnedPoints, customerId]
-          );
+          const onlineExpDays = await getPointsExpiryDays(posDb);
+          await grantCustomerPoints(posDb, {
+            customerId,
+            points: onlineEarnedPoints,
+            source: 'online_order',
+            referenceId: saleId,
+            reason: `نقاط طلب أونلاين #${saleId}`,
+            dentrustDb,
+          });
           await posDb.query(
             `UPDATE sales
              SET points_earned=$1,
                  points_claimed=TRUE,
                  points_claimed_at=NOW(),
-                 points_expires_at=NOW() + INTERVAL '30 days'
-             WHERE id=$2`,
-            [onlineEarnedPoints, saleId]
+                 points_expires_at=NOW() + make_interval(days => $2)
+             WHERE id=$3`,
+            [onlineEarnedPoints, onlineExpDays, saleId]
           ).catch(() => {});
-          if (cRow?.phone) {
-            dentrustDb.query('UPDATE public.customers SET points_balance = COALESCE(points_balance, 0) + $1 WHERE phone=$2', [onlineEarnedPoints, cRow.phone.trim()]).catch(() => {});
-          }
         }
       } catch (ptsErr) {
         console.error('[Error updating online points]:', ptsErr.message);
