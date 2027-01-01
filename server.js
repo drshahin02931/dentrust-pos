@@ -55,6 +55,7 @@ const {
   consumeRecoveryCode,
 } = require('./customer-auth');
 const { registerWebsiteCheckoutRoutes } = require('./website-checkout');
+const { createSlidingWindowLimiter } = require('./sliding-window-limiter');
 const { registerGoogleAuthRoutes } = require('./google-auth');
 const {
   getPointsExpiryDays,
@@ -147,6 +148,18 @@ app.use(session({
 // ── Rate Limiters ─────────────────────────────────────────────────────────────
 const loginLimiter = rateLimit({ windowMs: 15*60*1000, max: 20, standardHeaders: true, legacyHeaders: false, message: { error: 'Too many login attempts — try again in 15 minutes.' } });
 const apiLimiter = rateLimit({ windowMs: 60*1000, max: 200, standardHeaders: true, legacyHeaders: false, skip: (req) => !!req.session?.user_id, message: { error: 'Too many requests.' } });
+const aiSlidingLimiter = createSlidingWindowLimiter({
+  windowMs: 60 * 1000,
+  max: 18,
+  skip: (req) => !!req.session?.user_id,
+  message: 'تم تجاوز عدد رسائل الشات المسموح به في الدقيقة، يرجى الانتظار قليلاً.',
+});
+const reviewNotifyLimiter = createSlidingWindowLimiter({
+  windowMs: 5 * 60 * 1000,
+  max: 5,
+  skip: (req) => !!req.session?.user_id,
+  message: 'تم إرسال عدة تقييمات خلال فترة قصيرة، يرجى الانتظار قليلاً.',
+});
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -161,8 +174,10 @@ function hasPerm(req, perm) {
 }
 
 const OPEN_PATHS = new Set([`${BASE}/login`, `${BASE}/logout`, `${BASE}/sw.js`, `${BASE}/track-order`, '/track-order']);
-const OPEN_API = [
-  '/api/ai/fashion-chat', '/api/ai/fashion-chat-stream', '/api/ai/fashion-tryon',
+const OPEN_API_EXACT = new Set([
+  '/api/ai/fashion-chat',
+  '/api/ai/fashion-chat-stream',
+  '/api/ai/fashion-tryon',
   '/api/ai/stylebot',
   '/api/push/vapid-public-key',
   '/api/push/subscribe',
@@ -174,17 +189,12 @@ const OPEN_API = [
   '/api/customer/confirm-reset',
   '/api/customer/profile',
   '/api/customer/orders',
-  '/api/research',
-  '/api/clinical-hub',
   '/api/customer/change-password',
   '/api/customer/update-profile',
   '/api/customer/redeem',
   '/api/loyalty-rewards',
   '/api/loyalty/claim-info',
   '/api/loyalty/claim',
-  '/api/qr/claim',
-  '/api/courier/',
-  '/api/delivery/',
   '/api/promo/validate',
   '/api/promo/customer-active',
   '/api/website-config',
@@ -192,10 +202,24 @@ const OPEN_API = [
   '/api/reviews/notify',
   '/api/cart/validate-stock',
   '/api/website/checkout',
-  '/api/website/orders/',
   '/api/website/my-orders',
-  '/api/clinic',
+]);
+const OPEN_API_PREFIXES = [
+  '/api/research',
+  '/api/clinical-hub',
+  '/api/qr/claim/',
+  '/api/courier/',
+  '/api/delivery/',
+  '/api/website/orders/',
+  '/api/clinic/',
 ];
+
+function isOpenApiPath(rawPath) {
+  const norm = (BASE && rawPath.startsWith(BASE)) ? (rawPath.slice(BASE.length) || '/') : rawPath;
+  if (OPEN_API_EXACT.has(norm)) return true;
+  if (norm === '/api/clinic') return true;
+  return OPEN_API_PREFIXES.some(prefix => norm.startsWith(prefix));
+}
 
 function authGuard(req, res, next) {
   if (req.session?.user_id) return next();
@@ -203,7 +227,7 @@ function authGuard(req, res, next) {
   if (OPEN_PATHS.has(req.originalUrl.split('?')[0])) return next();
   // Isolated Driver Portal & Native APK Entry (own login, never requires POS login)
   if (p === '/driver' || p.startsWith('/driver/') || p === '/driver-app' || p.startsWith('/driver-app/') || p === `${BASE}/driver` || p.startsWith(`${BASE}/driver/`) || p === `${BASE}/driver-app`) return next();
-  if (OPEN_API.some(a => p.endsWith(a) || p.includes(a))) return next();
+  if (isOpenApiPath(p)) return next();
   if (p.startsWith(`${BASE}/static/`) || p.includes('/static/')) return next();
   if (p.startsWith(`${BASE}/invoice/`) || p.startsWith('/invoice/')) return next();
   // أي طلب لمسار /api يعتبر طلب بيانات (fetch) مش صفحة — لازم يرجع JSON 401
@@ -4551,14 +4575,10 @@ app.get([`${BASE}/api/loyalty/claim-info`, '/api/loyalty/claim-info'], webCors, 
   }
 });
 
-app.post([`${BASE}/api/loyalty/claim`, '/api/loyalty/claim'], webCors, async (req, res) => {
+app.post([`${BASE}/api/loyalty/claim`, '/api/loyalty/claim'], webCors, requireCustomerAuth, async (req, res) => {
   const d = req.body || {};
   const token = String(d.token || '').trim();
-  const identifier = String(d.identifier || d.customer_code || d.phone || '').trim();
   if (!token) return res.status(400).json({ ok: false, status: 'invalid', error: 'كود الـ QR مفقود.' });
-  if (!identifier) {
-    return res.status(401).json({ ok: false, require_auth: true, error: 'يرجى تسجيل الدخول أو إنشاء حساب أولاً لاستلام النقاط.' });
-  }
 
   const client = await posDb.connect();
   try {
@@ -4566,9 +4586,9 @@ app.post([`${BASE}/api/loyalty/claim`, '/api/loyalty/claim'], webCors, async (re
     const { rows: [customer] } = await client.query(
       `SELECT id, name, phone, customer_code, barcode, is_vip, points_balance, points_expires_at
        FROM customers
-       WHERE LOWER(customer_code)=LOWER($1) OR barcode=$1 OR phone=$1 OR extra_phones LIKE $2
+       WHERE id = $1
        LIMIT 1`,
-      [identifier, `%${identifier}%`]
+      [req.authCustomerId]
     );
     if (!customer) {
       await client.query('ROLLBACK');
@@ -11146,7 +11166,7 @@ async function pipeGeminiStream(geminiResp, res) {
 }
 
 // POST /api/ai/fashion-chat  (text chat)
-app.post('/api/ai/fashion-chat', webCors, async (req, res) => {
+app.post('/api/ai/fashion-chat', webCors, aiSlidingLimiter, async (req, res) => {
   try {
     const { messages = [], system = '', max_tokens = 500 } = req.body;
     const { knowledgeText, matching } = await getBotKnowledgeText(messages);
@@ -11186,7 +11206,7 @@ app.post('/api/ai/fashion-chat', webCors, async (req, res) => {
 });
 
 // POST /api/ai/fashion-tryon  (vision & try-on consultation)
-app.post('/api/ai/fashion-tryon', webCors, async (req, res) => {
+app.post('/api/ai/fashion-tryon', webCors, aiSlidingLimiter, async (req, res) => {
   try {
     const { messages = [], max_tokens = 800 } = req.body;
     if (getDenBotGeminiKeys().length > 0) {
@@ -11214,7 +11234,7 @@ app.post('/api/ai/fashion-tryon', webCors, async (req, res) => {
 });
 
 // POST /api/ai/fashion-chat-stream  (SSE streaming)
-app.post('/api/ai/fashion-chat-stream', webCors, async (req, res) => {
+app.post('/api/ai/fashion-chat-stream', webCors, aiSlidingLimiter, async (req, res) => {
   try {
     const { messages = [], system = '', max_tokens = 600 } = req.body;
     const { knowledgeText, compactKnowledgeText, matching } = await getBotKnowledgeText(messages);
@@ -11259,7 +11279,7 @@ app.post('/api/ai/fashion-chat-stream', webCors, async (req, res) => {
 });
 
 // POST /api/ai/stylebot
-app.post('/api/ai/stylebot', webCors, async (req, res) => {
+app.post('/api/ai/stylebot', webCors, aiSlidingLimiter, async (req, res) => {
   try {
     const { messages = [], system = '', max_tokens = 600, stream = false } = req.body;
     const { knowledgeText, matching } = await getBotKnowledgeText(messages);
@@ -11527,29 +11547,29 @@ app.post(`${BASE}/api/admin/website-config`, async (req, res) => {
 });
 
 // ── Customer Reviews & Reward Promo Workflow ──────────────────────────────────
-app.post([`${BASE}/api/reviews/notify`, '/api/reviews/notify'], webCors, async (req, res) => {
+app.post([`${BASE}/api/reviews/notify`, '/api/reviews/notify'], webCors, reviewNotifyLimiter, async (req, res) => {
   const d = req.body || {};
   const reviewId = d.reviewId != null ? parseInt(d.reviewId, 10) : null;
   const source = d.source === 'site' ? 'site' : 'product';
-  const customerName = String(d.customerName || 'دكتور').trim();
+  const customerName = String(d.customerName || 'دكتور').trim().slice(0, 120);
   const customerPhone = normalizePromoPhone(d.customerPhone || '');
   const orderId = d.orderId != null ? parseInt(d.orderId, 10) : null;
   const rating = Math.min(5, Math.max(1, parseInt(d.rating || 5, 10) || 5));
-  const comment = String(d.comment || '').trim();
+  const comment = String(d.comment || '').trim().slice(0, 1000);
   const productId = d.productId != null ? parseInt(d.productId, 10) : null;
 
   try {
     if (source === 'site') {
       if (reviewId && customerPhone) {
         await dentrustDb.query(
-          'UPDATE public.site_ratings SET customer_phone=COALESCE(NULLIF($1,\'\'), customer_phone), order_id=COALESCE($2, order_id) WHERE id=$3',
+          "UPDATE public.site_ratings SET customer_phone=$1, order_id=COALESCE($2, order_id) WHERE id=$3 AND (customer_phone IS NULL OR customer_phone='')",
           [customerPhone, orderId, reviewId]
         ).catch(() => {});
       }
     } else if (reviewId) {
       await dentrustDb.query(
-        'UPDATE public.reviews SET customer_phone=COALESCE(NULLIF($1,\'\'), customer_phone), order_id=COALESCE($2, order_id) WHERE id=$3',
-        [customerPhone, orderId, reviewId]
+        "UPDATE public.reviews SET customer_phone=$1, order_id=COALESCE($2, order_id) WHERE id=$3 AND (customer_phone IS NULL OR customer_phone='')",
+        [customerPhone || null, orderId, reviewId]
       ).catch(() => {});
     } else if (comment) {
       await dentrustDb.query(
