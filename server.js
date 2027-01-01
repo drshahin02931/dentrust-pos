@@ -162,14 +162,9 @@ function hasPerm(req, perm) {
 
 const OPEN_PATHS = new Set([`${BASE}/login`, `${BASE}/logout`, `${BASE}/sw.js`, `${BASE}/track-order`, '/track-order']);
 const OPEN_API = [
-  '/api/stats', '/api/settings',
   '/api/ai/fashion-chat', '/api/ai/fashion-chat-stream', '/api/ai/fashion-tryon',
-  '/api/ai/stylebot', '/api/products',
-  '/api/admin/price-tracker',
+  '/api/ai/stylebot',
   '/api/push/vapid-public-key',
-  '/api/website-orders/alerts/count',
-  '/api/website-orders/alerts',
-  '/api/warehouse',
   '/api/push/subscribe',
   '/api/push/logout',
   '/api/push/unsubscribe',
@@ -195,15 +190,11 @@ const OPEN_API = [
   '/api/website-config',
   '/api/settings/social',
   '/api/reviews/notify',
-  '/api/website-registrations/count',
   '/api/cart/validate-stock',
   '/api/website/checkout',
   '/api/website/orders/',
   '/api/website/my-orders',
   '/api/clinic',
-  '/api/session/kill-all',
-  '/api/export/excel',
-  '/api/reports/daily-comprehensive',
 ];
 
 function authGuard(req, res, next) {
