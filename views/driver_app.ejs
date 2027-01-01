@@ -426,6 +426,13 @@ document.addEventListener('pointerdown', (e) => {
 
 <script>
 const STORAGE_KEY = 'dentrust_driver_id';
+const TOKEN_KEY = 'dentrust_courier_token';
+function courierAuthHeaders(extra = {}) {
+  const h = { ...extra };
+  const tok = localStorage.getItem(TOKEN_KEY);
+  if (tok) h['Authorization'] = 'Bearer ' + tok;
+  return h;
+}
 let driverState = null;
 let driverMap = null;
 let driverMarkersLayer = null;
@@ -509,6 +516,7 @@ async function loginDriver() {
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || 'فشل تسجيل الدخول');
     localStorage.setItem(STORAGE_KEY, String(data.courier.id));
+    if (data.courier_token) localStorage.setItem(TOKEN_KEY, String(data.courier_token));
     driverState = data;
     DriverAudio.playSuccess();
     showApp();
@@ -520,6 +528,7 @@ async function loginDriver() {
 
 function logoutDriver() {
   localStorage.removeItem(STORAGE_KEY);
+  localStorage.removeItem(TOKEN_KEY);
   if (gpsWatchId != null && navigator.geolocation) navigator.geolocation.clearWatch(gpsWatchId);
   if (pollTimer) clearInterval(pollTimer);
   driverState = null;
@@ -570,7 +579,7 @@ async function subscribeDriverPush(interactive) {
       });
     }
     await fetch(`${BASE}/api/courier/push-subscribe`, {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      method: 'POST', headers: courierAuthHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify({ courier_id: parseInt(cid, 10), subscription: sub })
     });
     if (btn) { btn.textContent = '✓'; btn.classList.add('bg-emerald-500/20', 'border-emerald-400/40'); }
@@ -595,9 +604,16 @@ window.addEventListener('resize', () => {
 
 async function refreshDriverState() {
   const id = localStorage.getItem(STORAGE_KEY);
-  if (!id) return;
+  const tok = localStorage.getItem(TOKEN_KEY);
+  if (!id || !tok) return;
   try {
-    const res = await fetch(`${BASE}/api/courier/me?courier_id=${id}`);
+    const res = await fetch(`${BASE}/api/courier/me?courier_id=${id}`, {
+      headers: courierAuthHeaders()
+    });
+    if (res.status === 401) {
+      logoutDriver();
+      return;
+    }
     const data = await res.json();
     if (res.ok && data.ok) {
       driverState = data;
@@ -754,7 +770,7 @@ async function pickupOrder(saleId) {
   if (!cid) return;
   try {
     const res = await fetch(`${BASE}/api/courier/pickup-order`, {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      method: 'POST', headers: courierAuthHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify({ courier_id: parseInt(cid, 10), sale_id: saleId })
     });
     const data = await res.json();
@@ -777,7 +793,7 @@ async function moveOrderSeq(idx, delta) {
   const orderIds = orders.map(o => o.id);
   try {
     const res = await fetch(`${BASE}/api/courier/reorder-orders`, {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      method: 'POST', headers: courierAuthHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify({ courier_id: parseInt(cid, 10), order_ids: orderIds })
     });
     const data = await res.json();
@@ -859,7 +875,7 @@ async function editOrderCoords(saleId, curLat, curLng) {
   if (!input || !input.trim()) return;
   try {
     const res = await fetch(`${BASE}/api/courier/update-order-location`, {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      method: 'POST', headers: courierAuthHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify({ courier_id: parseInt(cid, 10), sale_id: saleId, maps_link: input.trim() })
     });
     const data = await res.json();
@@ -914,7 +930,7 @@ async function submitCollection() {
   btn.disabled = true;
   try {
     const res = await fetch(`${BASE}/api/courier/deliver-order`, {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      method: 'POST', headers: courierAuthHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify({
         courier_id: parseInt(cid, 10),
         sale_id: _colSaleId,
@@ -942,7 +958,7 @@ async function sendPing(lat, lng) {
   if (!cid) return;
   try {
     const res = await fetch(`${BASE}/api/courier/ping`, {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      method: 'POST', headers: courierAuthHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify({ courier_id: parseInt(cid, 10), lat, lng })
     });
     const data = await res.json();
@@ -1143,7 +1159,8 @@ async function drawDriverRoadRoute(pts, color, destLabel) {
 
 (async function bootstrap() {
   const savedId = localStorage.getItem(STORAGE_KEY);
-  if (savedId) {
+  const savedTok = localStorage.getItem(TOKEN_KEY);
+  if (savedId && savedTok) {
     await refreshDriverState();
     if (driverState) {
       if (!ROUTE_SLUG || !driverState.courier?.username || driverState.courier.username.toLowerCase() === ROUTE_SLUG.toLowerCase()) {
@@ -1151,6 +1168,7 @@ async function drawDriverRoadRoute(pts, color, destLabel) {
         return;
       }
       localStorage.removeItem(STORAGE_KEY);
+      localStorage.removeItem(TOKEN_KEY);
     }
   }
 })();

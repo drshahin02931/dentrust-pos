@@ -1,4 +1,9 @@
 'use strict';
+const {
+  signCourierToken,
+  requireCourierAuth,
+  verifyCustomerToken,
+} = require('./customer-auth');
 const { v4: uuidv4 } = require('uuid');
 
 const DEFAULT_STORE_LAT = 31.111417; // العجمي - شارع فضة / مول عجمي ستار
@@ -934,14 +939,15 @@ self.addEventListener('notificationclick', e => {
       if (!c) return res.status(401).json({ error: 'اسم المستخدم أو كلمة المرور غير صحيحة' });
       await posDb.query('UPDATE couriers SET is_online=TRUE, last_ping_at=NOW() WHERE id=$1', [c.id]);
       const data = await loadCourierPayload(c.id);
-      res.json({ ok: true, ...data });
+      const courierToken = signCourierToken(c.id);
+      res.json({ ok: true, ...(courierToken ? { courier_token: courierToken } : {}), ...data });
     } catch (err) {
       res.status(500).json({ error: 'خطأ في تسجيل دخول الطيار' });
     }
   });
 
-  app.get([`${BASE}/api/courier/me`, '/api/courier/me'], webCors, async (req, res) => {
-    const courierId = parseInt(req.query.courier_id, 10);
+  app.get([`${BASE}/api/courier/me`, '/api/courier/me'], webCors, requireCourierAuth, async (req, res) => {
+    const courierId = req.authCourierId;
     if (!courierId) return res.status(400).json({ error: 'courier_id مطلوب' });
     try {
       const data = await loadCourierPayload(courierId);
@@ -952,8 +958,8 @@ self.addEventListener('notificationclick', e => {
     }
   });
 
-  app.post([`${BASE}/api/courier/ping`, '/api/courier/ping'], webCors, async (req, res) => {
-    const courierId = parseInt(req.body?.courier_id, 10);
+  app.post([`${BASE}/api/courier/ping`, '/api/courier/ping'], webCors, requireCourierAuth, async (req, res) => {
+    const courierId = req.authCourierId;
     const lat = parseFloat(req.body?.lat);
     const lng = parseFloat(req.body?.lng);
     if (!courierId) return res.status(400).json({ error: 'courier_id مطلوب' });
@@ -981,8 +987,8 @@ self.addEventListener('notificationclick', e => {
     }
   });
 
-  app.post([`${BASE}/api/courier/reorder-orders`, '/api/courier/reorder-orders'], webCors, async (req, res) => {
-    const courierId = parseInt(req.body?.courier_id, 10);
+  app.post([`${BASE}/api/courier/reorder-orders`, '/api/courier/reorder-orders'], webCors, requireCourierAuth, async (req, res) => {
+    const courierId = req.authCourierId;
     const orderIds = Array.isArray(req.body?.order_ids)
       ? req.body.order_ids.map((x) => parseInt(x, 10)).filter((x) => x > 0)
       : [];
@@ -1103,8 +1109,8 @@ self.addEventListener('notificationclick', e => {
     res.json({ ok: true, lat: resolved.lat, lng: resolved.lng });
   });
 
-  app.post([`${BASE}/api/courier/update-order-location`, '/api/courier/update-order-location'], webCors, async (req, res) => {
-    const courierId = parseInt(req.body?.courier_id, 10);
+  app.post([`${BASE}/api/courier/update-order-location`, '/api/courier/update-order-location'], webCors, requireCourierAuth, async (req, res) => {
+    const courierId = req.authCourierId;
     const saleId = parseInt(req.body?.sale_id, 10);
     let lat = parseFloat(req.body?.clinic_lat);
     let lng = parseFloat(req.body?.clinic_lng);
@@ -1156,8 +1162,8 @@ self.addEventListener('notificationclick', e => {
     }
   });
 
-  app.post([`${BASE}/api/courier/pickup-order`, '/api/courier/pickup-order'], webCors, async (req, res) => {
-    const courierId = parseInt(req.body?.courier_id, 10);
+  app.post([`${BASE}/api/courier/pickup-order`, '/api/courier/pickup-order'], webCors, requireCourierAuth, async (req, res) => {
+    const courierId = req.authCourierId;
     const saleId = req.body?.sale_id ? parseInt(req.body.sale_id, 10) : null;
     if (!courierId) return res.status(400).json({ error: 'courier_id مطلوب' });
     try {
@@ -1181,8 +1187,8 @@ self.addEventListener('notificationclick', e => {
     }
   });
 
-  app.post([`${BASE}/api/courier/push-subscribe`, '/api/courier/push-subscribe'], webCors, async (req, res) => {
-    const courierId = parseInt(req.body?.courier_id, 10);
+  app.post([`${BASE}/api/courier/push-subscribe`, '/api/courier/push-subscribe'], webCors, requireCourierAuth, async (req, res) => {
+    const courierId = req.authCourierId;
     const subscription = req.body?.subscription;
     if (!courierId || !subscription || !subscription.endpoint) return res.status(400).json({ error: 'بيانات الاشتراك ناقصة' });
     try {
@@ -1193,8 +1199,8 @@ self.addEventListener('notificationclick', e => {
     }
   });
 
-  app.post([`${BASE}/api/courier/record-collection`, '/api/courier/record-collection', `${BASE}/api/courier/deliver-order`, '/api/courier/deliver-order'], webCors, async (req, res) => {
-    const courierId = parseInt(req.body?.courier_id, 10);
+  app.post([`${BASE}/api/courier/record-collection`, '/api/courier/record-collection', `${BASE}/api/courier/deliver-order`, '/api/courier/deliver-order'], webCors, requireCourierAuth, async (req, res) => {
+    const courierId = req.authCourierId;
     const saleId = parseInt(req.body?.sale_id, 10);
     const cash = Math.max(0, parseFloat(req.body?.collected_cash || 0) || 0);
     const instapay = Math.max(0, parseFloat(req.body?.collected_instapay || 0) || 0);
@@ -1246,12 +1252,23 @@ self.addEventListener('notificationclick', e => {
         );
         sale = s;
       } else if (saleIdParam) {
+        // Sequential sale_id lookup requires either POS staff session OR authenticated customer owner token
+        const isPosStaff = Boolean(req.session?.user_id);
+        const authHdr = String(req.headers.authorization || '');
+        const bearerTok = authHdr.startsWith('Bearer ') ? authHdr.slice(7).trim() : '';
+        const custPayload = bearerTok ? verifyCustomerToken(bearerTok) : null;
+        if (!isPosStaff && !custPayload) {
+          return res.status(401).json({ error: 'رمز التتبع السري مطلوب لعرض حالة التوصيل' });
+        }
         const { rows: [s] } = await posDb.query(
           `SELECT s.*, c.name AS cust_name, c.phone AS cust_phone, c.address AS cust_address, c.city AS cust_city
            FROM sales s LEFT JOIN customers c ON c.id = s.customer_id
            WHERE s.id=$1 OR s.dentrust_order_id=$1 ORDER BY s.id DESC LIMIT 1`,
           [saleIdParam]
         );
+        if (s && !isPosStaff && custPayload && Number(s.customer_id) !== Number(custPayload.cid)) {
+          return res.status(403).json({ error: 'هذا الطلب لا يخص حسابك' });
+        }
         sale = s;
       }
 
@@ -1379,6 +1396,32 @@ self.addEventListener('notificationclick', e => {
     const saleId = req.body?.sale_id ? parseInt(req.body.sale_id, 10) : null;
     if (!token && !saleId) return res.status(400).json({ error: 'رمز التتبع أو رقم الفاتورة مطلوب' });
     try {
+      // Looking up / confirming by sequential sale_id requires POS staff session or authenticated customer owner
+      if (!token && saleId) {
+        const isPosStaff = Boolean(req.session?.user_id);
+        const authHeader = String(req.headers.authorization || '');
+        const bearer = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+        const authPayload = bearer ? verifyCustomerToken(bearer) : null;
+        if (!isPosStaff && !authPayload) {
+          return res.status(401).json({ error: 'يرجى استخدام رابط التتبع أو تسجيل الدخول لتأكيد الاستلام' });
+        }
+        if (!isPosStaff && authPayload) {
+          const { rows: [saleCheck] } = await posDb.query(
+            `SELECT s.customer_id, s.customer_phone, c.phone AS auth_phone
+             FROM sales s
+             LEFT JOIN customers c ON c.id = $2
+             WHERE s.id = $1`,
+            [saleId, authPayload.cid]
+          );
+          if (!saleCheck) return res.status(404).json({ error: 'الفاتورة غير موجودة' });
+          const normP = (p) => String(p || '').replace(/\D/g, '').slice(-10);
+          const ownsById = Number(saleCheck.customer_id) === Number(authPayload.cid);
+          const ownsByPhone = normP(saleCheck.customer_phone) && normP(saleCheck.customer_phone) === normP(saleCheck.auth_phone);
+          if (!ownsById && !ownsByPhone) {
+            return res.status(403).json({ error: 'غير مصرح بتأكيد استلام هذه الفاتورة' });
+          }
+        }
+      }
       const cond = token ? 'tracking_token=$1' : 'id=$1';
       const arg = token ? token : saleId;
       const { rows: [updated] } = await posDb.query(
