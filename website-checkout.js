@@ -530,6 +530,52 @@ function registerWebsiteCheckoutRoutes(app, deps) {
         }
       }
 
+      // 7b. Persist this clinic's GPS pin into customers.addresses (update matching clinic or add new, never overwrite other clinics!)
+      if (req.authCustomerId && street) {
+        try {
+          const { rows: [custRow] } = await posDb.query(
+            'SELECT addresses FROM customers WHERE id = $1 LIMIT 1',
+            [req.authCustomerId]
+          );
+          let addrList = [];
+          try {
+            const parsed = typeof custRow?.addresses === 'string'
+              ? JSON.parse(custRow.addresses || '[]')
+              : (Array.isArray(custRow?.addresses) ? custRow.addresses : []);
+            if (Array.isArray(parsed)) addrList = parsed;
+          } catch (_) {}
+
+          const normKey = (c, r, d) =>
+            `${String(c || '').trim().toLowerCase()}|${String(r || '').trim().toLowerCase()}|${String(d || '').trim().toLowerCase().replace(/\s+/g, ' ')}`;
+          const targetKey = normKey(city, region, street);
+          const matchIdx = addrList.findIndex(
+            (a) => normKey(a.city, a.region, a.details || a.address) === targetKey
+          );
+
+          if (matchIdx !== -1) {
+            if (clinicLat != null && clinicLng != null) {
+              addrList[matchIdx] = { ...addrList[matchIdx], lat: clinicLat, lng: clinicLng };
+              await posDb.query('UPDATE customers SET addresses = $1 WHERE id = $2', [JSON.stringify(addrList), req.authCustomerId]);
+            }
+          } else {
+            addrList.push({
+              id: `addr_${Date.now()}`,
+              title: addrList.length === 0 ? 'العيادة الرئيسية' : `عيادة ${addrList.length + 1}`,
+              label: addrList.length === 0 ? 'العيادة الرئيسية' : `عيادة ${addrList.length + 1}`,
+              city,
+              region,
+              details: street,
+              address: [city, region, street].filter(Boolean).join(' - '),
+              ...(clinicLat != null && clinicLng != null ? { lat: clinicLat, lng: clinicLng } : {}),
+              is_default: addrList.length === 0,
+            });
+            await posDb.query('UPDATE customers SET addresses = $1 WHERE id = $2', [JSON.stringify(addrList), req.authCustomerId]);
+          }
+        } catch (addrSyncErr) {
+          console.warn('[website-checkout] address GPS sync notice:', addrSyncErr.message);
+        }
+      }
+
       const orderToken = signOrderToken(createdOrder.id);
       return res.status(201).json({
         id: createdOrder.id,

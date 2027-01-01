@@ -126,6 +126,7 @@ async function main() {
         id SERIAL PRIMARY KEY,
         name TEXT,
         phone TEXT,
+        addresses TEXT,
         is_vip BOOLEAN DEFAULT FALSE,
         customer_code TEXT
       );
@@ -249,7 +250,11 @@ async function main() {
     const { rows: [savedO1] } = await pool.query('SELECT clinic_lat, clinic_lng FROM public.orders WHERE id=$1', [r1.json.id]);
     assert.strictEqual(Number(savedO1.clinic_lat), 31.2156, 'public.orders must persist clinic_lat per order');
     assert.strictEqual(Number(savedO1.clinic_lng), 29.9553, 'public.orders must persist clinic_lng per order');
-    console.log('PASS 1: Normal retail checkout + server shipping fee + per-order GPS + POS sync');
+    const { rows: [custAfter1] } = await pool.query('SELECT addresses FROM customers WHERE id=1');
+    const addrs1 = JSON.parse(custAfter1.addresses || '[]');
+    assert.strictEqual(addrs1.length, 1);
+    assert.strictEqual(Number(addrs1[0].lat), 31.2156, 'Clinic 1 GPS must be saved inside customers.addresses');
+    console.log('PASS 1: Normal retail checkout + server shipping fee + per-order & per-clinic GPS + POS sync');
 
     // TEST 2: Price tampering attack (client sends unitPrice=1, totalPrice=1, discountAmount=9999, shippingFee=0)
     const r2 = await httpRequest(port, 'POST', '/api/website/checkout', {
