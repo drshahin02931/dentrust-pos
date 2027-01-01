@@ -56,6 +56,7 @@ const {
 } = require('./customer-auth');
 const { registerWebsiteCheckoutRoutes } = require('./website-checkout');
 const { createSlidingWindowLimiter } = require('./sliding-window-limiter');
+const { ensureClinicFoundationSchema, registerClinicFoundationRoutes } = require('./clinic-tenant');
 const { registerGoogleAuthRoutes } = require('./google-auth');
 const {
   getPointsExpiryDays,
@@ -102,7 +103,7 @@ const webCors = cors({
   },
   credentials: false,
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization', 'X-Order-Token'],
+  allowedHeaders: ['Content-Type', 'Authorization', 'X-Order-Token', 'x-clinic-id'],
 });
 app.options('/api/*', webCors);
 
@@ -15748,6 +15749,8 @@ async function backfillHistoricalMovements(force = false) {
 
 // Register W5 Courier, Driver App & Live GPS Tracking Routes
 registerCourierRoutes(app, { posDb, BASE, isMgr, webCors, renderPage, getSettings, webpush });
+registerClinicFoundationRoutes(app, { posDb, BASE, webCors });
+setTimeout(() => { ensureClinicFoundationSchema(posDb).catch(e => console.error('[ClinicFoundation Schema Error]:', e.message)); }, 2000);
 registerTreasuryRoutes(app, { posDb, BASE, isMgr, hasPerm, renderPage });
 registerInstallmentRoutes(app, {
   posDb,
