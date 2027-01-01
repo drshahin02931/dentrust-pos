@@ -58,6 +58,7 @@ const { registerWebsiteCheckoutRoutes } = require('./website-checkout');
 const { createSlidingWindowLimiter } = require('./sliding-window-limiter');
 const { ensureClinicFoundationSchema, registerClinicFoundationRoutes } = require('./clinic-tenant');
 const { registerClinicManagementRoutes } = require('./clinic-management');
+const { registerClinicDashboardRoutes } = require('./clinic-dashboard');
 const { registerGoogleAuthRoutes } = require('./google-auth');
 const {
   getPointsExpiryDays,
@@ -15752,6 +15753,7 @@ async function backfillHistoricalMovements(force = false) {
 registerCourierRoutes(app, { posDb, BASE, isMgr, webCors, renderPage, getSettings, webpush });
 const { clinicCache } = registerClinicFoundationRoutes(app, { posDb, BASE, webCors });
 registerClinicManagementRoutes(app, { posDb, BASE, webCors, clinicCache });
+registerClinicDashboardRoutes(app, { posDb, BASE, webCors });
 setTimeout(() => { ensureClinicFoundationSchema(posDb).catch(e => console.error('[ClinicFoundation Schema Error]:', e.message)); }, 2000);
 registerTreasuryRoutes(app, { posDb, BASE, isMgr, hasPerm, renderPage });
 registerInstallmentRoutes(app, {
