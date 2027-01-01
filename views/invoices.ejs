@@ -585,27 +585,122 @@ async function openConvertToCredit(id) {
 
 async function voidInvoice(id) {
   const lang = typeof getCurrentLang === 'function' ? getCurrentLang() : 'ar';
-  const promptMsg = lang === 'en'
-    ? `⚠️ Permanently DELETE invoice #${String(id).padStart(5,'0')}?\n\nEnter mandatory deletion reason (will be recorded in Treasury Audit Log):`
-    : `⚠️ حذف الفاتورة رقم #${String(id).padStart(5,'0')} نهائياً؟\n\nاكتب سبب حذف الفاتورة (إجباري — هيتم تسجيله في سجل الخزنة وإرجاع الفلوس من المحفظة):`;
-  const reason = prompt(promptMsg, "");
-  if (reason === null) return;
-  const cleanReason = String(reason || "").trim();
-  if (!cleanReason) {
-    alert(lang === 'en' ? 'Deletion reason is required!' : 'سبب حذف الفاتورة إجباري — لا يمكن الحذف بدون كتابة السبب.');
-    return;
-  }
-  const res = await fetch(`${BASE}/api/sales/${id}`, {
-    method: "DELETE",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ reason: cleanReason })
+  const isEn = lang === 'en';
+  const invCode = `#${String(id).padStart(5, '0')}`;
+
+  document.getElementById('voidInvoiceModalOv')?.remove();
+  const ov = document.createElement('div');
+  ov.id = 'voidInvoiceModalOv';
+  ov.dir = isEn ? 'ltr' : 'rtl';
+  ov.className = 'fixed inset-0 z-[9999] bg-slate-900/55 backdrop-blur-xs flex items-center justify-center p-4';
+
+  const quickReasons = isEn
+    ? ['Test order', 'Entry mistake', 'Customer cancelled']
+    : ['أوردر تجريبي', 'خطأ في الإدخال', 'إلغاء من العميل'];
+
+  ov.innerHTML = `
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-md overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+      <div class="bg-gradient-to-l from-red-700 to-rose-600 px-5 py-4 text-white flex items-center justify-between gap-3">
+        <div>
+          <h3 class="text-base font-extrabold m-0">
+            ${isEn ? `Delete Invoice ${invCode}` : `حذف الفاتورة ${invCode} نهائياً`}
+          </h3>
+          <p class="text-xs text-red-100 mt-0.5 m-0">
+            ${isEn ? 'Recorded in Treasury Audit Log and reverses wallet/stock' : 'سيتم تسجيل السبب في سجل الخزنة وإرجاع المخزون والمحفظة'}
+          </p>
+        </div>
+        <button type="button" id="viCloseX" class="w-8 h-8 rounded-lg bg-white/15 hover:bg-white/25 flex items-center justify-center text-white text-lg font-bold leading-none">&times;</button>
+      </div>
+
+      <div class="p-5 space-y-4">
+        <div class="space-y-1.5">
+          <label for="viReasonInput" class="block text-xs font-extrabold text-slate-700">
+            ${isEn ? 'Deletion reason (required)' : 'سبب حذف الفاتورة (إجباري)'}
+          </label>
+          <textarea id="viReasonInput" rows="3"
+            placeholder="${isEn ? 'Enter the reason for deleting this invoice...' : 'اكتب سبب حذف الفاتورة هنا...'}"
+            class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-red-500/30 focus:border-red-500 resize-none"></textarea>
+        </div>
+
+        <div class="flex flex-wrap gap-1.5">
+          ${quickReasons.map(r => `
+            <button type="button" class="vi-quick-reason px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold border border-slate-200 transition-colors">${r}</button>
+          `).join('')}
+        </div>
+
+        <div id="viErr" class="hidden rounded-xl bg-red-50 border border-red-200 px-3 py-2 text-xs font-bold text-red-700"></div>
+
+        <div class="flex items-center justify-end gap-2.5 pt-2 border-t border-slate-100">
+          <button type="button" id="viCancelBtn" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-extrabold transition-colors">
+            ${isEn ? 'Cancel' : 'إلغاء'}
+          </button>
+          <button type="button" id="viConfirmBtn" class="px-5 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-extrabold shadow-xs transition-colors">
+            ${isEn ? 'Confirm Delete' : 'تأكيد الحذف النهائي'}
+          </button>
+        </div>
+      </div>
+    </div>
+  `;
+
+  document.body.appendChild(ov);
+  const inputEl = ov.querySelector('#viReasonInput');
+  const errEl = ov.querySelector('#viErr');
+  const confirmBtn = ov.querySelector('#viConfirmBtn');
+  const closeModal = () => {
+    document.removeEventListener('keydown', onEsc);
+    ov.remove();
+  };
+  const onEsc = (e) => { if (e.key === 'Escape') closeModal(); };
+  document.addEventListener('keydown', onEsc);
+
+  ov.addEventListener('click', (e) => { if (e.target === ov) closeModal(); });
+  ov.querySelector('#viCloseX').onclick = closeModal;
+  ov.querySelector('#viCancelBtn').onclick = closeModal;
+  ov.querySelectorAll('.vi-quick-reason').forEach((chip) => {
+    chip.onclick = () => {
+      inputEl.value = chip.textContent.trim();
+      errEl.classList.add('hidden');
+      inputEl.focus();
+    };
   });
-  const data = await res.json();
-  if (!res.ok) { alert(data.error || (lang === 'en' ? 'Delete failed' : 'فشل الحذف')); return; }
-  allInvoices = allInvoices.filter(i => i.id !== id);
-  document.getElementById("totalCount").textContent = allInvoices.length;
-  applyFilters();
-  alert(lang === 'en' ? `Invoice #${String(id).padStart(5,'0')} deleted.` : `تم حذف الفاتورة #${String(id).padStart(5,'0')} نهائياً وتسجيل السبب في سجل الخزنة.`);
+
+  setTimeout(() => inputEl.focus(), 40);
+
+  confirmBtn.onclick = async () => {
+    const cleanReason = String(inputEl.value || '').trim();
+    if (!cleanReason) {
+      errEl.textContent = isEn
+        ? 'Deletion reason is required.'
+        : 'سبب حذف الفاتورة إجباري — لا يمكن الحذف بدون كتابة السبب.';
+      errEl.classList.remove('hidden');
+      inputEl.focus();
+      return;
+    }
+    errEl.classList.add('hidden');
+    confirmBtn.disabled = true;
+    confirmBtn.textContent = isEn ? 'Deleting...' : 'جارٍ الحذف...';
+    try {
+      const res = await fetch(`${BASE}/api/sales/${id}`, {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ reason: cleanReason })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || (isEn ? 'Delete failed' : 'فشل الحذف'));
+      closeModal();
+      allInvoices = allInvoices.filter(i => i.id !== id);
+      document.getElementById('totalCount').textContent = allInvoices.length;
+      applyFilters();
+      if (typeof showToast === 'function') {
+        showToast(isEn ? `Invoice ${invCode} deleted.` : `تم حذف الفاتورة ${invCode} وتسجيل السبب في سجل الخزنة.`);
+      }
+    } catch (e) {
+      errEl.textContent = e.message;
+      errEl.classList.remove('hidden');
+      confirmBtn.disabled = false;
+      confirmBtn.textContent = isEn ? 'Confirm Delete' : 'تأكيد الحذف النهائي';
+    }
+  };
 }
 
 async function openReturn(saleId) {
