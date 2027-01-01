@@ -108,6 +108,49 @@ async function ensureClinicFoundationSchema(posDb) {
       notes TEXT DEFAULT '',
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     )`,
+    `CREATE TABLE IF NOT EXISTS clinic_expenses (
+      id SERIAL PRIMARY KEY,
+      clinic_id INTEGER NOT NULL REFERENCES clinics(id) ON DELETE CASCADE,
+      branch_id INTEGER REFERENCES clinic_branches(id) ON DELETE SET NULL,
+      category TEXT NOT NULL DEFAULT 'other',
+      amount NUMERIC(10,2) NOT NULL,
+      description TEXT DEFAULT '',
+      expense_date DATE NOT NULL DEFAULT CURRENT_DATE,
+      created_by_membership_id INTEGER,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )`,
+    `CREATE TABLE IF NOT EXISTS clinic_attendance (
+      id SERIAL PRIMARY KEY,
+      clinic_id INTEGER NOT NULL REFERENCES clinics(id) ON DELETE CASCADE,
+      membership_id INTEGER NOT NULL REFERENCES clinic_memberships(id) ON DELETE CASCADE,
+      branch_id INTEGER REFERENCES clinic_branches(id) ON DELETE SET NULL,
+      work_date DATE NOT NULL DEFAULT CURRENT_DATE,
+      check_in_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      check_out_at TIMESTAMPTZ,
+      status TEXT NOT NULL DEFAULT 'active',
+      notes TEXT DEFAULT ''
+    )`,
+    `CREATE TABLE IF NOT EXISTS clinic_appointments (
+      id SERIAL PRIMARY KEY,
+      clinic_id INTEGER NOT NULL REFERENCES clinics(id) ON DELETE CASCADE,
+      branch_id INTEGER NOT NULL REFERENCES clinic_branches(id) ON DELETE CASCADE,
+      unit_id INTEGER REFERENCES clinic_units(id) ON DELETE SET NULL,
+      doctor_membership_id INTEGER NOT NULL REFERENCES clinic_memberships(id) ON DELETE CASCADE,
+      patient_name TEXT NOT NULL,
+      patient_phone TEXT DEFAULT '',
+      appointment_date DATE NOT NULL,
+      start_time TEXT NOT NULL,
+      end_time TEXT NOT NULL,
+      service_name TEXT DEFAULT '',
+      fee_amount NUMERIC(10,2) NOT NULL DEFAULT 0,
+      deposit_paid NUMERIC(10,2) NOT NULL DEFAULT 0,
+      payment_method TEXT NOT NULL DEFAULT 'cash',
+      status TEXT NOT NULL DEFAULT 'confirmed',
+      notes TEXT DEFAULT '',
+      created_by_membership_id INTEGER,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )`,
     `CREATE INDEX IF NOT EXISTS idx_clinics_owner ON clinics(owner_customer_id)`,
     `CREATE INDEX IF NOT EXISTS idx_clinic_branches_clinic ON clinic_branches(clinic_id)`,
     `CREATE INDEX IF NOT EXISTS idx_clinic_units_clinic_branch ON clinic_units(clinic_id, branch_id)`,
@@ -117,6 +160,9 @@ async function ensureClinicFoundationSchema(posDb) {
     `CREATE INDEX IF NOT EXISTS idx_privacy_consents_subject ON privacy_consents(subject_type, subject_id)`,
     `CREATE INDEX IF NOT EXISTS idx_clinic_payroll_adj_clinic ON clinic_payroll_adjustments(clinic_id, membership_id, created_at DESC)`,
     `CREATE INDEX IF NOT EXISTS idx_clinic_temp_shifts_lookup ON clinic_temp_shifts(clinic_id, membership_id, shift_date)`,
+    `CREATE INDEX IF NOT EXISTS idx_clinic_expenses_clinic_date ON clinic_expenses(clinic_id, branch_id, expense_date DESC)`,
+    `CREATE INDEX IF NOT EXISTS idx_clinic_attendance_clinic_date ON clinic_attendance(clinic_id, work_date, membership_id)`,
+    `CREATE INDEX IF NOT EXISTS idx_clinic_appointments_schedule ON clinic_appointments(clinic_id, branch_id, appointment_date, doctor_membership_id)`,
   ];
 
   for (const sql of stmts) {
