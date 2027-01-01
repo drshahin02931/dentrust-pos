@@ -261,8 +261,8 @@ function registerWebsiteCheckoutRoutes(app, deps) {
   app.options(`${BASE}/api/website/orders/:id`, webCors);
   app.options(`${BASE}/api/website/my-orders`, webCors);
 
-  // POST /api/website/checkout — Authoritative server-side checkout
-  app.post(`${BASE}/api/website/checkout`, webCors, async (req, res) => {
+  // POST /api/website/checkout — Authoritative server-side checkout (requires verified customer Bearer token)
+  app.post(`${BASE}/api/website/checkout`, webCors, requireCustomerAuth, async (req, res) => {
     const body = req.body || {};
     const customerName = String(body.customerName || body.customer_name || '').trim();
     const phone = String(body.phone || body.customer_phone || '').trim();

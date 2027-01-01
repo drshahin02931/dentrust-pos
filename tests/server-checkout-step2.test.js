@@ -212,6 +212,21 @@ async function main() {
     server = app.listen(0);
     const port = server.address().port;
 
+    const authHeaders1 = { Authorization: `Bearer ${signCustomerToken(1)}` };
+    const authHeaders2 = { Authorization: `Bearer ${signCustomerToken(2)}` };
+
+    // TEST 0: Unauthenticated direct POST /api/website/checkout must be rejected with 401
+    const r0 = await httpRequest(port, 'POST', '/api/website/checkout', {
+      customerName: 'Unauth Guest',
+      phone: '01011112222',
+      city: 'Alexandria',
+      region: 'سموحة',
+      street: 'شارع فوزي معاذ',
+      items: [{ productId: 102, quantity: 1 }],
+    });
+    assert.strictEqual(r0.status, 401, `Unauthenticated checkout must return 401, got ${r0.status}`);
+    console.log('PASS 0: Unauthenticated direct checkout rejected with 401');
+
     // TEST 1: Normal retail checkout with district shipping fee (Smouha = 40) + Clinic 1 GPS pin
     const r1 = await httpRequest(port, 'POST', '/api/website/checkout', {
       customerName: 'Dr. Ahmed',
@@ -222,7 +237,7 @@ async function main() {
       clinicLat: 31.2156,
       clinicLng: 29.9553,
       items: [{ productId: 102, quantity: 2 }],
-    });
+    }, authHeaders1);
     assert.strictEqual(r1.status, 201, `Test 1 failed: ${r1.raw}`);
     assert.strictEqual(r1.json.items[0].unitPrice, 250);
     assert.strictEqual(r1.json.shippingFee, 40);
@@ -248,7 +263,7 @@ async function main() {
       discountAmount: 9999,
       shippingFee: 0,
       items: [{ productId: 101, quantity: 2, selectedOption: '1لتر', unitPrice: 1 }],
-    });
+    }, authHeaders1);
     assert.strictEqual(r2.status, 201, `Test 2 failed: ${r2.raw}`);
     assert.strictEqual(r2.json.items[0].unitPrice, 80, 'Server must ignore client unitPrice=1');
     assert.strictEqual(r2.json.shippingFee, 150, 'Cairo must be 150 EGP shipping');
@@ -267,7 +282,7 @@ async function main() {
         { productId: 101, quantity: 7, selectedOption: '1لتر' },
         { productId: 101, quantity: 3, selectedOption: '5 لتر' },
       ],
-    });
+    }, authHeaders2);
     assert.strictEqual(r3.status, 201, `Test 3 failed: ${r3.raw}`);
     assert.strictEqual(r3.json.items[0].unitPrice, 75);
     assert.strictEqual(r3.json.items[1].unitPrice, 340, '5L variant must use 340, NEVER 75');
@@ -287,7 +302,7 @@ async function main() {
         { productId: 101, quantity: 8, selectedOption: '1لتر' },
         { productId: 101, quantity: 6, selectedOption: '1لتر' },
       ],
-    });
+    }, authHeaders1);
     assert.strictEqual(r4.status, 400, `Test 4 should reject with 400, got ${r4.status}`);
     const { rows: [{ count: afterOrders }] } = await pool.query('SELECT COUNT(*)::int AS count FROM public.orders');
     assert.strictEqual(afterOrders, beforeOrders, 'Zero rows must be inserted on stock overflow');
@@ -302,7 +317,7 @@ async function main() {
       street: 'Test St',
       promoCode: 'EXPIRED50',
       items: [{ productId: 102, quantity: 2 }],
-    });
+    }, authHeaders1);
     assert.strictEqual(r5Bad.status, 400, 'Expired promo code must be rejected');
 
     const r5Good = await httpRequest(port, 'POST', '/api/website/checkout', {
@@ -313,7 +328,7 @@ async function main() {
       street: 'Test St',
       promoCode: 'SAVE10',
       items: [{ productId: 102, quantity: 2 }],
-    });
+    }, authHeaders1);
     assert.strictEqual(r5Good.status, 201, `Test 5 good failed: ${r5Good.raw}`);
     assert.strictEqual(r5Good.json.discountAmount, 50);
     assert.strictEqual(r5Good.json.totalPrice, 490); // 500 - 50 + 40 shipping
