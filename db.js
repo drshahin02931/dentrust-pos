@@ -359,6 +359,17 @@ const PG_SCHEMA_SQL = `
     issued_by INTEGER,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
   );
+  CREATE TABLE IF NOT EXISTS customer_points_ledger (
+    id SERIAL PRIMARY KEY,
+    customer_id INTEGER NOT NULL REFERENCES customers(id) ON DELETE CASCADE,
+    points_earned INTEGER NOT NULL,
+    points_remaining INTEGER NOT NULL,
+    source TEXT NOT NULL DEFAULT 'order',
+    reference_id TEXT,
+    reason TEXT DEFAULT '',
+    expires_at TIMESTAMPTZ NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  );
 `;
 
 const MIGRATIONS = [
@@ -674,6 +685,7 @@ const CORE_INDEXES = [
   "CREATE INDEX IF NOT EXISTS idx_cla_ident_time ON pos_data.customer_login_attempts (identifier_key, attempted_at DESC)",
   "CREATE INDEX IF NOT EXISTS idx_cpr_customer_active ON pos_data.customer_password_resets (customer_id, created_at DESC) WHERE used_at IS NULL",
   "CREATE UNIQUE INDEX IF NOT EXISTS idx_customers_google_sub_unique ON pos_data.customers (google_sub) WHERE google_sub IS NOT NULL",
+  "CREATE INDEX IF NOT EXISTS idx_cpl_customer_valid ON pos_data.customer_points_ledger (customer_id, expires_at ASC) WHERE points_remaining > 0",
 ];
 
 // The VIEW that makes pos_data.products a transparent window into public.products.
@@ -924,6 +936,7 @@ const DEFAULT_SETTINGS = {
   invoice_lang: 'ar',
   logo_url: '',
   currency: 'جنيه',
+  points_expiry_days: '180',
   currency_en: 'EGP',
   auto_print: '1',
   store_lat: '31.111417',

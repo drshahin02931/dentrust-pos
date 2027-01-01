@@ -2,6 +2,7 @@
 const https = require('https');
 const { signCustomerToken } = require('./customer-auth');
 const { hashPassword } = require('./db');
+const { grantCustomerPoints } = require('./loyalty-ledger');
 
 const DEFAULT_GOOGLE_CLIENT_ID =
   '462015245317-i6slqmmagbqr9olmmp9kpumen72p4bqe.apps.googleusercontent.com';
@@ -286,9 +287,9 @@ function registerGoogleAuthRoutes(app, deps) {
       const { rows: [ins] } = await posDb.query(
         `INSERT INTO customers
            (name, phone, email, google_sub, avatar_url, password_hash, customer_code, barcode, city, region, address, addresses,
-            clinic_lat, clinic_lng, points_balance, points_expires_at)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,50, NOW() + INTERVAL '30 days')
-         RETURNING id, points_expires_at`,
+            clinic_lat, clinic_lng, points_balance)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,0)
+         RETURNING id`,
         [
           finalName,
           phoneClean,
@@ -306,6 +307,13 @@ function registerGoogleAuthRoutes(app, deps) {
           clinicLng,
         ]
       );
+
+      const gPtsState = await grantCustomerPoints(posDb, {
+        customerId: ins.id,
+        points: 50,
+        source: 'google_registration',
+        reason: 'نقاط ترحيبية للتسجيل عبر Google',
+      });
 
       await posDb.query(
         `INSERT INTO customer_audit_logs (customer_id, customer_code, customer_name, action_type, details, current_phones, user_name)
@@ -331,9 +339,9 @@ function registerGoogleAuthRoutes(app, deps) {
           phone: phoneClean,
           extra_phones: '',
           addresses: initialAddresses,
-          points_balance: 50,
-          points_expires_at: ins.points_expires_at || null,
-          points_days_left: 30,
+          points_balance: gPtsState.points_balance,
+          points_expires_at: gPtsState.points_expires_at || null,
+          points_days_left: gPtsState.days_left ?? 180,
           total_debt: 0,
           clinic_lat: clinicLat,
           clinic_lng: clinicLng,
