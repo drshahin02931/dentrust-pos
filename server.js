@@ -94,6 +94,7 @@ const webCors = cors({
   },
   credentials: false,
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization', 'X-Order-Token'],
 });
 app.options('/api/*', webCors);
 
@@ -170,6 +171,7 @@ const OPEN_API = [
   '/api/customer/login',
   '/api/customer/confirm-reset',
   '/api/customer/profile',
+  '/api/customer/orders',
   '/api/research',
   '/api/clinical-hub',
   '/api/customer/change-password',
@@ -190,6 +192,7 @@ const OPEN_API = [
   '/api/cart/validate-stock',
   '/api/website/checkout',
   '/api/website/orders/',
+  '/api/website/my-orders',
   '/api/clinic',
   '/api/session/kill-all',
   '/api/export/excel',
@@ -3640,6 +3643,7 @@ app.post(`${BASE}/api/customer/register`, async (req, res) => {
       must_change_password: false,
       customer: {
         id: ins.id,
+        ...(token ? { token } : {}),
         customer_code: customerCode,
         name: name.trim(),
         phone: cleanPhone,
@@ -3721,6 +3725,7 @@ app.post(`${BASE}/api/customer/login`, async (req, res) => {
       must_change_password: mustChangePassword,
       customer: {
         id: customer.id,
+        ...(token ? { token } : {}),
         customer_code: custCode,
         barcode: customer.barcode || '',
         is_vip: !!(customer.is_vip || (customer.customer_code && customer.customer_code.toLowerCase().startsWith('vip'))),
@@ -3813,20 +3818,14 @@ app.post(`${BASE}/api/customer/confirm-reset`, async (req, res) => {
   }
 });
 
-app.post(`${BASE}/api/customer/change-password`, async (req, res) => {
-  const { customer_id, phone, current_password, new_password } = req.body;
+app.post(`${BASE}/api/customer/change-password`, webCors, requireCustomerAuth, async (req, res) => {
+  const { current_password, new_password } = req.body;
   if (!new_password || new_password.length < 6) {
     return res.status(400).json({ error: 'كلمة المرور الجديدة يجب أن تكون 6 أحرف أو أرقام على الأقل' });
   }
   try {
-    let customer = null;
-    if (customer_id) {
-      const { rows } = await posDb.query('SELECT * FROM customers WHERE id=$1', [customer_id]);
-      customer = rows[0];
-    } else if (phone) {
-      const { rows } = await posDb.query('SELECT * FROM customers WHERE phone=$1', [phone.trim()]);
-      customer = rows[0];
-    }
+    const { rows } = await posDb.query('SELECT * FROM customers WHERE id=$1', [req.authCustomerId]);
+    const customer = rows[0];
     if (!customer) return res.status(404).json({ error: 'العميل غير موجود' });
 
     let isValid = false;
@@ -3877,24 +3876,11 @@ app.post(`${BASE}/api/customer/reset-password-admin`, async (req, res) => {
   }
 });
 
-app.post(`${BASE}/api/customer/update-profile`, async (req, res) => {
-  const { customer_id, customer_code, identifier, phone, new_primary_phone, extra_phones, addresses } = req.body;
+app.post(`${BASE}/api/customer/update-profile`, webCors, requireCustomerAuth, async (req, res) => {
+  const { new_primary_phone, extra_phones, addresses } = req.body;
   try {
-    let customer = null;
-    if (customer_id) {
-      const { rows } = await posDb.query('SELECT * FROM customers WHERE id=$1', [customer_id]);
-      customer = rows[0];
-    } else if (customer_code || identifier) {
-      const idCode = (customer_code || identifier).trim();
-      const { rows } = await posDb.query(
-        'SELECT * FROM customers WHERE LOWER(customer_code)=LOWER($1) OR barcode=$1 OR phone=$1',
-        [idCode]
-      );
-      customer = rows[0];
-    } else if (phone) {
-      const { rows } = await posDb.query('SELECT * FROM customers WHERE phone=$1', [phone.trim()]);
-      customer = rows[0];
-    }
+    const { rows } = await posDb.query('SELECT * FROM customers WHERE id=$1', [req.authCustomerId]);
+    const customer = rows[0];
     if (!customer) return res.status(404).json({ error: 'العميل غير موجود' });
 
     const changes = [];
@@ -3978,16 +3964,15 @@ app.post(`${BASE}/api/customer/update-profile`, async (req, res) => {
 });
 
 // POST /api/customer/redeem — Doctor redeems points for clinic gift
-app.post([`${BASE}/api/customer/redeem`, '/api/customer/redeem'], async (req, res) => {
-  const { identifier, reward_id, reward_name, points_cost } = req.body;
-  if (!identifier) return res.status(400).json({ error: 'معرّف الطبيب مطلوب' });
+app.post([`${BASE}/api/customer/redeem`, '/api/customer/redeem'], webCors, requireCustomerAuth, async (req, res) => {
+  const { reward_id, reward_name, points_cost } = req.body;
   const cost = parseInt(points_cost, 10);
   if (!cost || cost <= 0) return res.status(400).json({ error: 'تكلفة النقاط غير صحيحة' });
 
   try {
     const { rows: [customer] } = await posDb.query(
-      'SELECT id, name, phone, points_balance, points_expires_at, is_vip, customer_code, barcode FROM customers WHERE LOWER(customer_code)=LOWER($1) OR phone=$1 OR barcode=$1',
-      [identifier.trim()]
+      'SELECT id, name, phone, points_balance, points_expires_at, is_vip, customer_code, barcode FROM customers WHERE id=$1',
+      [req.authCustomerId]
     );
     if (!customer) return res.status(404).json({ error: 'حساب الطبيب غير موجود' });
 
@@ -4102,20 +4087,11 @@ app.delete([`${BASE}/api/loyalty-rewards/:id`, '/api/loyalty-rewards/:id'], asyn
 });
 
 // ── Customer Profile & Invoices Link Endpoint ──────────────────────────────
-app.get([`${BASE}/api/customer/profile`, '/api/customer/profile', `${BASE}/api/customer/orders`, '/api/customer/orders'], async (req, res) => {
-  const identifier = (req.query.identifier || req.query.phone || req.query.customer_code || req.query.code || '').trim();
-  if (!identifier) return res.status(400).json({ error: 'المعرف مطلوب (كود، هاتف، أو اسم)' });
-
+app.get([`${BASE}/api/customer/profile`, '/api/customer/profile', `${BASE}/api/customer/orders`, '/api/customer/orders'], webCors, requireCustomerAuth, async (req, res) => {
   try {
     const { rows: [customer] } = await posDb.query(
-      `SELECT * FROM customers 
-       WHERE LOWER(customer_code)=LOWER($1) 
-          OR barcode=$1 
-          OR phone=$1 
-          OR extra_phones LIKE $2 
-          OR LOWER(TRIM(name))=LOWER(TRIM($1))
-       LIMIT 1`,
-      [identifier, `%${identifier}%`]
+      'SELECT * FROM customers WHERE id=$1 LIMIT 1',
+      [req.authCustomerId]
     );
     if (!customer) return res.status(404).json({ error: 'العميل غير موجود' });
 
