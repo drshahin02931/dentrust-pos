@@ -4788,10 +4788,11 @@ app.post(`${BASE}/api/promo/validate`, webCors, async (req, res) => {
   }
 });
 
-app.get(`${BASE}/api/promo/customer-active`, webCors, async (req, res) => {
-  const phone = normalizePromoPhone(req.query.phone || '');
-  if (phone.length < 10) return res.json({ promos: [] });
+app.get(`${BASE}/api/promo/customer-active`, webCors, requireCustomerAuth, async (req, res) => {
   try {
+    const { rows: [cust] } = await posDb.query('SELECT phone FROM customers WHERE id=$1 LIMIT 1', [req.authCustomerId]);
+    const phone = normalizePromoPhone(cust?.phone || '');
+    if (phone.length < 10) return res.json({ promos: [] });
     const { rows } = await posDb.query(
       `SELECT p.id, p.code, p.discount_type, p.discount_value, p.min_order, p.expires_at, p.exclude_bulk
        FROM promo_codes p
@@ -12797,12 +12798,32 @@ app.post([`${BASE}/api/push/subscribe`, '/api/push/subscribe'], async (req, res)
 
   try {
     const isCustomerSub = !!(customerPhone || customerCode);
+    const authHdr = String(req.headers.authorization || '');
+    const bearerTok = authHdr.startsWith('Bearer ') ? authHdr.slice(7).trim() : '';
+    const custPayload = bearerTok ? verifyCustomerToken(bearerTok) : null;
+
+    if (isCustomerSub && !custPayload && !req.session?.user_id) {
+      return res.status(401).json({ error: 'يرجى تسجيل الدخول لربط الإشعارات بحسابك' });
+    }
+
     const uid = isCustomerSub ? null : (req.session?.user_id || null);
     let custId = null;
     let resolvedName = customerName || null;
     let resolvedCode = customerCode || null;
+    let resolvedPhone = customerPhone || null;
 
-    if (customerPhone || customerCode) {
+    if (custPayload && !req.session?.user_id) {
+      const { rows } = await posDb.query(
+        'SELECT id, name, customer_code, phone FROM customers WHERE id=$1 LIMIT 1',
+        [custPayload.cid]
+      ).catch(() => ({ rows: [] }));
+      if (rows.length > 0) {
+        custId = rows[0].id;
+        resolvedName = rows[0].name;
+        resolvedCode = rows[0].customer_code;
+        resolvedPhone = rows[0].phone;
+      }
+    } else if ((customerPhone || customerCode) && req.session?.user_id) {
       const { rows } = await posDb.query(
         `SELECT id, name, customer_code, phone FROM customers 
          WHERE ($1 <> '' AND (phone = $1 OR phone LIKE '%' || $1))
@@ -12815,6 +12836,7 @@ app.post([`${BASE}/api/push/subscribe`, '/api/push/subscribe'], async (req, res)
         custId = rows[0].id;
         if (!resolvedName) resolvedName = rows[0].name;
         if (!resolvedCode) resolvedCode = rows[0].customer_code;
+        if (!resolvedPhone) resolvedPhone = rows[0].phone;
       }
     }
 
@@ -12833,7 +12855,7 @@ app.post([`${BASE}/api/push/subscribe`, '/api/push/subscribe'], async (req, res)
          customer_name = $8,
          user_agent = COALESCE($9, push_subscriptions.user_agent),
          updated_at = NOW()`,
-      [endpoint, keys.p256dh, keys.auth, uid, custId, customerPhone, resolvedCode, resolvedName, userAgent]
+      [endpoint, keys.p256dh, keys.auth, uid, custId, resolvedPhone, resolvedCode, resolvedName, userAgent]
     );
     res.json({ ok: true });
   } catch (err) {
@@ -13253,12 +13275,30 @@ async function ensureClinicOsTables() {
   }
 }
 
-// 2. التحقق من هوية الطبيب مع العزل التام للبيانات (Customer Isolation Helper)
+// 2. التحقق من هوية الطبيب مع العزل التام للبيانات (Strict Bearer Token Customer Isolation)
 async function resolveClinicCustomer(req) {
+  const authHdr = String(req.headers.authorization || '');
+  const bearerTok = authHdr.startsWith('Bearer ') ? authHdr.slice(7).trim() : '';
+  const payload = bearerTok ? verifyCustomerToken(bearerTok) : null;
+
+  if (payload && payload.cid) {
+    try {
+      const { rows } = await posDb.query(
+        'SELECT id, name, phone, customer_code FROM customers WHERE id = $1 LIMIT 1',
+        [payload.cid]
+      ).catch(() => ({ rows: [] }));
+      return rows[0] || null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  // Only allow POS staff session fallback for internal admin tools
+  if (!req.session?.user_id) return null;
+
   const cid = req.query.customer_id || req.body?.customer_id || req.headers['x-customer-id'] || null;
   const phone = (req.query.phone || req.body?.phone || req.headers['x-customer-phone'] || '').trim();
   const code = (req.query.customer_code || req.body?.customer_code || req.headers['x-customer-code'] || '').trim();
-
   if (!cid && !phone && !code) return null;
 
   try {

@@ -90,6 +90,65 @@ function requireCustomerAuth(req, res, next) {
   next();
 }
 
+const COURIER_TOKEN_TTL_SECONDS = 30 * 24 * 3600; // 30 days for driver PWA
+
+function signCourierToken(courierId, ttlSecondsOverride = null) {
+  const secret = getTokenSecret();
+  if (!secret || !courierId) return null;
+  const nowSec = Math.floor(Date.now() / 1000);
+  const ttlSec = ttlSecondsOverride !== null ? Number(ttlSecondsOverride) : COURIER_TOKEN_TTL_SECONDS;
+  const payload = {
+    courier_id: Number(courierId),
+    iat: nowSec,
+    exp: nowSec + ttlSec,
+  };
+  const encoded = base64UrlEncode(JSON.stringify(payload));
+  const sig = crypto.createHmac('sha256', secret).update(`courier:${encoded}`).digest('base64')
+    .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  return `${encoded}.${sig}`;
+}
+
+function verifyCourierToken(token) {
+  const secret = getTokenSecret();
+  if (!secret || !token || typeof token !== 'string') return null;
+  const parts = token.split('.');
+  if (parts.length !== 2) return null;
+  const [encoded, sig] = parts;
+  const expectedSig = crypto.createHmac('sha256', secret).update(`courier:${encoded}`).digest('base64')
+    .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  const sigBuf = Buffer.from(sig);
+  const expBuf = Buffer.from(expectedSig);
+  if (sigBuf.length !== expBuf.length || !crypto.timingSafeEqual(sigBuf, expBuf)) return null;
+  try {
+    const payload = JSON.parse(base64UrlDecode(encoded));
+    const nowSec = Math.floor(Date.now() / 1000);
+    if (!payload.courier_id || !payload.exp || payload.exp <= nowSec) return null;
+    return payload;
+  } catch (_) {
+    return null;
+  }
+}
+
+function requireCourierAuth(req, res, next) {
+  const auth = String(req.headers.authorization || '');
+  const token = auth.startsWith('Bearer ') ? auth.slice(7).trim() : '';
+  const payload = verifyCourierToken(token);
+  if (payload) {
+    req.authCourierId = payload.courier_id;
+    return next();
+  }
+  // Allow authenticated POS staff sessions (e.g. admin Drivers dashboard)
+  if (req.session?.user_id) {
+    const adminCid = parseInt(req.query?.courier_id ?? req.body?.courier_id, 10);
+    if (Number.isInteger(adminCid) && adminCid > 0) {
+      req.authCourierId = adminCid;
+      req.isPosStaffForCourier = true;
+      return next();
+    }
+  }
+  return res.status(401).json({ error: 'يرجى تسجيل دخول الطيار أولاً' });
+}
+
 // Read real client IP from X-Forwarded-For (leftmost entry behind Render proxy), falling back to req.ip
 function getClientIp(req) {
   const xff = req.headers?.['x-forwarded-for'];
@@ -274,6 +333,9 @@ module.exports = {
   signCustomerToken,
   verifyCustomerToken,
   requireCustomerAuth,
+  signCourierToken,
+  verifyCourierToken,
+  requireCourierAuth,
   getClientIp,
   normalizeIdentifierKey,
   getBackoffSecondsForFailCount,
