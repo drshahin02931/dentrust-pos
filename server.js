@@ -3585,7 +3585,14 @@ app.post([`${BASE}/api/customer/add-address`, '/api/customer/add-address'], asyn
 
 // ── Customer Auth & Profile Routes ──────────────────────────────────────────
 
-app.post(`${BASE}/api/customer/register`, async (req, res) => {
+app.post(`${BASE}/api/customer/register`, webCors, async (req, res) => {
+  return res.status(403).json({
+    error: 'التسجيل الجديد متاح فقط بعد التحقق عبر حساب Google',
+    require_google_auth: true,
+  });
+});
+
+app.post(`${BASE}/api/customer/register-legacy-disabled`, async (req, res) => {
   const { name, phone, password, extra_phones, address, city, region } = req.body;
   if (!name || !name.trim()) return res.status(400).json({ error: 'اسم الطبيب مطلوب' });
   if (!phone || !phone.trim()) return res.status(400).json({ error: 'رقم الهاتف مطلوب' });
