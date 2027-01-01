@@ -76,6 +76,8 @@ async function main() {
         phone TEXT,
         email TEXT,
         google_sub TEXT,
+        avatar_url TEXT,
+        password_hash TEXT,
         customer_code TEXT,
         barcode TEXT,
         extra_phones TEXT,
@@ -112,10 +114,13 @@ async function main() {
       webCors: cors(),
       verifyTokenFn: async (cred) => {
         if (cred === 'valid_new_doctor') {
-          return { sub: 'g-sub-new-1', email: 'newdoc@gmail.com', name: 'Dr. New' };
+          return { sub: 'g-sub-new-1', email: 'newdoc@gmail.com', name: 'Dr. New', picture: 'https://lh3.googleusercontent.com/avatar1' };
         }
         if (cred === 'valid_existing_phone_doc') {
           return { sub: 'g-sub-exist-2', email: 'existing@gmail.com', name: 'Dr. Existing Google' };
+        }
+        if (cred === 'valid_third_google') {
+          return { sub: 'g-sub-third-3', email: 'third@gmail.com', name: 'Dr. Third' };
         }
         return null;
       },
@@ -152,6 +157,8 @@ async function main() {
     assert.strictEqual(r3.json.customer.points_balance, 50);
     assert.strictEqual(Number(r3.json.customer.clinic_lat), 31.2156);
     assert.strictEqual(Number(r3.json.customer.clinic_lng), 29.9553);
+    assert.strictEqual(r3.json.customer.avatar_url, 'https://lh3.googleusercontent.com/avatar1');
+    assert.strictEqual(Number(r3.json.customer.addresses[0].lat), 31.2156);
     const verified = verifyCustomerToken(r3.json.token);
     assert.ok(verified && verified.cid === r3.json.customer.id, 'Token must be a valid HMAC customer token');
     console.log('PASS 3: New doctor created with 50 points, GPS pin, and valid HMAC token');
@@ -176,7 +183,23 @@ async function main() {
     assert.strictEqual(Number(r5.json.customer.clinic_lat), 31.111);
     console.log('PASS 5: Existing POS customer linked cleanly with Google & GPS preserved');
 
-    console.log('\nALL 5 GOOGLE AUTH TESTS PASSED!');
+    // TEST 6: Strict 1-to-1 — SAME Google account trying to register a SECOND different phone -> 409!
+    const r6 = await httpPost(port, '/api/customer/google-auth', {
+      credential: 'valid_new_doctor',
+      phone: '01199887766',
+    });
+    assert.strictEqual(r6.status, 409, `Expected 409 for 2nd phone on same Google account, got ${r6.status}`);
+    console.log('PASS 6: Same Google account blocked from registering a second phone (409)');
+
+    // TEST 7: Strict 1-to-1 — DIFFERENT Google account trying to claim an already-linked phone -> 409!
+    const r7 = await httpPost(port, '/api/customer/google-auth', {
+      credential: 'valid_third_google',
+      phone: '01012345678',
+    });
+    assert.strictEqual(r7.status, 409, `Expected 409 for 2nd Google account on same phone, got ${r7.status}`);
+    console.log('PASS 7: Different Google account blocked from hijacking linked phone (409)');
+
+    console.log('\nALL 7 GOOGLE AUTH TESTS PASSED!');
   } finally {
     if (server) server.close();
     await pool.end().catch(() => {});

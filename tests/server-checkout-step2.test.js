@@ -100,6 +100,8 @@ async function main() {
         instapay_amount NUMERIC(10,2),
         promo_code TEXT,
         discount_amount NUMERIC(10,2),
+        clinic_lat NUMERIC,
+        clinic_lng NUMERIC,
         status TEXT DEFAULT 'pending',
         created_at TIMESTAMPTZ DEFAULT NOW()
       );
@@ -210,22 +212,29 @@ async function main() {
     server = app.listen(0);
     const port = server.address().port;
 
-    // TEST 1: Normal retail checkout with district shipping fee (Smouha = 40)
+    // TEST 1: Normal retail checkout with district shipping fee (Smouha = 40) + Clinic 1 GPS pin
     const r1 = await httpRequest(port, 'POST', '/api/website/checkout', {
       customerName: 'Dr. Ahmed',
       phone: '01011112222',
       city: 'Alexandria',
       region: 'سموحة',
       street: 'شارع فوزي معاذ',
+      clinicLat: 31.2156,
+      clinicLng: 29.9553,
       items: [{ productId: 102, quantity: 2 }],
     });
     assert.strictEqual(r1.status, 201, `Test 1 failed: ${r1.raw}`);
     assert.strictEqual(r1.json.items[0].unitPrice, 250);
     assert.strictEqual(r1.json.shippingFee, 40);
     assert.strictEqual(r1.json.totalPrice, 540);
+    assert.strictEqual(r1.json.clinicLat, 31.2156);
+    assert.strictEqual(r1.json.clinicLng, 29.9553);
     assert.ok(r1.json.orderToken, 'Expected signed orderToken');
     assert.strictEqual(syncCalls.length, 1);
-    console.log('PASS 1: Normal retail checkout + server shipping fee + POS sync');
+    const { rows: [savedO1] } = await pool.query('SELECT clinic_lat, clinic_lng FROM public.orders WHERE id=$1', [r1.json.id]);
+    assert.strictEqual(Number(savedO1.clinic_lat), 31.2156, 'public.orders must persist clinic_lat per order');
+    assert.strictEqual(Number(savedO1.clinic_lng), 29.9553, 'public.orders must persist clinic_lng per order');
+    console.log('PASS 1: Normal retail checkout + server shipping fee + per-order GPS + POS sync');
 
     // TEST 2: Price tampering attack (client sends unitPrice=1, totalPrice=1, discountAmount=9999, shippingFee=0)
     const r2 = await httpRequest(port, 'POST', '/api/website/checkout', {

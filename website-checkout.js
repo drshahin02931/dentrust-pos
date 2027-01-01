@@ -275,8 +275,10 @@ function registerWebsiteCheckoutRoutes(app, deps) {
     const instapayAmount = body.instapayAmount != null ? Number(body.instapayAmount) || 0 : 0;
     const deliveryType = String(body.deliveryType || body.delivery_type || '').trim();
     const promoCodeRaw = String(body.promoCode || body.promo_code || '').trim();
-    const clinicLat = body.clinicLat ?? body.clinic_lat ?? null;
-    const clinicLng = body.clinicLng ?? body.clinic_lng ?? null;
+    const rawLat = body.clinicLat ?? body.clinic_lat ?? null;
+    const rawLng = body.clinicLng ?? body.clinic_lng ?? null;
+    const clinicLat = rawLat != null && rawLat !== '' && Number.isFinite(parseFloat(rawLat)) ? parseFloat(rawLat) : null;
+    const clinicLng = rawLng != null && rawLng !== '' && Number.isFinite(parseFloat(rawLng)) ? parseFloat(rawLng) : null;
     const rawItems = Array.isArray(body.items) ? body.items : [];
 
     if (!customerName || !phone) {
@@ -449,8 +451,8 @@ function registerWebsiteCheckoutRoutes(app, deps) {
         const { rows: [orderRow] } = await dtClient.query(
           `INSERT INTO public.orders
              (customer_name, phone, city, region, street, building_number, landmark,
-              total_price, shipping_fee, payment_method, instapay_amount, promo_code, discount_amount, status)
-           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,'pending')
+              total_price, shipping_fee, payment_method, instapay_amount, promo_code, discount_amount, clinic_lat, clinic_lng, status)
+           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,'pending')
            RETURNING *`,
           [
             customerName,
@@ -466,6 +468,8 @@ function registerWebsiteCheckoutRoutes(app, deps) {
             instapayAmount,
             appliedPromoCode,
             discountAmount,
+            clinicLat,
+            clinicLng,
           ]
         );
         createdOrder = orderRow;
@@ -543,6 +547,8 @@ function registerWebsiteCheckoutRoutes(app, deps) {
         promoCode: createdOrder.promo_code || null,
         paymentMethod: createdOrder.payment_method || paymentMethod,
         instapayAmount: Number(createdOrder.instapay_amount || 0),
+        clinicLat: createdOrder.clinic_lat != null ? Number(createdOrder.clinic_lat) : null,
+        clinicLng: createdOrder.clinic_lng != null ? Number(createdOrder.clinic_lng) : null,
         status: createdOrder.status || 'pending',
         createdAt: createdOrder.created_at || new Date().toISOString(),
         orderToken,
