@@ -671,6 +671,7 @@ self.addEventListener('notificationclick', e => {
           [k, v]
         );
       }
+      try { require('./db').invalidateSettingsCache(); } catch (_) {}
       res.json({ ok: true, store_location: { lat, lng, label } });
     } catch (err) {
       res.status(500).json({ error: 'تعذر حفظ موقع المحل' });

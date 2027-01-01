@@ -14,7 +14,7 @@ const rateLimit = require('express-rate-limit');
 const bwip = require('bwip-js');
 const webpush = require('web-push');
 const ExcelJS = require('exceljs');
-const { posDb, dentrustDb, sessionDb, initDb, seedManager, verifyPassword, hashPassword, getSettings, ALL_PERMS, EMPLOYEE_DEFAULT_PERMS } = require('./db');
+const { posDb, dentrustDb, sessionDb, initDb, seedManager, verifyPassword, hashPassword, getSettings, invalidateSettingsCache, ALL_PERMS, EMPLOYEE_DEFAULT_PERMS } = require('./db');
 const { EGYPT_GOVERNORATES, normalizeArabicText, parseEgyptianAddress, normalizeEgyptianAddresses } = require('./address-parser');
 const { processAndUploadProductImage } = require('./image-uploader');
 const { registerCourierRoutes, sendCourierPush, resolveCoordsFromAddressText } = require('./courier-routes');
@@ -6217,6 +6217,7 @@ async function getOrRefreshCapitalRates(forceRefresh = false) {
          ON CONFLICT (key) DO UPDATE SET value=$1`,
         [JSON.stringify(saved)]
       ).catch(() => {});
+      invalidateSettingsCache();
     }
   }
   return saved;
@@ -6604,6 +6605,7 @@ app.post(`${BASE}/api/accounting/capital/rates`, async (req, res) => {
          ON CONFLICT (key) DO UPDATE SET value=$1`,
         [JSON.stringify(next)]
       );
+      invalidateSettingsCache();
       return res.json({ ok: true, live_fetched: live.ok, rates: { ...next, ...deriveGoldKaratRates(next.gold_21_egp) } });
     }
     const g21 = parseFloat(gold_21_egp);
@@ -6623,6 +6625,7 @@ app.post(`${BASE}/api/accounting/capital/rates`, async (req, res) => {
        ON CONFLICT (key) DO UPDATE SET value=$1`,
       [JSON.stringify(next)]
     );
+    invalidateSettingsCache();
     res.json({ ok: true, rates: { ...next, ...deriveGoldKaratRates(next.gold_21_egp) } });
   } catch (err) {
     console.error('[POST /api/accounting/capital/rates Error]:', err);
@@ -7785,6 +7788,7 @@ app.post(`${BASE}/api/restore`, async (req, res) => {
         } catch (_) {}
       }
     }
+    invalidateSettingsCache();
     res.json({ ok: true, restored });
   } catch (err) { res.status(500).json({ error: 'خطأ في الاستعادة' }); }
 });
@@ -7803,6 +7807,7 @@ app.post(`${BASE}/api/settings`, async (req, res) => {
         [k, String(v)]
       );
     }
+    invalidateSettingsCache();
     res.json({ ok: true });
   } catch (err) { res.status(500).json({ error: 'خطأ داخلي' }); }
 });
@@ -11321,6 +11326,7 @@ app.post(`${BASE}/api/admin/website-config`, async (req, res) => {
         [k, v]
       );
     }
+    invalidateSettingsCache();
 
     // Best-effort mirror to public.settings
     try {

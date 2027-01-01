@@ -976,20 +976,29 @@ async function initDb() {
       }
     }
 
-    // 6. Create pos_data.products VIEW + INSTEAD OF triggers
-    //    These make the POS see public.products as if it were pos_data.products.
-    //    All existing server.js product queries work unchanged.
+    // 6. Create/update pos_data.products VIEW + INSTEAD OF triggers
+    //    Avoid unconditional DROP VIEW CASCADE on every startup (prevents AccessExclusiveLock
+    //    and brief relation-missing window). Only fall back to DROP VIEW if PG reports an
+    //    incompatible view column change (SQLSTATE 42P16).
     try {
-      await client.query('DROP VIEW IF EXISTS pos_data.products CASCADE').catch(() => {});
       await client.query(PRODUCTS_VIEW_SQL);
     } catch (e) {
-      // If a real table named products exists in pos_data, rename it first
-      if (e.message && e.message.includes('already exists')) {
+      const msg = e?.message || '';
+      if (msg.includes('already exists') && !msg.includes('view')) {
+        // A legacy physical table named pos_data.products exists — rename it first
         try {
           await client.query('ALTER TABLE pos_data.products RENAME TO products_old_backup');
           await client.query(PRODUCTS_VIEW_SQL);
         } catch (e2) {
           console.error('[initDb] Failed to create pos_data.products VIEW after rename:', e2.message);
+        }
+      } else if (e?.code === '42P16' || msg.includes('cannot change') || msg.includes('cannot drop')) {
+        // View column definition changed incompatibly — safe one-time recreate
+        try {
+          await client.query('DROP VIEW IF EXISTS pos_data.products CASCADE');
+          await client.query(PRODUCTS_VIEW_SQL);
+        } catch (e2) {
+          console.error('[initDb] Failed to recreate pos_data.products VIEW:', e2.message);
         }
       } else {
         // Any other failure (e.g. a missing column on public.products) must NOT
@@ -1155,17 +1164,29 @@ async function hashPassword(password) {
   return bcrypt.hash(password, 12);
 }
 
+const SETTINGS_CACHE_TTL_MS = 60 * 1000;
+let _settingsCache = { data: null, expiresAt: 0 };
+
+function invalidateSettingsCache() {
+  _settingsCache = { data: null, expiresAt: 0 };
+}
+
 async function getSettings() {
+  const now = Date.now();
+  if (_settingsCache.data && now < _settingsCache.expiresAt) {
+    return { ..._settingsCache.data };
+  }
   const { rows } = await posDb.query('SELECT key, value FROM store_settings');
   const settings = {};
   for (const r of rows) settings[r.key] = r.value;
-  return settings;
+  _settingsCache = { data: settings, expiresAt: now + SETTINGS_CACHE_TTL_MS };
+  return { ...settings };
 }
 
 module.exports = {
   posDb, dentrustDb, sessionDb,
   initDb, seedManager,
   verifyPassword, hashPassword,
-  getSettings,
+  getSettings, invalidateSettingsCache,
   ALL_PERMS, EMPLOYEE_DEFAULT_PERMS,
 };
