@@ -87,6 +87,27 @@ async function ensureClinicFoundationSchema(posDb) {
       accepted_ip TEXT DEFAULT '',
       accepted_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     )`,
+    `CREATE TABLE IF NOT EXISTS clinic_payroll_adjustments (
+      id SERIAL PRIMARY KEY,
+      clinic_id INTEGER NOT NULL REFERENCES clinics(id) ON DELETE CASCADE,
+      membership_id INTEGER NOT NULL REFERENCES clinic_memberships(id) ON DELETE CASCADE,
+      adjustment_type TEXT NOT NULL,
+      amount NUMERIC(10,2) NOT NULL,
+      reason TEXT DEFAULT '',
+      created_by_membership_id INTEGER,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )`,
+    `CREATE TABLE IF NOT EXISTS clinic_temp_shifts (
+      id SERIAL PRIMARY KEY,
+      clinic_id INTEGER NOT NULL REFERENCES clinics(id) ON DELETE CASCADE,
+      membership_id INTEGER NOT NULL REFERENCES clinic_memberships(id) ON DELETE CASCADE,
+      branch_id INTEGER NOT NULL REFERENCES clinic_branches(id) ON DELETE CASCADE,
+      shift_date DATE NOT NULL,
+      from_time TEXT DEFAULT '',
+      to_time TEXT DEFAULT '',
+      notes TEXT DEFAULT '',
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )`,
     `CREATE INDEX IF NOT EXISTS idx_clinics_owner ON clinics(owner_customer_id)`,
     `CREATE INDEX IF NOT EXISTS idx_clinic_branches_clinic ON clinic_branches(clinic_id)`,
     `CREATE INDEX IF NOT EXISTS idx_clinic_units_clinic_branch ON clinic_units(clinic_id, branch_id)`,
@@ -94,6 +115,8 @@ async function ensureClinicFoundationSchema(posDb) {
     `CREATE INDEX IF NOT EXISTS idx_clinic_memberships_customer ON clinic_memberships(customer_id) WHERE customer_id IS NOT NULL`,
     `CREATE INDEX IF NOT EXISTS idx_clinic_audit_logs_clinic_date ON clinic_audit_logs(clinic_id, created_at DESC)`,
     `CREATE INDEX IF NOT EXISTS idx_privacy_consents_subject ON privacy_consents(subject_type, subject_id)`,
+    `CREATE INDEX IF NOT EXISTS idx_clinic_payroll_adj_clinic ON clinic_payroll_adjustments(clinic_id, membership_id, created_at DESC)`,
+    `CREATE INDEX IF NOT EXISTS idx_clinic_temp_shifts_lookup ON clinic_temp_shifts(clinic_id, membership_id, shift_date)`,
   ];
 
   for (const sql of stmts) {
@@ -180,6 +203,44 @@ function verifyClinicFileToken(token, expectedClinicId, expectedPath = null) {
   }
 }
 
+// ── 3B. Staff Session Tokens (HMAC-SHA256 + token_version for Force Logout) ──
+const STAFF_TOKEN_TTL_SECONDS = 14 * 24 * 3600; // 14 days
+
+function signStaffToken({ membershipId, clinicId, tokenVersion }, ttlSeconds = STAFF_TOKEN_TTL_SECONDS) {
+  const secret = getFileSignSecret();
+  if (!secret || !membershipId || !clinicId) return null;
+  const now = Math.floor(Date.now() / 1000);
+  const payload = Buffer.from(JSON.stringify({
+    mid: Number(membershipId),
+    cid: Number(clinicId),
+    tv: Number(tokenVersion || 1),
+    iat: now,
+    exp: now + ttlSeconds,
+  })).toString('base64url');
+  const sig = crypto.createHmac('sha256', secret).update(`clinic-staff:${payload}`).digest('base64url');
+  return `${payload}.${sig}`;
+}
+
+function verifyStaffToken(token) {
+  const secret = getFileSignSecret();
+  if (!secret || !token || typeof token !== 'string') return null;
+  const parts = token.split('.');
+  if (parts.length !== 2) return null;
+  const [payload, sig] = parts;
+  const expectedSig = crypto.createHmac('sha256', secret).update(`clinic-staff:${payload}`).digest('base64url');
+  const a = Buffer.from(sig);
+  const b = Buffer.from(expectedSig);
+  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return null;
+  try {
+    const data = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
+    const now = Math.floor(Date.now() / 1000);
+    if (!data.mid || !data.cid || !data.exp || data.exp <= now) return null;
+    return data;
+  } catch (_) {
+    return null;
+  }
+}
+
 // ── 4. Secret Clinic Audit Log Helper ────────────────────────────────────────
 async function recordClinicAudit(dbOrClient, {
   clinicId,
@@ -220,8 +281,9 @@ function createTenantGuard(posDb, { requiredRoles = null, requiredPerm = null } 
     try {
       const authHeader = String(req.headers.authorization || '');
       const bearer = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
-      const payload = bearer ? verifyCustomerToken(bearer) : null;
-      if (!payload || !payload.cid) {
+      const custPayload = bearer ? verifyCustomerToken(bearer) : null;
+      const staffPayload = (!custPayload && bearer) ? verifyStaffToken(bearer) : null;
+      if (!custPayload && !staffPayload) {
         return res.status(401).json({ error: 'يرجى تسجيل الدخول أولاً' });
       }
 
@@ -239,29 +301,46 @@ function createTenantGuard(posDb, { requiredRoles = null, requiredPerm = null } 
         return res.status(400).json({ error: 'معرف العيادة غير صالح' });
       }
 
-      const { rows: memberships } = await posDb.query(
-        `SELECT m.*, c.name AS clinic_name, c.plan_tier, c.plan_override_tier, c.plan_override_until, c.is_active AS clinic_active
-         FROM clinic_memberships m
-         JOIN clinics c ON c.id = m.clinic_id
-         WHERE m.customer_id = $1
-           AND m.invite_status = 'active'
-           AND c.is_active = TRUE
-         ORDER BY CASE WHEN m.role = 'owner' THEN 0 ELSE 1 END, m.id ASC`,
-        [payload.cid]
-      );
-
-      if (!memberships.length) {
-        return res.status(403).json({ error: 'لا توجد عيادة مفعّلة مرتبطة بحسابك' });
-      }
-
       let activeMembership = null;
-      if (requestedClinicId !== null) {
-        activeMembership = memberships.find((m) => Number(m.clinic_id) === requestedClinicId) || null;
-        if (!activeMembership) {
+      if (staffPayload) {
+        // Staff token is strictly pinned to one membership + token_version (Force Logout on suspend/terminate/pw reset)
+        if (requestedClinicId !== null && requestedClinicId !== Number(staffPayload.cid)) {
           return res.status(403).json({ error: 'غير مصرح لك بالوصول إلى بيانات هذه العيادة' });
         }
+        const { rows: [m] } = await posDb.query(
+          `SELECT m.*, c.name AS clinic_name, c.plan_tier, c.plan_override_tier, c.plan_override_until, c.is_active AS clinic_active
+           FROM clinic_memberships m
+           JOIN clinics c ON c.id = m.clinic_id
+           WHERE m.id = $1 AND m.clinic_id = $2 AND m.invite_status = 'active' AND c.is_active = TRUE
+           LIMIT 1`,
+          [staffPayload.mid, staffPayload.cid]
+        );
+        if (!m || Number(m.token_version || 1) !== Number(staffPayload.tv || 1)) {
+          return res.status(403).json({ error: 'انتهت صلاحية الجلسة أو تم إيقاف الحساب، يرجى إعادة تسجيل الدخول' });
+        }
+        activeMembership = m;
       } else {
-        activeMembership = memberships[0];
+        const { rows: memberships } = await posDb.query(
+          `SELECT m.*, c.name AS clinic_name, c.plan_tier, c.plan_override_tier, c.plan_override_until, c.is_active AS clinic_active
+           FROM clinic_memberships m
+           JOIN clinics c ON c.id = m.clinic_id
+           WHERE m.customer_id = $1
+             AND m.invite_status = 'active'
+             AND c.is_active = TRUE
+           ORDER BY CASE WHEN m.role = 'owner' THEN 0 ELSE 1 END, m.id ASC`,
+          [custPayload.cid]
+        );
+        if (!memberships.length) {
+          return res.status(403).json({ error: 'لا توجد عيادة مفعّلة مرتبطة بحسابك' });
+        }
+        if (requestedClinicId !== null) {
+          activeMembership = memberships.find((m) => Number(m.clinic_id) === requestedClinicId) || null;
+          if (!activeMembership) {
+            return res.status(403).json({ error: 'غير مصرح لك بالوصول إلى بيانات هذه العيادة' });
+          }
+        } else {
+          activeMembership = memberships[0];
+        }
       }
 
       if (Array.isArray(requiredRoles) && requiredRoles.length > 0) {
@@ -283,7 +362,8 @@ function createTenantGuard(posDb, { requiredRoles = null, requiredPerm = null } 
         clinicId: Number(activeMembership.clinic_id),
         clinicName: activeMembership.clinic_name,
         membershipId: Number(activeMembership.id),
-        customerId: Number(payload.cid),
+        customerId: activeMembership.customer_id ? Number(activeMembership.customer_id) : null,
+        isStaffAccount: Boolean(staffPayload),
         role: activeMembership.role,
         displayName: activeMembership.display_name,
         permissions: perms,
@@ -341,6 +421,18 @@ function registerClinicFoundationRoutes(app, { posDb, BASE = '', webCors }) {
       if (!cust) {
         await client.query('ROLLBACK');
         return res.status(401).json({ error: 'حساب الطبيب غير موجود' });
+      }
+      // Anti-spam cap: default 5 clinics per doctor account (free at launch; expandable from POS for chains)
+      const { rows: [{ cnt }] } = await client.query(
+        'SELECT COUNT(*)::int AS cnt FROM clinics WHERE owner_customer_id = $1 AND is_active = TRUE',
+        [req.authCustomerId]
+      );
+      const maxClinics = 5;
+      if (cnt >= maxClinics) {
+        await client.query('ROLLBACK');
+        return res.status(400).json({
+          error: `وصل حسابك للحد الأقصى الافتراضي (${maxClinics} عيادات). لفتح عيادات إضافية يرجى التواصل مع إدارة DenTrust.`,
+        });
       }
       const slug = `clinic-${req.authCustomerId}-${Date.now().toString(36)}`;
       const { rows: [clinic] } = await client.query(
@@ -433,6 +525,8 @@ module.exports = {
   TenantCache,
   signClinicFileToken,
   verifyClinicFileToken,
+  signStaffToken,
+  verifyStaffToken,
   recordClinicAudit,
   createTenantGuard,
   registerClinicFoundationRoutes,
