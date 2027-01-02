@@ -293,10 +293,8 @@ async function ensureResearchTable(posDb) {
     await posDb.query(`CREATE INDEX IF NOT EXISTS idx_dra_doc ON dental_research_attempts (doctor_key, research_id, created_at DESC)`).catch(() => {});
     await posDb.query(`CREATE INDEX IF NOT EXISTS idx_drr_research ON dental_research_reactions (research_id)`).catch(() => {});
     await posDb.query(`CREATE INDEX IF NOT EXISTS idx_drc_research ON dental_research_comments (research_id, is_pinned DESC, created_at DESC)`).catch(() => {});
-    if (!_cleanupDone) {
-      _cleanupDone = true;
-      await cleanupBadResearchPapers(posDb);
-    }
+    // Automatic startup research deletion DISABLED per owner request (manual editor manages all Clinical Hub papers!)
+    _cleanupDone = true;
   })().catch((err) => {
     _researchTablePromise = null;
     console.error('[ensureResearchTable Error]:', err.message);
