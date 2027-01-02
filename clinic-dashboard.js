@@ -8,7 +8,7 @@ const PAYMENT_METHODS = new Set(['cash', 'instapay', 'visa', 'vodafone']);
 function normalizeMonth(raw) {
   const s = String(raw || '').trim();
   if (/^\d{4}-\d{2}$/.test(s)) return s;
-  return new Date().toISOString().slice(0, 7);
+  return null;
 }
 
 function registerClinicDashboardRoutes(app, { posDb, BASE = '', webCors }) {
@@ -21,10 +21,12 @@ function registerClinicDashboardRoutes(app, { posDb, BASE = '', webCors }) {
   app.get([`${BASE}/api/clinic/v2/dashboard`, '/api/clinic/v2/dashboard'], webCors, guardOwnerOrMgr, async (req, res) => {
     const cid = req.clinicContext.clinicId;
     const branchId = req.query.branch_id ? parseInt(req.query.branch_id, 10) : null;
-    const month = normalizeMonth(req.query.month);
-    const monthStart = `${month}-01`;
+    const requestedMonth = normalizeMonth(req.query.month);
 
     try {
+      const { rows: [nowRow] } = await posDb.query(`SELECT TO_CHAR(CURRENT_DATE, 'YYYY-MM') AS ym`);
+      const month = requestedMonth || nowRow?.ym || new Date().toISOString().slice(0, 7);
+      const monthStart = `${month}-01`;
       const branchCondExp = branchId ? 'AND branch_id = $3' : '';
       const branchCondAppt = branchId ? 'AND a.branch_id = $3' : '';
       const branchCondMem = branchId ? 'AND m.branch_id = $2' : '';
@@ -69,7 +71,7 @@ function registerClinicDashboardRoutes(app, { posDb, BASE = '', webCors }) {
                   m.commission_pct, m.invite_status, b.name AS branch_name
            FROM clinic_memberships m
            LEFT JOIN clinic_branches b ON b.id = m.branch_id
-           WHERE m.clinic_id = $1 AND m.invite_status = 'active' ${branchCondMem}
+           WHERE m.clinic_id = $1 AND m.invite_status IN ('active', 'suspended') ${branchCondMem}
            ORDER BY CASE m.role WHEN 'owner' THEN 0 WHEN 'manager' THEN 1 WHEN 'associate' THEN 2 ELSE 3 END, m.id ASC`,
           memParams
         ),
@@ -123,7 +125,7 @@ function registerClinicDashboardRoutes(app, { posDb, BASE = '', webCors }) {
         byCategory[cat] += Number(e.amount || 0);
       }
 
-      // Salaries + Bonuses - Deductions
+      // Salaries + Bonuses - Deductions (count active & suspended non-terminated staff)
       let baseSalaries = 0;
       for (const m of members) {
         if (m.role === 'staff' || m.role === 'manager') {
@@ -155,8 +157,9 @@ function registerClinicDashboardRoutes(app, { posDb, BASE = '', webCors }) {
           display_name: m.display_name,
           title: m.title,
           role: m.role,
+          invite_status: m.invite_status,
           branch_name: att?.branch_name || m.branch_name || '',
-          status: att ? att.status : 'off',
+          status: m.invite_status === 'suspended' ? 'suspended' : (att ? att.status : 'off'),
           check_in_at: att?.check_in_at || null,
           check_out_at: att?.check_out_at || null,
         };
