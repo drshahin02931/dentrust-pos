@@ -222,6 +222,23 @@ async function ensureClinicFoundationSchema(posDb) {
       is_active BOOLEAN NOT NULL DEFAULT TRUE,
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     )`,
+    `CREATE TABLE IF NOT EXISTS clinic_patient_files (
+      id SERIAL PRIMARY KEY,
+      clinic_id INTEGER NOT NULL REFERENCES clinics(id) ON DELETE CASCADE,
+      patient_id INTEGER NOT NULL REFERENCES clinic_patients(id) ON DELETE CASCADE,
+      category TEXT NOT NULL DEFAULT 'opg',
+      title TEXT DEFAULT '',
+      file_name TEXT NOT NULL,
+      mime_type TEXT NOT NULL,
+      file_size INTEGER NOT NULL DEFAULT 0,
+      storage_mode TEXT NOT NULL DEFAULT 'db',
+      storage_path TEXT DEFAULT '',
+      file_data_base64 TEXT DEFAULT '',
+      uploaded_by_membership_id INTEGER REFERENCES clinic_memberships(id) ON DELETE SET NULL,
+      uploaded_by_name TEXT DEFAULT '',
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )`,
+    `CREATE INDEX IF NOT EXISTS idx_clinic_patient_files_lookup ON clinic_patient_files(clinic_id, patient_id, created_at DESC)`,
     `CREATE INDEX IF NOT EXISTS idx_clinics_owner ON clinics(owner_customer_id)`,
     `CREATE INDEX IF NOT EXISTS idx_clinic_branches_clinic ON clinic_branches(clinic_id)`,
     `CREATE INDEX IF NOT EXISTS idx_clinic_units_clinic_branch ON clinic_units(clinic_id, branch_id)`,

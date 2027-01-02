@@ -1,9 +1,43 @@
 'use strict';
-const { createTenantGuard, recordClinicAudit } = require('./clinic-tenant');
+const {
+  createTenantGuard,
+  recordClinicAudit,
+  signClinicFileToken,
+  verifyClinicFileToken,
+} = require('./clinic-tenant');
 
 const LAB_STATUSES = new Set(['sent', 'in_lab', 'received', 'delivered', 'cancelled']);
 const RESTOCK_STATUSES = new Set(['pending', 'approved', 'ordered', 'received', 'rejected']);
 const DENTITION_MODES = new Set(['deciduous', 'mixed', 'permanent']);
+const FILE_CATEGORIES = new Set(['opg', 'rvg', 'photo', 'pdf']);
+const ALLOWED_FILE_MIMES = new Set(['image/jpeg', 'image/png', 'image/webp', 'application/pdf']);
+
+// Patient Confidentiality Guard: Associate Doctors can ONLY access patients assigned to them
+// (via appointments, dental records, or patients they personally registered).
+async function canAssociateAccessPatient(posDb, clinicId, membershipId, patientId) {
+  const { rows } = await posDb.query(
+    `SELECT 1
+     FROM clinic_patients p
+     WHERE p.id = $1 AND p.clinic_id = $2
+       AND (
+         p.created_by_membership_id = $3
+         OR EXISTS (
+           SELECT 1 FROM clinic_dental_records r
+           WHERE r.clinic_id = p.clinic_id AND r.patient_id = p.id AND r.doctor_membership_id = $3
+         )
+         OR EXISTS (
+           SELECT 1 FROM clinic_appointments a
+           WHERE a.clinic_id = p.clinic_id
+             AND a.doctor_membership_id = $3
+             AND (LOWER(TRIM(a.patient_name)) = LOWER(TRIM(p.full_name))
+                  OR (p.phone <> '' AND a.patient_phone = p.phone))
+         )
+       )
+     LIMIT 1`,
+    [patientId, clinicId, membershipId]
+  );
+  return rows.length > 0;
+}
 
 function registerClinicClinicalRoutes(app, { posDb, BASE = '', webCors }) {
   const guardAny = createTenantGuard(posDb);
@@ -23,7 +57,26 @@ function registerClinicClinicalRoutes(app, { posDb, BASE = '', webCors }) {
       let where = 'WHERE p.clinic_id = $1';
       if (q) {
         params.push(`%${q}%`);
-        where += ` AND (p.full_name ILIKE $2 OR p.patient_code ILIKE $2 OR p.phone ILIKE $2)`;
+        where += ` AND (p.full_name ILIKE $${params.length} OR p.patient_code ILIKE $${params.length} OR p.phone ILIKE $${params.length})`;
+      }
+      // Strict Patient Confidentiality: Associate doctors ONLY see patients assigned to them!
+      if (ctx.role === 'associate') {
+        params.push(ctx.membershipId);
+        const midIdx = params.length;
+        where += ` AND (
+          p.created_by_membership_id = $${midIdx}
+          OR EXISTS (
+            SELECT 1 FROM clinic_dental_records r
+            WHERE r.clinic_id = p.clinic_id AND r.patient_id = p.id AND r.doctor_membership_id = $${midIdx}
+          )
+          OR EXISTS (
+            SELECT 1 FROM clinic_appointments a
+            WHERE a.clinic_id = p.clinic_id
+              AND a.doctor_membership_id = $${midIdx}
+              AND (LOWER(TRIM(a.patient_name)) = LOWER(TRIM(p.full_name))
+                   OR (p.phone <> '' AND a.patient_phone = p.phone))
+          )
+        )`;
       }
       const { rows } = await posDb.query(
         `SELECT p.*, TO_CHAR(p.dob, 'YYYY-MM-DD') AS dob_ymd,
@@ -94,6 +147,10 @@ function registerClinicClinicalRoutes(app, { posDb, BASE = '', webCors }) {
     if (!Number.isInteger(pid) || pid <= 0) return res.status(400).json({ error: 'معرف المريض غير صالح' });
 
     try {
+      if (ctx.role === 'associate') {
+        const allowed = await canAssociateAccessPatient(posDb, cid, ctx.membershipId, pid);
+        if (!allowed) return res.status(403).json({ error: 'حماية سرية المرضى: لا يمكنك الاطلاع على ملف مريض غير تابع لك' });
+      }
       const { rows: [patient] } = await posDb.query(
         `SELECT *, TO_CHAR(dob, 'YYYY-MM-DD') AS dob_ymd FROM clinic_patients WHERE id = $1 AND clinic_id = $2`,
         [pid, cid]
@@ -139,8 +196,26 @@ function registerClinicClinicalRoutes(app, { posDb, BASE = '', webCors }) {
     const doctorId = req.body?.doctor_membership_id ? parseInt(req.body.doctor_membership_id, 10) : ctx.membershipId;
 
     try {
+      if (ctx.role === 'associate') {
+        const allowed = await canAssociateAccessPatient(posDb, cid, ctx.membershipId, pid);
+        if (!allowed) return res.status(403).json({ error: 'حماية سرية المرضى: لا يمكنك تعديل ملف مريض غير تابع لك' });
+      }
       const { rows: [patient] } = await posDb.query('SELECT id, full_name FROM clinic_patients WHERE id = $1 AND clinic_id = $2', [pid, cid]);
       if (!patient) return res.status(404).json({ error: 'ملف المريض غير موجود في هذه العيادة' });
+
+      // Medico-legal guard: ONLY Doctors (owner or associate) can write/edit Treatment Plan & E-Prescription.
+      // Assistants (clinical staff) can chart diagnoses & notes, while preserving the doctor's existing plan & Rx.
+      const isDoctor = ctx.role === 'owner' || ctx.role === 'associate';
+      let finalPlan = treatmentPlan;
+      let finalRx = prescriptions;
+      if (!isDoctor) {
+        const { rows: [existingRec] } = await posDb.query(
+          'SELECT treatment_plan, prescriptions FROM clinic_dental_records WHERE clinic_id = $1 AND patient_id = $2',
+          [cid, pid]
+        );
+        finalPlan = existingRec?.treatment_plan || [];
+        finalRx = existingRec?.prescriptions || [];
+      }
 
       const { rows: [saved] } = await posDb.query(
         `INSERT INTO clinic_dental_records
@@ -157,7 +232,7 @@ function registerClinicClinicalRoutes(app, { posDb, BASE = '', webCors }) {
            updated_by_membership_id = EXCLUDED.updated_by_membership_id,
            updated_at = NOW()
          RETURNING *`,
-        [cid, pid, doctorId, dentitionMode, JSON.stringify(chartData), diagnosisNotes, JSON.stringify(treatmentPlan), JSON.stringify(prescriptions), ctx.membershipId]
+        [cid, pid, doctorId, dentitionMode, JSON.stringify(chartData), diagnosisNotes, JSON.stringify(finalPlan), JSON.stringify(finalRx), ctx.membershipId]
       );
 
       await recordClinicAudit(posDb, {
@@ -220,6 +295,7 @@ function registerClinicClinicalRoutes(app, { posDb, BASE = '', webCors }) {
     const shade = String(req.body?.shade || '').trim();
     const toothRef = String(req.body?.tooth_ref || '').trim();
     const labCost = Math.max(0, Number(req.body?.lab_cost || 0));
+    const sentDate = /^\d{4}-\d{2}-\d{2}$/.test(String(req.body?.sent_date || '')) ? String(req.body.sent_date) : null;
     const dueDate = /^\d{4}-\d{2}-\d{2}$/.test(String(req.body?.due_date || '')) ? String(req.body.due_date) : null;
     const notes = String(req.body?.notes || '').trim();
 
@@ -229,10 +305,10 @@ function registerClinicClinicalRoutes(app, { posDb, BASE = '', webCors }) {
     try {
       const { rows: [order] } = await posDb.query(
         `INSERT INTO clinic_lab_orders
-           (clinic_id, branch_id, patient_id, patient_name, doctor_membership_id, lab_name, restoration_type, shade, tooth_ref, lab_cost, due_date, notes, created_by_membership_id)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)
+           (clinic_id, branch_id, patient_id, patient_name, doctor_membership_id, lab_name, restoration_type, shade, tooth_ref, lab_cost, sent_date, due_date, notes, created_by_membership_id)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,COALESCE($11::date, CURRENT_DATE),$12,$13,$14)
          RETURNING *, TO_CHAR(sent_date, 'YYYY-MM-DD') AS sent_date_ymd, TO_CHAR(due_date, 'YYYY-MM-DD') AS due_date_ymd`,
-        [cid, branchId || null, patientId, patientName, doctorId || null, labName, restorationType, shade, toothRef, labCost, dueDate, notes, ctx.membershipId]
+        [cid, branchId || null, patientId, patientName, doctorId || null, labName, restorationType, shade, toothRef, labCost, sentDate, dueDate, notes, ctx.membershipId]
       );
       return res.status(201).json({ ok: true, lab_order: order });
     } catch (err) {
@@ -331,54 +407,101 @@ function registerClinicClinicalRoutes(app, { posDb, BASE = '', webCors }) {
   });
 
   // ══════════════════════════════════════════════════════════════════════════
-  // 5. CLINIC SERVICES & CUSTOM PRICE LIST (Auto-Seeded Standard Dental Menu)
+  // 5. CLINIC SERVICES & FULL SPECIALTY PRICE LIST (Price > 0 = Active in Clinic)
   // ══════════════════════════════════════════════════════════════════════════
   const DEFAULT_CLINIC_SERVICES = [
+    // Restorative & Operative (including Egyptian Amalgam!)
+    { name: 'Amalgam Filling - Simple (Class I)', category: 'restorative', default_price: 500 },
+    { name: 'Amalgam Filling - Compound (Class II)', category: 'restorative', default_price: 650 },
+    { name: 'Amalgam Filling - Complex / Pin-Retained', category: 'restorative', default_price: 850 },
     { name: 'Composite Restoration - Mild', category: 'restorative', default_price: 800 },
     { name: 'Composite Restoration - Moderate', category: 'restorative', default_price: 1100 },
     { name: 'Composite Restoration - Severe / Deep', category: 'restorative', default_price: 1500 },
-    { name: 'Glass Ionomer Restoration', category: 'restorative', default_price: 600 },
+    { name: 'Glass Ionomer (GIC) Restoration', category: 'restorative', default_price: 600 },
+    { name: 'Ceramic Inlay / Onlay', category: 'restorative', default_price: 2500 },
+    { name: 'Direct Composite Veneer', category: 'restorative', default_price: 2000 },
+    // Endodontics
+    { name: 'Pulpotomy', category: 'endo', default_price: 900 },
+    { name: 'Pulpectomy', category: 'endo', default_price: 1100 },
     { name: 'Root Canal Treatment (RCT) - Anterior', category: 'endo', default_price: 1800 },
     { name: 'Root Canal Treatment (RCT) - Premolar', category: 'endo', default_price: 2200 },
     { name: 'Root Canal Treatment (RCT) - Molar', category: 'endo', default_price: 2800 },
     { name: 'Re-Endo (Root Canal Retreatment)', category: 'endo', default_price: 3500 },
+    { name: 'Apexification / MTA Plug', category: 'endo', default_price: 2500 },
+    { name: 'Internal Bleaching (Non-Vital Tooth)', category: 'endo', default_price: 1200 },
+    // Prosthodontics
     { name: 'Post & Core (Fiber Post)', category: 'prostho', default_price: 1200 },
     { name: 'Post & Core (Cast Post)', category: 'prostho', default_price: 1500 },
+    { name: 'Endocrown (Zirconia / E-max)', category: 'prostho', default_price: 3800 },
+    { name: 'PFM Crown', category: 'prostho', default_price: 2000 },
     { name: 'Zirconia Crown', category: 'prostho', default_price: 3500 },
     { name: 'E-max Crown / Veneer', category: 'prostho', default_price: 4500 },
-    { name: 'PFM Crown', category: 'prostho', default_price: 2000 },
     { name: 'Temporary Crown', category: 'prostho', default_price: 400 },
+    { name: 'Fixed Bridge (Per Unit)', category: 'prostho', default_price: 3000 },
+    { name: 'Removable Partial Denture (RPD)', category: 'prostho', default_price: 3500 },
+    { name: 'Complete Denture (Per Arch)', category: 'prostho', default_price: 5000 },
+    // Oral Surgery
     { name: 'Simple Extraction', category: 'surgery', default_price: 600 },
     { name: 'Remaining Root (RR) Extraction', category: 'surgery', default_price: 800 },
     { name: 'Surgical Extraction / Impaction', category: 'surgery', default_price: 2000 },
-    { name: 'Dental Implant (Fixture + Abutment)', category: 'implant', default_price: 12000 },
+    { name: 'Incision & Drainage (Abscess)', category: 'surgery', default_price: 700 },
+    // Periodontics
     { name: 'Scaling & Polishing', category: 'perio', default_price: 700 },
-    { name: 'Pulpotomy / Pulpectomy (Pedo)', category: 'pedo', default_price: 900 },
-    { name: 'Stainless Steel Crown (Pedo)', category: 'pedo', default_price: 1000 },
+    { name: 'Deep Scaling & Root Planing (SRP)', category: 'perio', default_price: 1400 },
+    { name: 'Gingivectomy / Crown Lengthening', category: 'perio', default_price: 1500 },
+    { name: 'Periodontal Flap Surgery', category: 'perio', default_price: 0 },
+    { name: 'Tooth Splinting', category: 'perio', default_price: 1000 },
+    // Pedodontics
+    { name: 'Pedo Pulpotomy', category: 'pedo', default_price: 850 },
+    { name: 'Pedo Pulpectomy', category: 'pedo', default_price: 1000 },
+    { name: 'Stainless Steel Crown (Pedo SSC)', category: 'pedo', default_price: 1000 },
     { name: 'Space Maintainer (Pedo)', category: 'pedo', default_price: 1200 },
+    { name: 'Fissure Sealant / Fluoride Application', category: 'pedo', default_price: 400 },
+    // Implantology (0 by default -> Owner activates by entering a price!)
+    { name: 'Dental Implant (Fixture + Abutment)', category: 'implant', default_price: 0 },
+    { name: 'Implant Crown (Zirconia)', category: 'implant', default_price: 0 },
+    { name: 'Bone Graft / Ridge Augmentation', category: 'implant', default_price: 0 },
+    { name: 'Sinus Lift Surgery', category: 'implant', default_price: 0 },
+    // Orthodontics (0 by default -> Owner activates by entering a price!)
+    { name: 'Metal Braces (Full Orthodontics)', category: 'ortho', default_price: 0 },
+    { name: 'Ceramic Braces', category: 'ortho', default_price: 0 },
+    { name: 'Clear Aligners', category: 'ortho', default_price: 0 },
+    { name: 'Orthodontic Retainer', category: 'ortho', default_price: 0 },
+    // Esthetics & Bleaching (0 by default -> Owner activates by entering a price!)
+    { name: 'In-Office Teeth Whitening', category: 'esthetics', default_price: 0 },
+    { name: 'Home Bleaching Kit', category: 'esthetics', default_price: 0 },
   ];
 
   app.get([`${BASE}/api/clinic/v2/services`, '/api/clinic/v2/services'], webCors, guardAny, async (req, res) => {
     const cid = req.clinicContext.clinicId;
+    const includeUnpriced = String(req.query.all || '') === '1';
     try {
       let { rows } = await posDb.query(
         `SELECT * FROM clinic_services WHERE clinic_id = $1 AND is_active = TRUE ORDER BY category ASC, id ASC`,
         [cid]
       );
-      if (rows.length === 0) {
-        for (const s of DEFAULT_CLINIC_SERVICES) {
+      // Ensure all standard specialty items exist for this clinic (non-destructive)
+      const existingNames = new Set(rows.map((r) => String(r.name || '').toLowerCase()));
+      let insertedAny = false;
+      for (const s of DEFAULT_CLINIC_SERVICES) {
+        if (!existingNames.has(s.name.toLowerCase())) {
           await posDb.query(
             `INSERT INTO clinic_services (clinic_id, name, category, default_price) VALUES ($1,$2,$3,$4)`,
             [cid, s.name, s.category, s.default_price]
           );
+          insertedAny = true;
         }
-        const seeded = await posDb.query(
+      }
+      if (insertedAny) {
+        const refreshed = await posDb.query(
           `SELECT * FROM clinic_services WHERE clinic_id = $1 AND is_active = TRUE ORDER BY category ASC, id ASC`,
           [cid]
         );
-        rows = seeded.rows;
+        rows = refreshed.rows;
       }
-      return res.json({ ok: true, services: rows });
+      // Only procedures with price > 0 are active in the clinical chart picker; ?all=1 returns full catalog for Owner pricing setup
+      const filtered = includeUnpriced ? rows : rows.filter((r) => Number(r.default_price || 0) > 0);
+      return res.json({ ok: true, services: filtered });
     } catch (err) {
       return res.status(500).json({ error: 'تعذر تحميل قائمة أسعار العيادة' });
     }
@@ -430,6 +553,161 @@ function registerClinicClinicalRoutes(app, { posDb, BASE = '', webCors }) {
       return res.json({ ok: true });
     } catch (err) {
       return res.status(500).json({ error: 'تعذر حذف الإجراء' });
+    }
+  });
+
+  // ══════════════════════════════════════════════════════════════════════════
+  // 6. PATIENT X-RAYS, CLINICAL PHOTOS & PDFs (Private Signed 5-Min URLs!)
+  // ══════════════════════════════════════════════════════════════════════════
+  app.get([`${BASE}/api/clinic/v2/patients/:id/files`, '/api/clinic/v2/patients/:id/files'], webCors, guardAny, async (req, res) => {
+    const ctx = req.clinicContext;
+    if (!ctx.isManager && ctx.role !== 'associate' && !ctx.permissions?.clinical && !ctx.permissions?.reception) {
+      return res.status(403).json({ error: 'ليس لديك صلاحية عرض أشعة وملفات المرضى' });
+    }
+    const cid = ctx.clinicId;
+    const pid = parseInt(req.params.id, 10);
+    if (!Number.isInteger(pid) || pid <= 0) return res.status(400).json({ error: 'معرف المريض غير صالح' });
+    try {
+      if (ctx.role === 'associate') {
+        const allowed = await canAssociateAccessPatient(posDb, cid, ctx.membershipId, pid);
+        if (!allowed) return res.status(403).json({ error: 'حماية سرية المرضى: لا يمكنك الاطلاع على ملفات مريض غير تابع لك' });
+      }
+      const { rows } = await posDb.query(
+        `SELECT id, clinic_id, patient_id, category, title, file_name, mime_type, file_size,
+                uploaded_by_name, created_at
+         FROM clinic_patient_files
+         WHERE clinic_id = $1 AND patient_id = $2
+         ORDER BY created_at DESC
+         LIMIT 60`,
+        [cid, pid]
+      );
+      const files = rows.map((f) => {
+        const tok = signClinicFileToken(cid, `patient-file:${f.id}`, 300); // 5-minute signed URL
+        return {
+          ...f,
+          view_url: tok ? `/api/clinic/v2/files/${f.id}/view?token=${encodeURIComponent(tok)}` : '',
+        };
+      });
+      return res.json({ ok: true, files });
+    } catch (err) {
+      return res.status(500).json({ error: 'تعذر تحميل ملفات وأشعة المريض' });
+    }
+  });
+
+  app.post([`${BASE}/api/clinic/v2/patients/:id/files`, '/api/clinic/v2/patients/:id/files'], webCors, guardAny, async (req, res) => {
+    const ctx = req.clinicContext;
+    if (!ctx.isManager && ctx.role !== 'associate' && !ctx.permissions?.clinical && !ctx.permissions?.reception) {
+      return res.status(403).json({ error: 'ليس لديك صلاحية رفع أشعة أو ملفات' });
+    }
+    const cid = ctx.clinicId;
+    const pid = parseInt(req.params.id, 10);
+    if (!Number.isInteger(pid) || pid <= 0) return res.status(400).json({ error: 'معرف المريض غير صالح' });
+
+    const category = FILE_CATEGORIES.has(String(req.body?.category || '')) ? String(req.body.category) : 'opg';
+    const title = String(req.body?.title || '').trim().slice(0, 140);
+    const fileName = String(req.body?.file_name || 'file').replace(/[^a-zA-Z0-9._\-\u0600-\u06FF ]/g, '_').slice(0, 120);
+    const mimeType = String(req.body?.mime_type || '').toLowerCase().trim();
+    const dataBase64 = String(req.body?.file_data_base64 || '').trim();
+
+    if (!ALLOWED_FILE_MIMES.has(mimeType)) {
+      return res.status(400).json({ error: 'نوع الملف غير مسموح — يُسمح فقط بصور JPG / PNG / WebP وملفات PDF' });
+    }
+    if (!dataBase64 || dataBase64.length < 20) {
+      return res.status(400).json({ error: 'الملف فارغ أو تالف' });
+    }
+    const approxBytes = Math.floor((dataBase64.length * 3) / 4);
+    if (approxBytes > 10 * 1024 * 1024) {
+      return res.status(413).json({ error: 'حجم الملف أكبر من 10 ميجا — يرجى ضغط الصورة أو الـ PDF أولاً' });
+    }
+
+    try {
+      const { rows: [pt] } = await posDb.query('SELECT id, full_name FROM clinic_patients WHERE id = $1 AND clinic_id = $2', [pid, cid]);
+      if (!pt) return res.status(404).json({ error: 'ملف المريض غير موجود' });
+      if (ctx.role === 'associate') {
+        const allowed = await canAssociateAccessPatient(posDb, cid, ctx.membershipId, pid);
+        if (!allowed) return res.status(403).json({ error: 'حماية سرية المرضى: لا يمكنك رفع ملف لمريض غير تابع لك' });
+      }
+
+      const { rows: [saved] } = await posDb.query(
+        `INSERT INTO clinic_patient_files
+           (clinic_id, patient_id, category, title, file_name, mime_type, file_size, storage_mode, file_data_base64, uploaded_by_membership_id, uploaded_by_name)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,'db',$8,$9,$10)
+         RETURNING id, clinic_id, patient_id, category, title, file_name, mime_type, file_size, uploaded_by_name, created_at`,
+        [cid, pid, category, title || fileName, fileName, mimeType, approxBytes, dataBase64, ctx.membershipId, ctx.displayName || '']
+      );
+
+      const tok = signClinicFileToken(cid, `patient-file:${saved.id}`, 300);
+      return res.status(201).json({
+        ok: true,
+        file: {
+          ...saved,
+          view_url: tok ? `/api/clinic/v2/files/${saved.id}/view?token=${encodeURIComponent(tok)}` : '',
+        },
+      });
+    } catch (err) {
+      return res.status(500).json({ error: 'تعذر حفظ الملف' });
+    }
+  });
+
+  // Serve Private Patient File strictly via 5-minute HMAC Signed Token (bound to clinic_id + file_id!)
+  app.get([`${BASE}/api/clinic/v2/files/:id/view`, '/api/clinic/v2/files/:id/view'], webCors, async (req, res) => {
+    const fid = parseInt(req.params.id, 10);
+    const token = String(req.query.token || '').trim();
+    if (!Number.isInteger(fid) || fid <= 0 || !token) {
+      return res.status(403).json({ error: 'رابط الملف غير صالح أو منتهي الصلاحية' });
+    }
+    try {
+      const { rows: [file] } = await posDb.query(
+        'SELECT id, clinic_id, file_name, mime_type, file_data_base64 FROM clinic_patient_files WHERE id = $1',
+        [fid]
+      );
+      if (!file) return res.status(404).json({ error: 'الملف غير موجود' });
+
+      const verified = verifyClinicFileToken(token, file.clinic_id, `patient-file:${file.id}`);
+      if (!verified) {
+        return res.status(403).json({ error: 'انتهت صلاحية رابط الملف (5 دقائق) — أعد فتحه من ملف المريض' });
+      }
+
+      const buf = Buffer.from(file.file_data_base64 || '', 'base64');
+      res.setHeader('Content-Type', ALLOWED_FILE_MIMES.has(file.mime_type) ? file.mime_type : 'application/octet-stream');
+      res.setHeader('Content-Disposition', `inline; filename="${encodeURIComponent(file.file_name || 'file')}"`);
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+      res.setHeader('Content-Security-Policy', "default-src 'none'; img-src 'self' data:; style-src 'none'; script-src 'none';");
+      res.setHeader('Cache-Control', 'private, max-age=180');
+      return res.send(buf);
+    } catch (err) {
+      return res.status(500).json({ error: 'تعذر فتح الملف' });
+    }
+  });
+
+  // Delete Patient File (Owner / Manager ONLY + logged in Secret Audit Log!)
+  app.delete([`${BASE}/api/clinic/v2/files/:id`, '/api/clinic/v2/files/:id'], webCors, guardAny, async (req, res) => {
+    const ctx = req.clinicContext;
+    if (!ctx.isManager) {
+      return res.status(403).json({ error: 'حذف الأشعة والملفات مسموح لمالك أو مدير العيادة فقط' });
+    }
+    const cid = ctx.clinicId;
+    const fid = parseInt(req.params.id, 10);
+    if (!Number.isInteger(fid) || fid <= 0) return res.status(400).json({ error: 'معرف الملف غير صالح' });
+    try {
+      const { rows: [deleted] } = await posDb.query(
+        'DELETE FROM clinic_patient_files WHERE id = $1 AND clinic_id = $2 RETURNING id, patient_id, category, title, file_name',
+        [fid, cid]
+      );
+      if (!deleted) return res.status(404).json({ error: 'الملف غير موجود' });
+      await recordClinicAudit(posDb, {
+        clinicId: cid,
+        actorMembershipId: ctx.membershipId,
+        actorName: ctx.displayName,
+        actorRole: ctx.role,
+        actionType: 'patient_file_deleted',
+        entityType: 'patient_file',
+        entityId: fid,
+        beforeData: deleted,
+      });
+      return res.json({ ok: true });
+    } catch (err) {
+      return res.status(500).json({ error: 'تعذر حذف الملف' });
     }
   });
 }

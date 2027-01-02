@@ -165,9 +165,9 @@ async function run() {
     assert.strictEqual(staffMe.body.payroll.net_salary, 4400);
     console.log('PASS 3: Staff My Account returns salary + bonuses - deductions = net_salary');
 
-    // 5. Patients CRUD + Anti-Poaching for associate doctor
-    const ptCreate = await reqJson(port, 'POST', '/api/clinic/v2/patients', fullH, {
-      full_name: 'Ahmed Patient',
+    // 5. Patients CRUD + Strict Confidentiality & Anti-Poaching for Associate Doctor
+    const ptCreate = await reqJson(port, 'POST', '/api/clinic/v2/patients', ownerH, {
+      full_name: 'Owner Only Patient',
       phone: '01099991111',
       dob: '2019-01-01',
       red_flags: ['Penicillin Allergy'],
@@ -175,27 +175,52 @@ async function run() {
     assert.strictEqual(ptCreate.status, 201);
     const pid = ptCreate.body.patient.id;
 
-    const assocPts = await reqJson(port, 'GET', '/api/clinic/v2/patients', assocH);
-    assert.strictEqual(assocPts.status, 200);
-    assert.strictEqual(assocPts.body.patients[0].phone, '');
-    console.log('PASS 4: Patient created & phone masked for associate doctors (Anti-Poaching)');
+    // Associate doctor MUST NOT see Owner's patient in list OR open their chart/files (403)!
+    const assocPtsEmpty = await reqJson(port, 'GET', '/api/clinic/v2/patients', assocH);
+    assert.strictEqual(assocPtsEmpty.status, 200);
+    assert.strictEqual(assocPtsEmpty.body.patients.length, 0, 'Associate must not see other doctors patients');
+    const assocChartBlocked = await reqJson(port, 'GET', `/api/clinic/v2/patients/${pid}/chart`, assocH);
+    assert.strictEqual(assocChartBlocked.status, 403);
 
-    // 6. Palmer Chart + Treatment Plan + Rx save & reload + permission guard
+    // When Associate registers/is assigned their own patient, they see ONLY that patient with phone masked!
+    const assocPtCreate = await reqJson(port, 'POST', '/api/clinic/v2/patients', assocH, {
+      full_name: 'Assoc Own Patient',
+      phone: '01088887777',
+    });
+    assert.strictEqual(assocPtCreate.status, 201);
+    const assocPts = await reqJson(port, 'GET', '/api/clinic/v2/patients', assocH);
+    assert.strictEqual(assocPts.body.patients.length, 1);
+    assert.strictEqual(assocPts.body.patients[0].full_name, 'Assoc Own Patient');
+    assert.strictEqual(assocPts.body.patients[0].phone, '');
+    console.log('PASS 4: Strict Patient Confidentiality & Anti-Poaching verified for Associate Doctor');
+
+    // 6. Palmer Chart + Treatment Plan + Rx save & reload + doctor-only plan guard
     const recChart = await reqJson(port, 'GET', `/api/clinic/v2/patients/${pid}/chart`, recH);
     assert.strictEqual(recChart.status, 403);
-    const saveChart = await reqJson(port, 'PUT', `/api/clinic/v2/patients/${pid}/chart`, fullH, {
+    // Doctor (owner) writes Treatment Plan & Rx
+    const docSaveChart = await reqJson(port, 'PUT', `/api/clinic/v2/patients/${pid}/chart`, ownerH, {
       dentition_mode: 'mixed',
-      chart_data: { UR6: { condition: 'caries', severity: 'Severe' } },
+      chart_data: { UR6: { condition: 'caries', diagnosis: 'Severe / Deep Caries' } },
       diagnosis_notes: 'Deep caries on UR6',
       treatment_plan: [{ id: '1', tooth: 'UR6', procedure: 'Endo', detail: 'Severe', cost: 2500, status: 'planned' }],
       prescriptions: [{ id: 'rx1', drug: 'Augmentin 1g', dosage: 'q12h', duration: '5 days' }],
     });
-    assert.strictEqual(saveChart.status, 200);
+    assert.strictEqual(docSaveChart.status, 200);
+    // Assistant tries to overwrite treatment_plan & prescriptions -> server keeps Doctor's plan & Rx intact!
+    const staffSaveChart = await reqJson(port, 'PUT', `/api/clinic/v2/patients/${pid}/chart`, fullH, {
+      dentition_mode: 'mixed',
+      chart_data: { UR6: { condition: 'caries', diagnosis: 'Severe / Deep Caries' }, UL5: { condition: 'missed' } },
+      diagnosis_notes: 'Assistant updated chart diagnosis',
+      treatment_plan: [],
+      prescriptions: [],
+    });
+    assert.strictEqual(staffSaveChart.status, 200);
     const loadChart = await reqJson(port, 'GET', `/api/clinic/v2/patients/${pid}/chart`, fullH);
     assert.strictEqual(loadChart.body.record.dentition_mode, 'mixed');
-    assert.strictEqual(loadChart.body.record.chart_data.UR6.condition, 'caries');
-    assert.strictEqual(loadChart.body.record.prescriptions.length, 1);
-    console.log('PASS 5: Palmer Chart, Treatment Plan & E-Prescription saved & permission-gated');
+    assert.strictEqual(loadChart.body.record.chart_data.UL5.condition, 'missed');
+    assert.strictEqual(loadChart.body.record.treatment_plan.length, 1, 'Doctor treatment plan must not be overwritten by staff');
+    assert.strictEqual(loadChart.body.record.prescriptions.length, 1, 'Doctor Rx must not be overwritten by staff');
+    console.log('PASS 5: Palmer Chart saved & Treatment Plan/Rx strictly protected for Doctors only');
 
     // 7. Lab orders + Restock requests
     const labCreate = await reqJson(port, 'POST', '/api/clinic/v2/lab-orders', fullH, {
@@ -229,7 +254,37 @@ async function run() {
     assert.strictEqual(Number(ownerEdit.body.service.default_price), 1350);
     console.log('PASS 7: Clinic Price List auto-seeded, editable by owner only, readable by staff');
 
-    console.log('\nALL 7 PHASE-4 TESTS PASSED!');
+    // 9. Patient X-Rays & PDFs (Private 5-min Signed URL + Confidentiality + Owner-only Delete)
+    const samplePdfB64 = Buffer.from('%PDF-1.4\n1 0 obj <<>> endobj\ntrailer <<>>\n%%EOF').toString('base64');
+    const fileUpload = await reqJson(port, 'POST', `/api/clinic/v2/patients/${pid}/files`, fullH, {
+      category: 'pdf',
+      title: 'CBC Lab Report',
+      file_name: 'cbc.pdf',
+      mime_type: 'application/pdf',
+      file_data_base64: samplePdfB64,
+    });
+    assert.strictEqual(fileUpload.status, 201);
+    assert.ok(fileUpload.body.file.view_url.includes('token='));
+    const fid = fileUpload.body.file.id;
+
+    // Associate doctor blocked from viewing Owner's patient files
+    const assocFilesBlocked = await reqJson(port, 'GET', `/api/clinic/v2/patients/${pid}/files`, assocH);
+    assert.strictEqual(assocFilesBlocked.status, 403);
+
+    // Signed URL works; tampered token returns 403
+    const viewOk = await reqJson(port, 'GET', fileUpload.body.file.view_url);
+    assert.strictEqual(viewOk.status, 200);
+    const viewBad = await reqJson(port, 'GET', `/api/clinic/v2/files/${fid}/view?token=tampered.token`);
+    assert.strictEqual(viewBad.status, 403);
+
+    // Staff cannot delete; Owner can delete
+    const staffDelDenied = await reqJson(port, 'DELETE', `/api/clinic/v2/files/${fid}`, fullH);
+    assert.strictEqual(staffDelDenied.status, 403);
+    const ownerDelOk = await reqJson(port, 'DELETE', `/api/clinic/v2/files/${fid}`, ownerH);
+    assert.strictEqual(ownerDelOk.status, 200);
+    console.log('PASS 8: Patient X-Rays & PDFs signed 5-min URLs, confidentiality & owner-only delete verified');
+
+    console.log('\nALL 8 PHASE-4 TESTS PASSED!');
   } finally {
     if (server) server.close();
     await pool.end().catch(() => {});
