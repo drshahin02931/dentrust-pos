@@ -59,6 +59,160 @@ function registerClinicManagementRoutes(app, { posDb, BASE = '', webCors, clinic
     }
   };
 
+  // Helper: sync a clinic/branch address into the doctor's saved delivery addresses (customers.addresses)
+  async function syncAddressToCustomer(customerId, { label, address, city, lat, lng }) {
+    if (!customerId || !address) return;
+    try {
+      const { rows: [c] } = await posDb.query('SELECT addresses, address FROM customers WHERE id = $1', [customerId]);
+      if (!c) return;
+      let list = [];
+      try {
+        list = Array.isArray(c.addresses) ? c.addresses : (typeof c.addresses === 'string' ? JSON.parse(c.addresses) : []);
+      } catch (_) { list = []; }
+      if (!Array.isArray(list)) list = [];
+      const norm = (s) => String(s || '').trim().toLowerCase();
+      const idx = list.findIndex((a) => norm(a?.address) === norm(address) || (label && norm(a?.label) === norm(label)));
+      const entry = {
+        id: idx >= 0 && list[idx]?.id ? list[idx].id : `clinic_${Date.now()}`,
+        label: label || 'عيادة',
+        address: String(address).trim(),
+        city: String(city || '').trim(),
+        lat: Number.isFinite(Number(lat)) ? Number(lat) : null,
+        lng: Number.isFinite(Number(lng)) ? Number(lng) : null,
+        type: 'workplace',
+      };
+      if (idx >= 0) list[idx] = { ...list[idx], ...entry };
+      else list.push(entry);
+      await posDb.query('UPDATE customers SET addresses = $1 WHERE id = $2', [JSON.stringify(list), customerId]).catch(() => {});
+    } catch (_) {}
+  }
+
+  // ══════════════════════════════════════════════════════════════════════════
+  // 0. DOCTOR SAVED DELIVERY ADDRESSES & CLINIC EDIT / DELETE
+  // ══════════════════════════════════════════════════════════════════════════
+  app.get([`${BASE}/api/clinic/v2/my-addresses`, '/api/clinic/v2/my-addresses'], webCors, requireCustomerAuth, async (req, res) => {
+    try {
+      const { rows: [c] } = await posDb.query(
+        'SELECT address, city, clinic_lat, clinic_lng, addresses FROM customers WHERE id = $1',
+        [req.authCustomerId]
+      );
+      if (!c) return res.json({ ok: true, addresses: [] });
+      let list = [];
+      try {
+        list = Array.isArray(c.addresses) ? c.addresses : (typeof c.addresses === 'string' ? JSON.parse(c.addresses) : []);
+      } catch (_) { list = []; }
+      if (!Array.isArray(list)) list = [];
+      const normalized = list
+        .filter((a) => a && (a.address || a.label))
+        .map((a, i) => ({
+          id: a.id || `addr_${i}`,
+          label: String(a.label || a.name || `عنوان ${i + 1}`),
+          address: String(a.address || ''),
+          city: String(a.city || c.city || ''),
+          lat: a.lat != null && a.lat !== '' ? Number(a.lat) : null,
+          lng: a.lng != null && a.lng !== '' ? Number(a.lng) : null,
+        }));
+      if (c.address && !normalized.some((a) => a.address.trim().toLowerCase() === String(c.address).trim().toLowerCase())) {
+        normalized.unshift({
+          id: 'primary',
+          label: 'العنوان الأساسي',
+          address: String(c.address),
+          city: String(c.city || ''),
+          lat: c.clinic_lat != null ? Number(c.clinic_lat) : null,
+          lng: c.clinic_lng != null ? Number(c.clinic_lng) : null,
+        });
+      }
+      return res.json({ ok: true, addresses: normalized });
+    } catch (err) {
+      return res.status(500).json({ error: 'تعذر تحميل العناوين المحفوظة' });
+    }
+  });
+
+  app.put([`${BASE}/api/clinic/v2/clinics/:id`, '/api/clinic/v2/clinics/:id'], webCors, guardOwnerOrMgr, async (req, res) => {
+    const cid = req.clinicContext.clinicId;
+    const paramId = parseInt(req.params.id, 10);
+    if (paramId !== cid) return res.status(403).json({ error: 'غير مصرح بتعديل هذه العيادة' });
+    const name = String(req.body?.name || '').trim();
+    const phone = String(req.body?.phone || '').trim();
+    const address = req.body?.address !== undefined ? String(req.body.address || '').trim() : undefined;
+    const city = req.body?.city !== undefined ? String(req.body.city || '').trim() : undefined;
+    const lat = req.body?.lat != null && req.body.lat !== '' ? Number(req.body.lat) : null;
+    const lng = req.body?.lng != null && req.body.lng !== '' ? Number(req.body.lng) : null;
+    const syncToAddresses = req.body?.sync_to_addresses === true;
+
+    if (!name || name.length < 2) return res.status(400).json({ error: 'يرجى إدخال اسم العيادة' });
+
+    const client = await posDb.connect();
+    try {
+      await client.query('BEGIN');
+      const { rows: [before] } = await client.query('SELECT * FROM clinics WHERE id = $1', [cid]);
+      if (!before) {
+        await client.query('ROLLBACK');
+        return res.status(404).json({ error: 'العيادة غير موجودة' });
+      }
+      const { rows: [updated] } = await client.query(
+        `UPDATE clinics SET name = $1, phone = $2, updated_at = NOW() WHERE id = $3 RETURNING *`,
+        [name, phone, cid]
+      );
+      if (address !== undefined || city !== undefined || lat !== null || lng !== null) {
+        await client.query(
+          `UPDATE clinic_branches
+           SET address = COALESCE($1, address),
+               city = COALESCE($2, city),
+               lat = COALESCE($3, lat),
+               lng = COALESCE($4, lng),
+               phone = COALESCE(NULLIF($5, ''), phone)
+           WHERE clinic_id = $6 AND is_primary = TRUE`,
+          [address ?? null, city ?? null, Number.isFinite(lat) ? lat : null, Number.isFinite(lng) ? lng : null, phone, cid]
+        );
+      }
+      await recordClinicAudit(client, {
+        clinicId: cid,
+        actorMembershipId: req.clinicContext.membershipId,
+        actorName: req.clinicContext.displayName,
+        actorRole: req.clinicContext.role,
+        actionType: 'clinic_updated',
+        entityType: 'clinic',
+        entityId: cid,
+        beforeData: { name: before.name, phone: before.phone },
+        afterData: { name: updated.name, phone: updated.phone, address, city },
+      });
+      await client.query('COMMIT');
+      invalidate(cid);
+      if (syncToAddresses && req.clinicContext.customerId && address) {
+        await syncAddressToCustomer(req.clinicContext.customerId, { label: name, address, city, lat, lng });
+      }
+      return res.json({ ok: true, clinic: updated });
+    } catch (err) {
+      await client.query('ROLLBACK').catch(() => {});
+      return res.status(500).json({ error: 'تعذر تحديث بيانات العيادة' });
+    } finally {
+      client.release();
+    }
+  });
+
+  app.delete([`${BASE}/api/clinic/v2/clinics/:id`, '/api/clinic/v2/clinics/:id'], webCors, createTenantGuard(posDb, { requiredRoles: ['owner'] }), async (req, res) => {
+    const cid = req.clinicContext.clinicId;
+    const paramId = parseInt(req.params.id, 10);
+    if (paramId !== cid) return res.status(403).json({ error: 'غير مصرح بحذف هذه العيادة' });
+    try {
+      await posDb.query('UPDATE clinics SET is_active = FALSE, updated_at = NOW() WHERE id = $1', [cid]);
+      await recordClinicAudit(posDb, {
+        clinicId: cid,
+        actorMembershipId: req.clinicContext.membershipId,
+        actorName: req.clinicContext.displayName,
+        actorRole: req.clinicContext.role,
+        actionType: 'clinic_deactivated',
+        entityType: 'clinic',
+        entityId: cid,
+      });
+      invalidate(cid);
+      return res.json({ ok: true });
+    } catch (err) {
+      return res.status(500).json({ error: 'تعذر حذف العيادة' });
+    }
+  });
+
   // ══════════════════════════════════════════════════════════════════════════
   // 1. BRANCHES & UNITS (Owner / Manager only)
   // ══════════════════════════════════════════════════════════════════════════
