@@ -801,7 +801,10 @@ function registerResearchRoutes(app, { posDb, dentrustDb, BASE, webCors, isMgr, 
       })
     : null;
 
-  startBackupDailyScheduler(posDb, { geminiApiKey });
+  // Auto background research fetching is disabled per owner request (manual editorial workflow only).
+  if (process.env.ENABLE_AUTO_RESEARCH_SYNC === 'true') {
+    startBackupDailyScheduler(posDb, { geminiApiKey });
+  }
 
   // List Research Papers (automatically excludes any template/non-dental rows)
   app.get([`${BASE}/api/research`, '/api/research'], webCors, async (req, res) => {
@@ -1039,6 +1042,9 @@ function registerResearchRoutes(app, { posDb, dentrustDb, BASE, webCors, isMgr, 
 
   // Trigger Daily Research Sync
   app.post([`${BASE}/api/research/sync`, '/api/research/sync'], webCors, async (req, res) => {
+    if (process.env.ENABLE_AUTO_RESEARCH_SYNC !== 'true') {
+      return res.status(410).json({ ok: false, disabled: true, error: 'السحب التلقائي للأبحاث متوقف بناءً على إعدادات الإدارة' });
+    }
     const providedSecret = String(req.headers['x-cron-secret'] || req.query.secret || req.body?.secret || '');
     const authorized = isMgr(req) || (providedSecret && providedSecret === CRON_SECRET);
     if (!authorized) return res.status(403).json({ error: 'غير مصرح' });

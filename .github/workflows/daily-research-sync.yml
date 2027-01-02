@@ -1,9 +1,7 @@
-name: Daily Dental Research Sync
+name: Daily Dental Research Sync (Disabled)
 
 on:
-  schedule:
-    # Runs every day at 07:00 UTC (09:00 Cairo time)
-    - cron: '0 7 * * *'
+  # Automatic daily cron disabled per owner request (manual editor manages Clinical Hub)
   workflow_dispatch:
     inputs:
       count:
