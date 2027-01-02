@@ -850,4 +850,4 @@ function registerClinicManagementRoutes(app, { posDb, BASE = '', webCors, clinic
   });
 }
 
-module.exports = { registerClinicManagementRoutes };
+module.exports = { registerClinicManagementRoutes, hashStaffPassword: hashPassword };

@@ -102,15 +102,34 @@ function registerClinicDashboardRoutes(app, { posDb, BASE = '', webCors }) {
         ),
       ]);
 
-      // Revenue & Vodafone 1% fee
+      // Revenue & Payment Method Breakdown (Cash, InstaPay, Visa, Vodafone Cash + 1% Fee)
       let grossRevenue = 0;
       let vodafoneFeeTotal = 0;
       let associateCommissions = 0;
+      const revenueByMethod = {
+        cash: 0,
+        instapay: 0,
+        visa: 0,
+        vodafone_gross: 0,
+        vodafone_fee: 0,
+        vodafone_net: 0,
+      };
       for (const a of monthAppts) {
         const collected = a.status === 'completed' ? Number(a.fee_amount || 0) : Number(a.deposit_paid || 0);
         grossRevenue += collected;
-        if (a.payment_method === 'vodafone' && collected > 0) {
-          vodafoneFeeTotal += Math.ceil(collected * 0.01);
+        const pm = PAYMENT_METHODS.has(a.payment_method) ? a.payment_method : 'cash';
+        if (pm === 'vodafone') {
+          const vFee = collected > 0 ? Math.ceil(collected * 0.01) : 0;
+          vodafoneFeeTotal += vFee;
+          revenueByMethod.vodafone_gross += collected;
+          revenueByMethod.vodafone_fee += vFee;
+          revenueByMethod.vodafone_net += Math.max(0, collected - vFee);
+        } else if (pm === 'instapay') {
+          revenueByMethod.instapay += collected;
+        } else if (pm === 'visa') {
+          revenueByMethod.visa += collected;
+        } else {
+          revenueByMethod.cash += collected;
         }
         if (a.status === 'completed' && a.doctor_role === 'associate' && Number(a.commission_pct || 0) > 0) {
           associateCommissions += Math.round((collected * Number(a.commission_pct)) / 100);
@@ -179,6 +198,7 @@ function registerClinicDashboardRoutes(app, { posDb, BASE = '', webCors }) {
           gross_revenue: grossRevenue,
           vodafone_fee: vodafoneFeeTotal,
           net_revenue: netRevenue,
+          revenue_by_method: revenueByMethod,
           expenses_by_category: byCategory,
           operating_expenses: operatingExpenses,
           base_salaries: baseSalaries,
@@ -333,13 +353,22 @@ function registerClinicDashboardRoutes(app, { posDb, BASE = '', webCors }) {
     const cid = req.clinicContext.clinicId;
     const branchId = req.query.branch_id ? parseInt(req.query.branch_id, 10) : null;
     const doctorId = req.query.doctor_id ? parseInt(req.query.doctor_id, 10) : null;
+    const startDate = /^\d{4}-\d{2}-\d{2}$/.test(String(req.query.start_date || '')) ? String(req.query.start_date) : null;
+    const endDate = /^\d{4}-\d{2}-\d{2}$/.test(String(req.query.end_date || '')) ? String(req.query.end_date) : null;
     const date = /^\d{4}-\d{2}-\d{2}$/.test(String(req.query.date || ''))
       ? String(req.query.date)
       : new Date().toISOString().slice(0, 10);
 
     try {
-      const params = [cid, date];
-      let where = 'WHERE a.clinic_id = $1 AND a.appointment_date = $2::date';
+      const params = [cid];
+      let where = 'WHERE a.clinic_id = $1';
+      if (startDate && endDate) {
+        params.push(startDate, endDate);
+        where += ` AND a.appointment_date >= $2::date AND a.appointment_date <= $3::date`;
+      } else {
+        params.push(date);
+        where += ` AND a.appointment_date = $2::date`;
+      }
       if (branchId) {
         params.push(branchId);
         where += ` AND a.branch_id = $${params.length}`;
@@ -355,13 +384,14 @@ function registerClinicDashboardRoutes(app, { posDb, BASE = '', webCors }) {
       }
 
       const { rows } = await posDb.query(
-        `SELECT a.*, b.name AS branch_name, u.name AS unit_name, m.display_name AS doctor_name
+        `SELECT a.*, TO_CHAR(a.appointment_date, 'YYYY-MM-DD') AS appointment_date_ymd,
+                b.name AS branch_name, u.name AS unit_name, m.display_name AS doctor_name
          FROM clinic_appointments a
          JOIN clinic_branches b ON b.id = a.branch_id
          LEFT JOIN clinic_units u ON u.id = a.unit_id
          JOIN clinic_memberships m ON m.id = a.doctor_membership_id
          ${where}
-         ORDER BY a.start_time ASC, a.id ASC`,
+         ORDER BY a.appointment_date ASC, a.start_time ASC, a.id ASC`,
         params
       );
 
@@ -370,7 +400,7 @@ function registerClinicDashboardRoutes(app, { posDb, BASE = '', webCors }) {
         ? rows.map((r) => ({ ...r, patient_phone: '' }))
         : rows;
 
-      return res.json({ ok: true, date, appointments: sanitized });
+      return res.json({ ok: true, date, start_date: startDate, end_date: endDate, appointments: sanitized });
     } catch (err) {
       return res.status(500).json({ error: 'تعذر تحميل جدول المواعيد' });
     }
@@ -488,6 +518,180 @@ function registerClinicDashboardRoutes(app, { posDb, BASE = '', webCors }) {
       return res.json({ ok: true, appointment: updated });
     } catch (err) {
       return res.status(500).json({ error: 'تعذر تحديث حالة الموعد' });
+    }
+  });
+
+  // ══════════════════════════════════════════════════════════════════════════
+  // 5. BILLING & TREASURY SUMMARY (Cash / InstaPay / Visa / Vodafone Cash 1%)
+  //    Accessible to Owner, Manager, or Staff with `billing` permission
+  // ══════════════════════════════════════════════════════════════════════════
+  app.get([`${BASE}/api/clinic/v2/billing/summary`, '/api/clinic/v2/billing/summary'], webCors, guardAny, async (req, res) => {
+    const ctx = req.clinicContext;
+    if (!ctx.isManager && !ctx.permissions?.billing) {
+      return res.status(403).json({ error: 'ليس لديك صلاحية الاطلاع على الخزنة وتحصيل الدفعات' });
+    }
+    const cid = ctx.clinicId;
+    const branchId = req.query.branch_id ? parseInt(req.query.branch_id, 10) : null;
+    const requestedMonth = normalizeMonth(req.query.month);
+
+    try {
+      const { rows: [nowRow] } = await posDb.query(`SELECT TO_CHAR(CURRENT_DATE, 'YYYY-MM') AS ym`);
+      const month = requestedMonth || nowRow?.ym || new Date().toISOString().slice(0, 7);
+      const monthStart = `${month}-01`;
+      const params = branchId ? [cid, monthStart, branchId] : [cid, monthStart];
+
+      const { rows: appts } = await posDb.query(
+        `SELECT a.id, a.patient_name, a.patient_phone, a.service_name,
+                TO_CHAR(a.appointment_date, 'YYYY-MM-DD') AS appointment_date_ymd,
+                a.start_time, a.end_time, a.fee_amount, a.deposit_paid, a.payment_method, a.status,
+                b.name AS branch_name, m.display_name AS doctor_name
+         FROM clinic_appointments a
+         JOIN clinic_branches b ON b.id = a.branch_id
+         JOIN clinic_memberships m ON m.id = a.doctor_membership_id
+         WHERE a.clinic_id = $1
+           AND a.appointment_date >= $2::date
+           AND a.appointment_date < ($2::date + INTERVAL '1 month')
+           AND a.status NOT IN ('cancelled', 'no_show')
+           ${branchId ? 'AND a.branch_id = $3' : ''}
+         ORDER BY a.appointment_date DESC, a.start_time DESC, a.id DESC`,
+        params
+      );
+
+      const revenueByMethod = { cash: 0, instapay: 0, visa: 0, vodafone_gross: 0, vodafone_fee: 0, vodafone_net: 0 };
+      let totalBilled = 0;
+      let grossCollected = 0;
+      let totalRemaining = 0;
+
+      const items = appts.map((a) => {
+        const fee = Number(a.fee_amount || 0);
+        const collected = a.status === 'completed' ? fee : Number(a.deposit_paid || 0);
+        const remaining = Math.max(0, fee - collected);
+        totalBilled += fee;
+        grossCollected += collected;
+        totalRemaining += remaining;
+
+        const pm = PAYMENT_METHODS.has(a.payment_method) ? a.payment_method : 'cash';
+        if (pm === 'vodafone') {
+          const vFee = collected > 0 ? Math.ceil(collected * 0.01) : 0;
+          revenueByMethod.vodafone_gross += collected;
+          revenueByMethod.vodafone_fee += vFee;
+          revenueByMethod.vodafone_net += Math.max(0, collected - vFee);
+        } else if (pm === 'instapay') {
+          revenueByMethod.instapay += collected;
+        } else if (pm === 'visa') {
+          revenueByMethod.visa += collected;
+        } else {
+          revenueByMethod.cash += collected;
+        }
+
+        return {
+          ...a,
+          fee_amount: fee,
+          deposit_paid: Number(a.deposit_paid || 0),
+          collected_amount: collected,
+          remaining_amount: remaining,
+          payment_method: pm,
+        };
+      });
+
+      return res.json({
+        ok: true,
+        month,
+        branch_id: branchId,
+        revenue_by_method: revenueByMethod,
+        totals: {
+          total_billed: totalBilled,
+          gross_collected: grossCollected,
+          vodafone_fee: revenueByMethod.vodafone_fee,
+          net_collected: Math.max(0, grossCollected - revenueByMethod.vodafone_fee),
+          total_remaining: totalRemaining,
+        },
+        items,
+      });
+    } catch (err) {
+      return res.status(500).json({ error: 'تعذر تحميل ملخص الخزنة والتحصيلات' });
+    }
+  });
+
+  // ══════════════════════════════════════════════════════════════════════════
+  // 6. STAFF SELF-ACCOUNT (My Account: Salary, Bonuses, Deductions, Active Branch, Shift)
+  // ══════════════════════════════════════════════════════════════════════════
+  app.get([`${BASE}/api/clinic/v2/staff-me`, '/api/clinic/v2/staff-me'], webCors, guardAny, async (req, res) => {
+    const cid = req.clinicContext.clinicId;
+    const mid = req.clinicContext.membershipId;
+    try {
+      const { rows: [nowRow] } = await posDb.query(`SELECT TO_CHAR(CURRENT_DATE, 'YYYY-MM') AS ym`);
+      const month = nowRow?.ym || new Date().toISOString().slice(0, 7);
+      const monthStart = `${month}-01`;
+
+      const [
+        { rows: [me] },
+        { rows: adjustments },
+        { rows: [todayShift] },
+        { rows: [todayAtt] },
+      ] = await Promise.all([
+        posDb.query(
+          `SELECT m.id, m.clinic_id, m.staff_username, m.display_name, m.phone, m.role, m.title,
+                  m.permissions, m.branch_id, m.monthly_salary, m.work_schedule,
+                  c.name AS clinic_name, c.slug AS clinic_slug,
+                  b.name AS branch_name
+           FROM clinic_memberships m
+           JOIN clinics c ON c.id = m.clinic_id
+           LEFT JOIN clinic_branches b ON b.id = m.branch_id
+           WHERE m.id = $1 AND m.clinic_id = $2`,
+          [mid, cid]
+        ),
+        posDb.query(
+          `SELECT id, adjustment_type, amount, reason, created_at
+           FROM clinic_payroll_adjustments
+           WHERE clinic_id = $1 AND membership_id = $2
+             AND created_at >= $3::date AND created_at < ($3::date + INTERVAL '1 month')
+           ORDER BY created_at DESC`,
+          [cid, mid, monthStart]
+        ),
+        posDb.query(
+          `SELECT ts.*, b.name AS branch_name
+           FROM clinic_temp_shifts ts
+           JOIN clinic_branches b ON b.id = ts.branch_id
+           WHERE ts.clinic_id = $1 AND ts.membership_id = $2 AND ts.shift_date = CURRENT_DATE
+           ORDER BY ts.id DESC LIMIT 1`,
+          [cid, mid]
+        ),
+        posDb.query(
+          `SELECT * FROM clinic_attendance
+           WHERE clinic_id = $1 AND membership_id = $2 AND work_date = CURRENT_DATE
+           ORDER BY id DESC LIMIT 1`,
+          [cid, mid]
+        ),
+      ]);
+
+      if (!me) return res.status(404).json({ error: 'تعذر العثور على بيانات الموظف' });
+
+      let bonuses = 0;
+      let deductions = 0;
+      for (const a of adjustments) {
+        if (a.adjustment_type === 'bonus') bonuses += Number(a.amount || 0);
+        else if (a.adjustment_type === 'deduction') deductions += Number(a.amount || 0);
+      }
+      const baseSalary = Number(me.monthly_salary || 0);
+      const netSalary = Math.max(0, baseSalary + bonuses - deductions);
+
+      return res.json({
+        ok: true,
+        month,
+        profile: me,
+        payroll: {
+          base_salary: baseSalary,
+          bonuses,
+          deductions,
+          net_salary: netSalary,
+          adjustments,
+        },
+        today_shift: todayShift || null,
+        attendance: todayAtt || null,
+      });
+    } catch (err) {
+      return res.status(500).json({ error: 'تعذر تحميل بيانات حساب الموظف' });
     }
   });
 }

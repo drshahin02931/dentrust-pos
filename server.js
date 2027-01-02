@@ -59,6 +59,7 @@ const { createSlidingWindowLimiter } = require('./sliding-window-limiter');
 const { ensureClinicFoundationSchema, registerClinicFoundationRoutes } = require('./clinic-tenant');
 const { registerClinicManagementRoutes } = require('./clinic-management');
 const { registerClinicDashboardRoutes } = require('./clinic-dashboard');
+const { registerClinicClinicalRoutes } = require('./clinic-clinical');
 const { registerGoogleAuthRoutes } = require('./google-auth');
 const {
   getPointsExpiryDays,
@@ -15754,6 +15755,7 @@ registerCourierRoutes(app, { posDb, BASE, isMgr, webCors, renderPage, getSetting
 const { clinicCache } = registerClinicFoundationRoutes(app, { posDb, BASE, webCors });
 registerClinicManagementRoutes(app, { posDb, BASE, webCors, clinicCache });
 registerClinicDashboardRoutes(app, { posDb, BASE, webCors });
+registerClinicClinicalRoutes(app, { posDb, BASE, webCors });
 setTimeout(() => { ensureClinicFoundationSchema(posDb).catch(e => console.error('[ClinicFoundation Schema Error]:', e.message)); }, 2000);
 registerTreasuryRoutes(app, { posDb, BASE, isMgr, hasPerm, renderPage });
 registerInstallmentRoutes(app, {

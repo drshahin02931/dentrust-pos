@@ -151,6 +151,77 @@ async function ensureClinicFoundationSchema(posDb) {
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
       updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     )`,
+    `CREATE TABLE IF NOT EXISTS clinic_patients (
+      id SERIAL PRIMARY KEY,
+      clinic_id INTEGER NOT NULL REFERENCES clinics(id) ON DELETE CASCADE,
+      patient_code TEXT NOT NULL DEFAULT '',
+      full_name TEXT NOT NULL,
+      phone TEXT DEFAULT '',
+      national_id TEXT DEFAULT '',
+      dob DATE,
+      gender TEXT DEFAULT '',
+      medical_history JSONB NOT NULL DEFAULT '{}'::jsonb,
+      red_flags TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[],
+      notes TEXT DEFAULT '',
+      created_by_membership_id INTEGER,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )`,
+    `CREATE TABLE IF NOT EXISTS clinic_dental_records (
+      id SERIAL PRIMARY KEY,
+      clinic_id INTEGER NOT NULL REFERENCES clinics(id) ON DELETE CASCADE,
+      patient_id INTEGER NOT NULL REFERENCES clinic_patients(id) ON DELETE CASCADE,
+      doctor_membership_id INTEGER REFERENCES clinic_memberships(id) ON DELETE SET NULL,
+      dentition_mode TEXT NOT NULL DEFAULT 'permanent',
+      chart_data JSONB NOT NULL DEFAULT '{}'::jsonb,
+      diagnosis_notes TEXT DEFAULT '',
+      treatment_plan JSONB NOT NULL DEFAULT '[]'::jsonb,
+      prescriptions JSONB NOT NULL DEFAULT '[]'::jsonb,
+      updated_by_membership_id INTEGER,
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      UNIQUE (clinic_id, patient_id)
+    )`,
+    `CREATE TABLE IF NOT EXISTS clinic_lab_orders (
+      id SERIAL PRIMARY KEY,
+      clinic_id INTEGER NOT NULL REFERENCES clinics(id) ON DELETE CASCADE,
+      branch_id INTEGER REFERENCES clinic_branches(id) ON DELETE SET NULL,
+      patient_id INTEGER REFERENCES clinic_patients(id) ON DELETE SET NULL,
+      patient_name TEXT NOT NULL,
+      doctor_membership_id INTEGER REFERENCES clinic_memberships(id) ON DELETE SET NULL,
+      lab_name TEXT NOT NULL DEFAULT '',
+      restoration_type TEXT NOT NULL DEFAULT '',
+      shade TEXT DEFAULT '',
+      tooth_ref TEXT DEFAULT '',
+      lab_cost NUMERIC(10,2) NOT NULL DEFAULT 0,
+      sent_date DATE NOT NULL DEFAULT CURRENT_DATE,
+      due_date DATE,
+      status TEXT NOT NULL DEFAULT 'sent',
+      notes TEXT DEFAULT '',
+      created_by_membership_id INTEGER,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )`,
+    `CREATE TABLE IF NOT EXISTS clinic_restock_requests (
+      id SERIAL PRIMARY KEY,
+      clinic_id INTEGER NOT NULL REFERENCES clinics(id) ON DELETE CASCADE,
+      branch_id INTEGER REFERENCES clinic_branches(id) ON DELETE SET NULL,
+      item_name TEXT NOT NULL,
+      quantity INTEGER NOT NULL DEFAULT 1,
+      notes TEXT DEFAULT '',
+      requested_by_membership_id INTEGER REFERENCES clinic_memberships(id) ON DELETE SET NULL,
+      status TEXT NOT NULL DEFAULT 'pending',
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )`,
+    `CREATE TABLE IF NOT EXISTS clinic_services (
+      id SERIAL PRIMARY KEY,
+      clinic_id INTEGER NOT NULL REFERENCES clinics(id) ON DELETE CASCADE,
+      name TEXT NOT NULL,
+      category TEXT NOT NULL DEFAULT 'general',
+      default_price NUMERIC(10,2) NOT NULL DEFAULT 0,
+      is_active BOOLEAN NOT NULL DEFAULT TRUE,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )`,
     `CREATE INDEX IF NOT EXISTS idx_clinics_owner ON clinics(owner_customer_id)`,
     `CREATE INDEX IF NOT EXISTS idx_clinic_branches_clinic ON clinic_branches(clinic_id)`,
     `CREATE INDEX IF NOT EXISTS idx_clinic_units_clinic_branch ON clinic_units(clinic_id, branch_id)`,
@@ -163,6 +234,9 @@ async function ensureClinicFoundationSchema(posDb) {
     `CREATE INDEX IF NOT EXISTS idx_clinic_expenses_clinic_date ON clinic_expenses(clinic_id, branch_id, expense_date DESC)`,
     `CREATE INDEX IF NOT EXISTS idx_clinic_attendance_clinic_date ON clinic_attendance(clinic_id, work_date, membership_id)`,
     `CREATE INDEX IF NOT EXISTS idx_clinic_appointments_schedule ON clinic_appointments(clinic_id, branch_id, appointment_date, doctor_membership_id)`,
+    `CREATE INDEX IF NOT EXISTS idx_clinic_patients_clinic ON clinic_patients(clinic_id, full_name)`,
+    `CREATE INDEX IF NOT EXISTS idx_clinic_lab_orders_clinic ON clinic_lab_orders(clinic_id, status, created_at DESC)`,
+    `CREATE INDEX IF NOT EXISTS idx_clinic_restock_clinic ON clinic_restock_requests(clinic_id, status, created_at DESC)`,
   ];
 
   for (const sql of stmts) {
@@ -531,12 +605,13 @@ function registerClinicFoundationRoutes(app, { posDb, BASE = '', webCors }) {
     try {
       let details = clinicCache.get(cid, 'details');
       if (!details) {
-        const [{ rows: [clinic] }, { rows: branches }, { rows: units }] = await Promise.all([
+        const [{ rows: [clinic] }, { rows: branches }, { rows: units }, { rows: doctors }] = await Promise.all([
           posDb.query('SELECT id, name, slug, phone, plan_tier, is_verified, is_featured, deposit_amount, cancel_window_hours FROM clinics WHERE id = $1', [cid]),
           posDb.query('SELECT * FROM clinic_branches WHERE clinic_id = $1 AND is_active = TRUE ORDER BY is_primary DESC, id ASC', [cid]),
           posDb.query('SELECT * FROM clinic_units WHERE clinic_id = $1 AND is_active = TRUE ORDER BY branch_id ASC, id ASC', [cid]),
+          posDb.query("SELECT id, role, display_name, title FROM clinic_memberships WHERE clinic_id = $1 AND role IN ('owner','associate') AND invite_status = 'active' ORDER BY id ASC", [cid]),
         ]);
-        details = { clinic, branches, units };
+        details = { clinic, branches, units, doctors };
         clinicCache.set(cid, 'details', details);
       }
       return res.json({
